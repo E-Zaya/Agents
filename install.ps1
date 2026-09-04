@@ -1,12 +1,19 @@
 [CmdletBinding()]
 param(
-    [string]$ZayaDir = $PSScriptRoot,
-    [string]$ClaudeDir = (Join-Path $HOME '.claude'),
+    [string]$ZayaDir,
+    [string]$ClaudeDir,
     [switch]$SkipGitConfig,
     [switch]$ForceGitConfig
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults when the script is
+# started with -File and [CmdletBinding()] is present. Resolve the defaults in the body instead,
+# so the documented `powershell.exe -File .\install.ps1` works. Do not move these back up.
+if ([string]::IsNullOrWhiteSpace($ZayaDir)) { $ZayaDir = $PSScriptRoot }
+if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.claude' }
+if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
 
 function ConvertTo-Hashtable {
     param($Value)
@@ -103,12 +110,14 @@ function Merge-Hashtable {
             $Overlay[$key] -is [array]
         ) {
             $combined = @()
-            $seen = @{}
+            # Ordinal, NOT a plain @{} hashtable: PowerShell hashtable keys are case-insensitive,
+            # so "Bash(rm -rf:*)" and "Bash(rm -Rf:*)" would collide and the second would be
+            # dropped without a word. Measured: the -Rf deny rules never reached settings.json.
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             foreach ($item in @($Base[$key]) + @($Overlay[$key])) {
                 $fingerprint = Get-CanonicalFingerprint $item
-                if (-not $seen.ContainsKey($fingerprint)) {
+                if ($seen.Add($fingerprint)) {
                     $combined += ,$item
-                    $seen[$fingerprint] = $true
                 }
             }
             $Base[$key] = $combined
@@ -141,7 +150,8 @@ $templateRaw = (Get-Content -LiteralPath $settingsTemplatePath -Raw -Encoding UT
 $zayaSettings = ConvertTo-Hashtable ($templateRaw | ConvertFrom-Json)
 Merge-Hashtable -Base $existingSettings -Overlay $zayaSettings
 
-$settingsJson = $existingSettings | ConvertTo-Json -Depth 100
+# Sort keys before writing so re-running the installer produces byte-identical output.
+$settingsJson = (ConvertTo-CanonicalValue $existingSettings) | ConvertTo-Json -Depth 100
 [IO.File]::WriteAllText($settingsPath, $settingsJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 
 $claudeRulesPath = Join-Path $resolvedClaudeDir 'CLAUDE.md'

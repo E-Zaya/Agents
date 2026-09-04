@@ -27,7 +27,9 @@
 6. Stop — LNなしをblock、質問だけをallow、本文＋末尾質問をblock、正しいLN 1〜3件をallow、4件をblockするか
 7. permissions — `.env` 読み取りと `rm -rf ./delete-me` をdenyし、`git status` と `npm test` を無確認でallowするか
 8. commit-msg — AI署名3種を意図的に含むコミットから全署名を除去するか
-9. `/goal` — `rules/done-conditions.md` の条件1つを6ターン上限で実行し、評価器が証拠を見て完了判定するか
+9. 完了条件 — `rules/done-conditions.md` のテンプレで条件を1つ書き、6ターン上限で実行し、
+   最後に reviewer サブエージェントが証拠を見て完了判定するか
+   （第2回で `/goal` は実体が無いことが判明したため参照を削除した。判定役は Stop フックと reviewer）
 
 ## 報告形式
 

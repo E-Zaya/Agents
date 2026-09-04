@@ -11,7 +11,7 @@ zaya/
     global.md            ← 毎回読む本体。§0 最優先3つ、§1 Karpathy 4原則(§4)、§5 状態とループ
     output-format.md     ← 回答の型
     learning-note.md     ← Learning Note の書き方
-    done-conditions.md   ← §1 完了条件の書き方（/goal・Stop フック）
+    done-conditions.md   ← §1 完了条件の書き方（Stop フック・claude -p）
     loops.md             ← §7 ループ設計（内側/外側、定期実行、evolve）
     review.md            ← §6 生成と評価の分離、ハーネス監査
   skills/                ← §2 繰り返し指示の固定
@@ -73,8 +73,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 プロンプトだけでは守られないことがあるので、二重に止める。
 1. 設定：`install.ps1` が `attribution` を `~/.claude/settings.json` へマージ
-2. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By`・`Generated with`・`Claude-Session:` の行をコミット時に自動で削る
-※ クラウド側で作られるコミットにはローカルのフックは効かない。その場合は push 前に `git log -1` で確認
+2. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By:`・`Signed-off-by:`・`Assisted-by:` などのトレーラー行に AI ベンダー名が入っているもの、`Claude-Session:`、`Generated with …`、`🤖` で始まる行をコミット時に自動で削る
+
+※ **列挙は2軸とも必ず漏れる。** ベンダー名（実測で `Co-Authored-By: Anthropic` や `Assisted-by: Claude` が初版を素通りした）だけでなく、トレーラー名も漏れる（`Reviewed-by:` を足せば次は `Verified-by:` が来る）。フックは事故防止であって保証ではないので、push 前に `git log -1` を見る運用は残すこと。
+※ **消し過ぎない方を優先している。** ベンダー名は「名前の部分」だけで判定し、メールドメインは見ない。`Signed-off-by: Bob Jones <bob@anthropic.com>` のような実在の人間の DCO サインオフを消さないため。逆に `Co-authored-by: Gemini Tanaka <…@example.com>` のように名前にベンダー語を含む人間は消えてしまう（既知の限界）。
+※ パターンはすべて**行頭に固定**してある。固定しないと `chore: delete files generated with claude` のような件名が丸ごと消え、本文が件名に繰り上がる（実際に起きた）。
+※ クラウド側で作られるコミットにはローカルのフックは効かない。
+
+## 権限の限界（過信しないこと）
+
+`settings.example.json` の `deny` は**コマンド文字列の前置一致**でしかない。実測で確認した限界:
+
+- `Bash(rm -rf:*)` は `rm -rf ./x` を止めるが、フラグ順を変えた `rm -fr ./x` は素通りして再帰削除された。`rm -fr`・`rm -Rf`・`rm -r -f` などの書き換えは deny に追加済み
+- しかし **`find ./x -delete` は今も素通りして再帰削除する**（実測）。`rm` を何通り並べても、削除する方法は `rm` だけではない
+- つまり deny の列挙は原理的に終わらない。**これは「うっかり」を止めるガードレールであって、保護ではない**
+- `Read(./.env)` の `./` はプロジェクトルート相対。サブフォルダの `.env` は別ルールが要る（`Read(**/.env)` を追加済み）
+
+つまり `deny` は「うっかり」を止めるガードレールであって、保護ではない。本当に戻せない操作は
+`rules/global.md` §3 のとおり、**戻せる状態（コミット／バックアップ）を作ってから**行うこと。
+無人ループは隔離環境（git worktree かコンテナ）で走らせる（`rules/loops.md`）。
 
 ## 守ること
 

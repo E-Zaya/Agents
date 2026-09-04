@@ -7,18 +7,18 @@ AI は「タスクを終える」ループを回す。あなたは「次に何�
 
 | ループ | 回すもの | 起点 → 終点 | 道具 |
 |---|---|---|---|
-| タスク（分〜時間） | AI | 完了条件を満たすまで | `/goal`、`/zverify`、reviewer |
+| タスク（分〜時間） | AI | 完了条件を満たすまで | 完了条件（`done-conditions.md`）、`/zverify`、reviewer |
 | セッション（日） | フック | 開始で STATE.md 注入 → 終了で LN と STATE.md 更新 | `hooks/session-start.sh`、Stop フック、`/ln` |
-| 定期（夜間・週次） | cron またはスケジュール機能 | 決まった時刻に `claude -p` を起動 | `claude -p "/goal …"` |
+| 定期（夜間・週次） | cron またはスケジュール機能 | 決まった時刻に `claude -p` を起動 | `claude -p "…（完了条件つき）"` |
 
 ## 定期ループの例（必ず隔離環境で。マージはしない）
 
 ```bash
 # 毎晩 2:00 — problems.md の未対策1件を処理して PR を開く
-0 2 * * * cd ~/proj && claude -p "/goal problems.md の状態が空欄の行を1つ選び、対策をルール化/自動化/学習のいずれかで実装し、PR を開き、その URL が出力されている。マージはしない。8ターンで止まる"
+0 2 * * * cd ~/proj && claude -p "problems.md の状態が空欄の行を1つ選び、対策をルール化/自動化/学習のいずれかで実装し、PR を開き、その URL が出力されている。マージはしない。8ターンで止まる"
 
 # 毎週日曜 9:00 — notes/ を読んで principles.md への昇格案を PR にする
-0 9 * * 0 cd "$ZAYA_DIR" && claude -p "/goal 今週の notes/*.md を読み、principles.md に昇格すべき文を1〜3個、根拠ノート付きで追記した PR が開かれ、URL が出力されている。6ターンで止まる"
+0 9 * * 0 cd "$ZAYA_DIR" && claude -p "今週の notes/*.md を読み、principles.md に昇格すべき文を1〜3個、根拠ノート付きで追記した PR が開かれ、URL が出力されている。6ターンで止まる"
 ```
 
 Claude Code の組み込みスケジュール機能（`/schedule`）でも同じことができる。構文は公式 docs で確認。

@@ -1,7 +1,30 @@
 #!/usr/bin/env bash
 # AI の署名・トレーラーを commit message から取り除く。
 # プロンプトで守れないものは構造で止める（rules/global.md 0-3）。
+#
+# 設計上の制約（壊した実績があるので必ず読む）:
+#
+# 1) 落とすのは「行全体」なので、パターンは必ず行頭に固定する。
+#    固定しないと `chore: delete files generated with claude` という件名が丸ごと消え、
+#    本文の1行目が件名に繰り上がる。無言のデータ損失になる。
+#
+# 2) ベンダー名は「名前の部分」だけで判定する（`<` の手前まで = [^<]*）。
+#    メールドメインまで見ると `Signed-off-by: Bob Jones <bob@anthropic.com>` という
+#    実在の人間の DCO サインオフを消してしまう。
+#
+# 3) 列挙は必ず漏れる。ベンダー名の漏れだけでなく、トレーラー名の漏れもある
+#    （`Reviewed-by:` を足せば次は `Verified-by:` が来る）。
+#    これは事故防止であって保証ではない。push 前に git log -1 を見る運用は残すこと。
 f="$1"
 tmp="$(mktemp)"
-grep -viE 'co-authored-by:.*(claude|gpt|codex|copilot|gemini|cursor)|generated with.*(claude|gpt|codex|copilot|gemini|cursor)|claude-session:' "$f" > "$tmp" || true
+
+vendors='claude|anthropic|gpt|chatgpt|openai|codex|copilot|gemini|cursor|cowork|windsurf|devin|aider|cline|tabnine|sourcegraph|cody'
+trailers='co-authored-by|co-authored by|signed-off-by|assisted-by|authored-by|generated-by|created-by|written-by|reviewed-by|tested-by|helped-by|suggested-by|on-behalf-of'
+
+grep -viE \
+  -e "^[[:space:]]*(${trailers})[[:space:]]*:[^<]*(${vendors})" \
+  -e "^[[:space:]]*(claude|ai)-session[[:space:]]*:" \
+  -e "^[[:space:]]*(🤖[[:space:]]*)?generated with .*(${vendors})" \
+  -e "^[[:space:]]*🤖.*(${vendors})" \
+  "$f" > "$tmp" || true
 mv "$tmp" "$f"

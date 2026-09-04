@@ -51,6 +51,14 @@ try {
     Assert-True ($settingsAfterSecondRun.hooks.SessionStart.Count -eq 2) 'does not duplicate SessionStart on rerun'
     Assert-True (@($settingsAfterSecondRun.permissions.allow | Where-Object { $_ -eq 'Bash(custom:*)' }).Count -eq 1) 'does not duplicate permissions on rerun'
 
+    # Dedupe must be case-sensitive. A plain @{} hashtable has case-insensitive keys, which
+    # silently dropped "Bash(rm -Rf:*)" as a duplicate of "Bash(rm -rf:*)".
+    $templateDeny = @(((Get-Content -LiteralPath (Join-Path $repoRoot 'settings\settings.example.json') -Raw | ConvertFrom-Json).permissions.deny))
+    $mergedDeny = @($settingsAfterSecondRun.permissions.deny)
+    foreach ($denyRule in $templateDeny) {
+        Assert-True (@($mergedDeny | Where-Object { $_ -ceq $denyRule }).Count -eq 1) "keeps deny rule verbatim: $denyRule"
+    }
+
     $previousGitConfigGlobal = $env:GIT_CONFIG_GLOBAL
     $isolatedGitConfig = Join-Path $testRoot 'gitconfig'
     $env:GIT_CONFIG_GLOBAL = $isolatedGitConfig

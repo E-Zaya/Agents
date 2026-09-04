@@ -1,18 +1,28 @@
 [CmdletBinding()]
 param(
-    [string]$ZayaDir = $PSScriptRoot,
-    [string]$ClaudeDir = (Join-Path $HOME '.claude'),
+    [string]$ZayaDir,
+    [string]$ClaudeDir,
     [switch]$SkipAuth,
     [switch]$SkipGitConfig
 )
 
 $ErrorActionPreference = 'Continue'
+$script:Passes = 0
 $script:Failures = 0
 $script:Blocked = 0
+$script:Skipped = 0
 
-function Report-Pass([string]$Message) { Write-Output "[PASS] $Message" }
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults when the script is
+# started with -File and [CmdletBinding()] is present. Resolve the defaults in the body instead,
+# so the documented `powershell.exe -File .\doctor.ps1` works. Do not move these back up.
+if ([string]::IsNullOrWhiteSpace($ZayaDir)) { $ZayaDir = $PSScriptRoot }
+if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.claude' }
+if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
+
+function Report-Pass([string]$Message) { Write-Output "[PASS] $Message"; $script:Passes++ }
 function Report-Fail([string]$Message) { Write-Output "[FAIL] $Message"; $script:Failures++ }
 function Report-Blocked([string]$Message) { Write-Output "[BLOCKED] $Message"; $script:Blocked++ }
+function Report-Skip([string]$Message) { Write-Output "[SKIP] $Message"; $script:Skipped++ }
 
 $resolvedZayaDir = [IO.Path]::GetFullPath($ZayaDir)
 $resolvedClaudeDir = [IO.Path]::GetFullPath($ClaudeDir)
@@ -26,7 +36,7 @@ else {
 }
 
 if ($SkipAuth) {
-    Write-Output '[SKIP] Claude authentication'
+    Report-Skip 'Claude authentication'
 }
 elseif (Get-Command claude -ErrorAction SilentlyContinue) {
     $authOutput = (& claude auth status 2>&1 | Out-String).Trim()
@@ -110,7 +120,7 @@ else {
 }
 
 if ($SkipGitConfig) {
-    Write-Output '[SKIP] git core.hooksPath'
+    Report-Skip 'git core.hooksPath'
 }
 else {
     $hooksPath = (& git config --global --get core.hooksPath 2>$null | Out-String).Trim().Replace('\', '/')
@@ -121,6 +131,10 @@ else {
         Report-Fail "git core.hooksPath is '$hooksPath'"
     }
 }
+
+# Machine-readable summary. Some launch styles collapse the exit code (`-Command` turns 2 into 1),
+# so callers must be able to tell FAIL from BLOCKED by parsing this line instead.
+Write-Output ("RESULT pass={0} fail={1} blocked={2} skip={3}" -f $script:Passes, $script:Failures, $script:Blocked, $script:Skipped)
 
 if ($script:Failures -gt 0) { exit 1 }
 if ($script:Blocked -gt 0) { exit 2 }

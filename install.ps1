@@ -1,0 +1,221 @@
+[CmdletBinding()]
+param(
+    [string]$ZayaDir = $PSScriptRoot,
+    [string]$ClaudeDir = (Join-Path $HOME '.claude'),
+    [switch]$SkipGitConfig,
+    [switch]$ForceGitConfig
+)
+
+$ErrorActionPreference = 'Stop'
+
+function ConvertTo-Hashtable {
+    param($Value)
+
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $result = @{}
+        foreach ($key in $Value.Keys) {
+            $result[$key] = ConvertTo-Hashtable $Value[$key]
+        }
+        return $result
+    }
+    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+        $result = @{}
+        foreach ($property in $Value.PSObject.Properties) {
+            $result[$property.Name] = ConvertTo-Hashtable $property.Value
+        }
+        return $result
+    }
+    if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) {
+        $items = @()
+        foreach ($item in $Value) {
+            $items += ,(ConvertTo-Hashtable $item)
+        }
+        return ,$items
+    }
+    return $Value
+}
+
+function ConvertTo-CanonicalValue {
+    param($Value)
+
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $result = [ordered]@{}
+        foreach ($key in @($Value.Keys | Sort-Object)) {
+            $result[$key] = ConvertTo-CanonicalValue $Value[$key]
+        }
+        return $result
+    }
+    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+        $result = [ordered]@{}
+        foreach ($property in @($Value.PSObject.Properties | Sort-Object Name)) {
+            $result[$property.Name] = ConvertTo-CanonicalValue $property.Value
+        }
+        return $result
+    }
+    if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) {
+        $items = @()
+        foreach ($item in $Value) {
+            $items += ,(ConvertTo-CanonicalValue $item)
+        }
+        return ,$items
+    }
+    return $Value
+}
+
+function Get-CanonicalFingerprint {
+    param($Value)
+    return (ConvertTo-CanonicalValue $Value) | ConvertTo-Json -Depth 100 -Compress
+}
+
+function Get-NormalizedContentHash {
+    param([string]$Path)
+
+    $content = [IO.File]::ReadAllText($Path).TrimStart([char]0xFEFF).Replace("`r`n", "`n").TrimEnd("`r", "`n")
+    $bytes = [Text.Encoding]::UTF8.GetBytes($content)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLowerInvariant()
+    }
+    finally {
+        $sha.Dispose()
+    }
+}
+
+function Merge-Hashtable {
+    param(
+        [hashtable]$Base,
+        [hashtable]$Overlay
+    )
+
+    foreach ($key in $Overlay.Keys) {
+        if (
+            $Base.ContainsKey($key) -and
+            $Base[$key] -is [hashtable] -and
+            $Overlay[$key] -is [hashtable]
+        ) {
+            Merge-Hashtable -Base $Base[$key] -Overlay $Overlay[$key]
+        }
+        elseif (
+            $Base.ContainsKey($key) -and
+            $Base[$key] -is [array] -and
+            $Overlay[$key] -is [array]
+        ) {
+            $combined = @()
+            $seen = @{}
+            foreach ($item in @($Base[$key]) + @($Overlay[$key])) {
+                $fingerprint = Get-CanonicalFingerprint $item
+                if (-not $seen.ContainsKey($fingerprint)) {
+                    $combined += ,$item
+                    $seen[$fingerprint] = $true
+                }
+            }
+            $Base[$key] = $combined
+        }
+        else {
+            $Base[$key] = $Overlay[$key]
+        }
+    }
+}
+
+$resolvedZayaDir = [IO.Path]::GetFullPath($ZayaDir)
+$resolvedClaudeDir = [IO.Path]::GetFullPath($ClaudeDir)
+$settingsTemplatePath = Join-Path $resolvedZayaDir 'settings\settings.example.json'
+if (-not (Test-Path -LiteralPath $settingsTemplatePath -PathType Leaf)) {
+    throw "settings template not found: $settingsTemplatePath"
+}
+
+New-Item -ItemType Directory -Path $resolvedClaudeDir -Force | Out-Null
+$settingsPath = Join-Path $resolvedClaudeDir 'settings.json'
+$existingSettings = @{}
+if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
+    $existingRaw = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8
+    if (-not [string]::IsNullOrWhiteSpace($existingRaw)) {
+        $existingSettings = ConvertTo-Hashtable ($existingRaw | ConvertFrom-Json)
+    }
+}
+
+$portableZayaDir = $resolvedZayaDir.Replace('\', '/')
+$templateRaw = (Get-Content -LiteralPath $settingsTemplatePath -Raw -Encoding UTF8).Replace('{{ZAYA_DIR}}', $portableZayaDir)
+$zayaSettings = ConvertTo-Hashtable ($templateRaw | ConvertFrom-Json)
+Merge-Hashtable -Base $existingSettings -Overlay $zayaSettings
+
+$settingsJson = $existingSettings | ConvertTo-Json -Depth 100
+[IO.File]::WriteAllText($settingsPath, $settingsJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+
+$claudeRulesPath = Join-Path $resolvedClaudeDir 'CLAUDE.md'
+$ruleReference = "@$portableZayaDir/rules/global.md"
+$existingRules = if (Test-Path -LiteralPath $claudeRulesPath) { Get-Content -LiteralPath $claudeRulesPath -Raw -Encoding UTF8 } else { '' }
+if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
+    $prefix = if ([string]::IsNullOrWhiteSpace($existingRules)) { '' } else { [Environment]::NewLine }
+    [IO.File]::AppendAllText($claudeRulesPath, $prefix + $ruleReference + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+}
+
+$skillsDir = Join-Path $resolvedClaudeDir 'skills'
+New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
+foreach ($skillName in @('ln', 'digest', 'plan3', 'zverify')) {
+    $sourceSkill = Join-Path $resolvedZayaDir "skills\$skillName"
+    $targetSkill = Join-Path $skillsDir $skillName
+    New-Item -ItemType Directory -Path $targetSkill -Force | Out-Null
+    Copy-Item -Path (Join-Path $sourceSkill '*') -Destination $targetSkill -Recurse -Force
+}
+
+$agentsDir = Join-Path $resolvedClaudeDir 'agents'
+New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
+
+$legacyVerifyPath = Join-Path $skillsDir 'verify'
+if (Test-Path -LiteralPath $legacyVerifyPath) {
+    $legacySkillFile = Join-Path $legacyVerifyPath 'SKILL.md'
+    $knownLegacyHash = '86e6b7c9e7a02fde30bde4e4a408df41df51c1d7ee56aa97ea65375879d5166d'
+    $legacyChildren = @(Get-ChildItem -LiteralPath $legacyVerifyPath -Force)
+    $isUnmodifiedLegacy = (
+        (Test-Path -LiteralPath $legacySkillFile -PathType Leaf) -and
+        $legacyChildren.Count -eq 1 -and
+        $legacyChildren[0].Name -eq 'SKILL.md' -and
+        (Get-NormalizedContentHash $legacySkillFile) -eq $knownLegacyHash
+    )
+    if ($isUnmodifiedLegacy) {
+        $backupRoot = Join-Path $resolvedClaudeDir 'zaya-backups'
+        New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+        $backupPath = Join-Path $backupRoot ('verify-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+        $legacyItem = Get-Item -LiteralPath $legacyVerifyPath -Force
+        if ($legacyItem.LinkType) {
+            New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
+            Copy-Item -Path (Join-Path $legacyVerifyPath '*') -Destination $backupPath -Recurse -Force
+            Remove-Item -LiteralPath $legacyVerifyPath -Force
+        }
+        else {
+            Move-Item -LiteralPath $legacyVerifyPath -Destination $backupPath
+        }
+        Write-Output "[MIGRATED] legacy /verify moved to: $backupPath"
+    }
+    else {
+        Write-Warning "Custom /verify was not changed; it can collide with Claude's built-in command: $legacyVerifyPath"
+    }
+}
+
+if (-not $SkipGitConfig) {
+    $desiredHooksPath = "$portableZayaDir/git-hooks"
+    $existingHooksPath = (& git config --global --get core.hooksPath 2>$null | Out-String).Trim().Replace('\', '/')
+    if ([string]::IsNullOrWhiteSpace($existingHooksPath) -or $existingHooksPath -eq $desiredHooksPath -or $ForceGitConfig) {
+        & git config --global core.hooksPath $desiredHooksPath
+        if ($LASTEXITCODE -ne 0) { throw 'git config --global core.hooksPath failed' }
+        $gitConfigResult = "[PASS] git core.hooksPath: $desiredHooksPath"
+    }
+    else {
+        $gitConfigResult = "[SKIP] existing git core.hooksPath preserved: $existingHooksPath"
+    }
+}
+
+Write-Output "[PASS] settings merged: $settingsPath"
+Write-Output "[PASS] global rule registered: $claudeRulesPath"
+Write-Output "[PASS] skills copied: ln digest plan3 zverify"
+Write-Output "[PASS] reviewer copied: $agentsDir"
+if ($SkipGitConfig) {
+    Write-Output '[SKIP] git core.hooksPath'
+}
+else {
+    Write-Output $gitConfigResult
+}

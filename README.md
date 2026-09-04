@@ -15,10 +15,10 @@ zaya/
     loops.md             ← §7 ループ設計（内側/外側、定期実行、evolve）
     review.md            ← §6 生成と評価の分離、ハーネス監査
   skills/                ← §2 繰り返し指示の固定
-    ln/ digest/ plan3/ verify/
+    ln/ digest/ plan3/ zverify/
   hooks/                 ← §3 必ず起きること
     session-start.sh     ← 開始時に STATE.md と前回の「次の一手」を注入
-    stop-guard.sh        ← LN なしで終わらせない（決定的版・任意）
+    stop-guard.ps1       ← LN なしで終わらせない（Windows・決定的版）
   agents/
     reviewer.md          ← §6 別コンテキストの懐疑的レビュアー
   templates/
@@ -33,37 +33,32 @@ zaya/
   raw/                   ← 生ログ置き場（git に入れない）
 ```
 
-## 導入（15分）
+## 導入（Windows・5分）
 
-1. このフォルダを `~/Desktop/zaya` に置く。`git init` → 非公開リモートへ
-2. ルールを毎回読ませる：`~/.claude/CLAUDE.md` に1行
-   ```
-   @~/Desktop/zaya/rules/global.md
-   ```
-   （他のツール：プロジェクトの `AGENTS.md` / `.cursorrules` から同じファイルを参照）
-3. スキルとエージェントを登録
-   ```bash
-   mkdir -p ~/.claude/skills ~/.claude/agents
-   ln -s ~/Desktop/zaya/skills/ln ~/Desktop/zaya/skills/digest ~/Desktop/zaya/skills/plan3 ~/Desktop/zaya/skills/verify ~/.claude/skills/
-   ln -s ~/Desktop/zaya/agents/reviewer.md ~/.claude/agents/reviewer.md
-   ```
-   シンボリックリンクが拾われない場合は `cp -r` でコピー
-4. フック・権限・署名設定：`settings/settings.example.json` の内容を `~/.claude/settings.json` に**マージ**する（既存の設定を消さない）。`jq` が入っていること
-   ```bash
-   chmod +x ~/Desktop/zaya/hooks/*.sh
-   ```
-5. git の AI 署名除去（全リポジトリに適用）
-   ```bash
-   chmod +x ~/Desktop/zaya/git-hooks/commit-msg
-   git config --global core.hooksPath ~/Desktop/zaya/git-hooks
-   ```
-6. プロジェクトごとに `templates/STATE.md` をプロジェクト直下に `STATE.md` としてコピー
+このフォルダはどこに置いてもよい。ルートは `ZAYA_DIR` として自動登録し、ファイル内に絶対パスを重複させない。
+
+```powershell
+Set-Location D:\Zaya\Agents
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
+```
+
+`install.ps1` は既存設定を保持したまま、次を行う。
+
+- `~/.claude/settings.json` に `ZAYA_DIR`、フック、権限、署名設定をマージ
+- `~/.claude/CLAUDE.md` に `rules/global.md` を登録
+- 4スキルと reviewer をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
+
+`core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。既知の旧zaya `/verify` は `~/.claude/zaya-backups/` へ退避し、内容が異なるカスタム `/verify` は変更しない。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
+
+プロジェクトごとに `templates/STATE.md` をプロジェクト直下へ `STATE.md` としてコピーする。
 
 ## 動作確認（5分）
 
 1. プロジェクトで `claude` を起動 → 冒頭に「zaya: セッション開始コンテキスト」が出る
 2. 小さな作業を1つ頼む → 回答が「結論 → やったこと → 次の一手 → LN」で終わる
-3. `/verify` → 証拠バンドルが出る
+3. `/zverify` → 証拠バンドルが出る
 4. 「reviewer サブエージェントでレビューして」→ 判定 PASS/FAIL が返る
 5. `git log -1` → AI の署名が無い
 
@@ -77,8 +72,8 @@ zaya/
 ## AI 署名を止める（ルール 0-3）
 
 プロンプトだけでは守られないことがあるので、二重に止める。
-1. 設定：`settings.example.json` の `attribution` を `~/.claude/settings.json` へ
-2. git フック：上の手順5。`Co-Authored-By`・`Generated with`・`Claude-Session:` の行をコミット時に自動で削る
+1. 設定：`install.ps1` が `attribution` を `~/.claude/settings.json` へマージ
+2. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By`・`Generated with`・`Claude-Session:` の行をコミット時に自動で削る
 ※ クラウド側で作られるコミットにはローカルのフックは効かない。その場合は push 前に `git log -1` で確認
 
 ## 守ること

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SessionStart フック：状態と前回の「次の一手」を毎回コンテキストに注入する（rules/global.md §5）
 # stdout がそのまま Claude のコンテキストになる。失敗しても止めない（常に exit 0）。
-ZAYA="${ZAYA_DIR:-$HOME/Desktop/zaya}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ZAYA="${ZAYA_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 PROJ="${CLAUDE_PROJECT_DIR:-$PWD}"
 NAME="$(basename "$PROJ")"
 

@@ -1,8 +1,11 @@
 {
+  "env": {
+    "ZAYA_DIR": "{{ZAYA_DIR}}"
+  },
   "attribution": { "commit": "", "pr": "" },
   "permissions": {
     "allow": [
-      "Read(~/Desktop/zaya/**)",
+      "Read({{ZAYA_DIR}}/**)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
@@ -23,7 +26,7 @@
       {
         "matcher": "startup|resume|compact",
         "hooks": [
-          { "type": "command", "command": "\"$HOME\"/Desktop/zaya/hooks/session-start.sh" }
+          { "type": "command", "command": "\"$ZAYA_DIR\"/hooks/session-start.sh" }
         ]
       }
     ],
@@ -31,8 +34,8 @@
       {
         "hooks": [
           {
-            "type": "prompt",
-            "prompt": "Check the assistant's final response in this conversation. Rule A: if the response answers a question or finishes a task, it must end with 1-3 lines starting with 'LN:'. Rule B: if any file was edited or code was changed in this turn, the conversation must contain actual test or execution output as evidence, not just a claim. If A or B is not satisfied, respond {\"ok\": false, \"reason\": \"<what is missing, in Japanese>\"}. If the response was only a clarifying question to the user, respond {\"ok\": true}. If evidence is impossible to obtain in this environment, respond {\"ok\": false, \"impossible\": true, \"reason\": \"...\"}."
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$ZAYA_DIR/hooks/stop-guard.ps1\""
           }
         ]
       }

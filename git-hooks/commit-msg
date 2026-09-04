@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# AI の署名・トレーラーを commit message から取り除く。
+# プロンプトで守れないものは構造で止める（rules/global.md 0-3）。
+f="$1"
+tmp="$(mktemp)"
+grep -viE 'co-authored-by:.*(claude|gpt|codex|copilot|gemini|cursor)|generated with.*(claude|gpt|codex|copilot|gemini|cursor)|claude-session:' "$f" > "$tmp" || true
+mv "$tmp" "$f"

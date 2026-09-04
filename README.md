@@ -60,7 +60,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 ユーザーフックは残す。既知の旧 `/verify` と `/plan3` は内容ハッシュと「`SKILL.md` 1ファイルだけ」
 を確認して `~/.claude/zaya-backups/` へ退避する。内容変更済み・追加ファイルありのスキルは
 自動変更せず警告し、`doctor.ps1` が名指しする。denyは既存設定を削除しないため、旧環境の
-追加7件は安全側に残る。新規環境ではテンプレートの12件だけになる。
+追加7件は既定では安全側に残る。新規環境と同じ12件へ明示的に揃える場合だけ、設定を
+バックアップして `install.ps1 -PruneRetiredDenyRules` を実行する。独自denyは保持される。
 
 `core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
 

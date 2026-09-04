@@ -110,6 +110,26 @@ try {
     & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $augmentedClaudeDir -SkipGitConfig 3>$null | Out-Null
     Assert-True (Test-Path -LiteralPath (Join-Path $augmentedVerifyDir 'custom-user-note.txt')) 'preserves legacy verify when the user added another file'
 
+    # Existing deny rules are user configuration, so pruning is explicit. With the switch, remove
+    # only the seven retired zaya strings and preserve unrelated custom rules.
+    $pruneClaudeDir = Join-Path $testRoot 'prune-deny-claude'
+    New-Item -ItemType Directory -Path $pruneClaudeDir -Force | Out-Null
+    $retiredDenyRules = @(
+        'Bash(rm -fR:*)', 'Bash(rm -r -f:*)', 'Bash(rm -f -r:*)', 'Bash(rm -R -f:*)',
+        'Bash(rm -f -R:*)', 'Bash(rm --recursive:*)', 'Bash(rm --force:*)'
+    )
+    $pruneSettings = @{ permissions = @{ deny = @('Bash(custom-deny:*)') + $retiredDenyRules } } | ConvertTo-Json -Depth 20
+    [IO.File]::WriteAllText((Join-Path $pruneClaudeDir 'settings.json'), $pruneSettings, [Text.UTF8Encoding]::new($false))
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $pruneClaudeDir -SkipGitConfig 3>$null | Out-Null
+    $beforePrune = Get-Content -LiteralPath (Join-Path $pruneClaudeDir 'settings.json') -Raw | ConvertFrom-Json
+    Assert-True (@($beforePrune.permissions.deny | Where-Object { $retiredDenyRules -ccontains $_ }).Count -eq 7) 'keeps retired deny rules unless pruning is explicit'
+    $pruneOutput = & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $pruneClaudeDir -SkipGitConfig -PruneRetiredDenyRules 3>$null | Out-String
+    $afterPrune = Get-Content -LiteralPath (Join-Path $pruneClaudeDir 'settings.json') -Raw | ConvertFrom-Json
+    Assert-True ($pruneOutput -match 'removed 7 retired zaya deny rule') 'reports seven pruned zaya deny rules'
+    Assert-True (@($afterPrune.permissions.deny | Where-Object { $retiredDenyRules -ccontains $_ }).Count -eq 0) 'prunes the seven retired zaya deny rules'
+    Assert-True ($afterPrune.permissions.deny -contains 'Bash(custom-deny:*)') 'preserves a custom deny rule while pruning'
+    Assert-True (@($afterPrune.permissions.deny).Count -eq 13) 'leaves twelve template deny rules plus one custom rule'
+
     & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $claudeDir -SkipAuth -SkipGitConfig
     if ($LASTEXITCODE -ne 0) { throw "doctor.ps1 exited with $LASTEXITCODE" }
 

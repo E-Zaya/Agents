@@ -3,7 +3,8 @@ param(
     [string]$ZayaDir,
     [string]$ClaudeDir,
     [switch]$SkipGitConfig,
-    [switch]$ForceGitConfig
+    [switch]$ForceGitConfig,
+    [switch]$PruneRetiredDenyRules
 )
 
 $ErrorActionPreference = 'Stop'
@@ -147,6 +148,36 @@ function Remove-RetiredZayaStopGuard {
     return $removedCount
 }
 
+function Remove-RetiredZayaDenyRules {
+    param([hashtable]$Settings)
+
+    if (
+        -not $Settings.ContainsKey('permissions') -or
+        $Settings.permissions -isnot [hashtable] -or
+        -not $Settings.permissions.ContainsKey('deny')
+    ) {
+        return 0
+    }
+
+    $retiredRules = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($rule in @(
+        'Bash(rm -fR:*)',
+        'Bash(rm -r -f:*)',
+        'Bash(rm -f -r:*)',
+        'Bash(rm -R -f:*)',
+        'Bash(rm -f -R:*)',
+        'Bash(rm --recursive:*)',
+        'Bash(rm --force:*)'
+    )) {
+        $retiredRules.Add($rule) | Out-Null
+    }
+
+    $existingRules = @($Settings.permissions.deny)
+    $keptRules = @($existingRules | Where-Object { -not $retiredRules.Contains([string]$_) })
+    $Settings.permissions.deny = $keptRules
+    return ($existingRules.Count - $keptRules.Count)
+}
+
 function Move-KnownLegacySkill {
     param(
         [string]$SkillsDir,
@@ -245,6 +276,7 @@ if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
 
 $portableZayaDir = $resolvedZayaDir.Replace('\', '/')
 $removedStopGuards = Remove-RetiredZayaStopGuard -Settings $existingSettings -PortableZayaDir $portableZayaDir -ResolvedZayaDir $resolvedZayaDir
+$removedDenyRules = if ($PruneRetiredDenyRules) { Remove-RetiredZayaDenyRules -Settings $existingSettings } else { 0 }
 $templateRaw = (Get-Content -LiteralPath $settingsTemplatePath -Raw -Encoding UTF8).Replace('{{ZAYA_DIR}}', $portableZayaDir)
 $zayaSettings = ConvertTo-Hashtable ($templateRaw | ConvertFrom-Json)
 Merge-Hashtable -Base $existingSettings -Overlay $zayaSettings
@@ -293,6 +325,9 @@ if (-not $SkipGitConfig) {
 Write-Output "[PASS] settings merged: $settingsPath"
 if ($removedStopGuards -gt 0) {
     Write-Output "[MIGRATED] removed $removedStopGuards retired zaya Stop guard hook(s)"
+}
+if ($removedDenyRules -gt 0) {
+    Write-Output "[MIGRATED] removed $removedDenyRules retired zaya deny rule(s)"
 }
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
 Write-Output "[PASS] skills copied: ln digest zplan zverify"

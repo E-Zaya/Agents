@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# SessionStart フック：状態と前回の「次の一手」を毎回コンテキストに注入する（rules/global.md §5）
+# SessionStart フック：あるものだけを注入する。
+# STATE.md は複数セッション作業のときだけ使うので、無くても警告しない（rules/global.md §4）。
 # stdout がそのまま Claude のコンテキストになる。失敗しても止めない（常に exit 0）。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ZAYA="${ZAYA_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
@@ -8,11 +9,10 @@ NAME="$(basename "$PROJ")"
 
 echo "## zaya: セッション開始コンテキスト（$NAME）"
 
+# STATE.md は「あれば出す」。無い場合は何も言わない
 if [ -f "$PROJ/STATE.md" ]; then
   echo "### STATE.md"
   cat "$PROJ/STATE.md"
-else
-  echo "STATE.md がありません。$ZAYA/templates/STATE.md からプロジェクト直下に作ってから作業を始めること。"
 fi
 
 # 前回ノート：このプロジェクト名を含む最新 → 無ければ全体の最新

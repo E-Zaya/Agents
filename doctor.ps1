@@ -28,6 +28,12 @@ $resolvedZayaDir = [IO.Path]::GetFullPath($ZayaDir)
 $resolvedClaudeDir = [IO.Path]::GetFullPath($ClaudeDir)
 $portableZayaDir = $resolvedZayaDir.Replace('\', '/')
 
+# Initialise explicitly. When this script is invoked with `& doctor.ps1` instead of `-File`, an
+# unassigned variable resolves to the CALLER's variable of the same name, so a caller that happens
+# to have its own $settings would make the checks below inspect the wrong object.
+$settings = $null
+$settingsRaw = $null
+
 if (Get-Command claude -ErrorAction SilentlyContinue) {
     Report-Pass 'Claude Code installed'
 }
@@ -68,12 +74,6 @@ else {
         else {
             Report-Fail 'SessionStart is not registered'
         }
-        if ($settingsRaw -match [regex]::Escape('hooks/stop-guard.ps1')) {
-            Report-Pass 'deterministic Stop guard registered'
-        }
-        else {
-            Report-Fail 'deterministic Stop guard is not registered'
-        }
     }
     catch {
         Report-Fail "settings are invalid JSON: $($_.Exception.Message)"
@@ -88,7 +88,7 @@ else {
     Report-Fail 'global rule is not registered'
 }
 
-foreach ($skillName in @('ln', 'digest', 'plan3', 'zverify')) {
+foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
     $skillPath = Join-Path $resolvedClaudeDir "skills\$skillName\SKILL.md"
     if (Test-Path -LiteralPath $skillPath -PathType Leaf) {
         Report-Pass "skill: $skillName"
@@ -98,11 +98,25 @@ foreach ($skillName in @('ln', 'digest', 'plan3', 'zverify')) {
     }
 }
 
-if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'skills\verify\SKILL.md')) {
-    Report-Fail 'legacy zaya /verify still exists and collides with the built-in command'
+# The installer migrates only exact known legacy copies. Customized retired skills are preserved
+# to avoid data loss, so doctor must name any copy that still needs a human decision.
+#   verify -> renamed to zverify (collided with Claude Code's built-in /verify)
+#   plan3  -> renamed to zplan (the "always produce 3 options" rule was retired 2026-09-04)
+$retiredSkills = @{
+    'verify' = 'renamed to /zverify; it also collides with the built-in command'
+    'plan3'  = 'renamed to /zplan; the old copy still tells the model to always produce 3 options'
+}
+$staleSkills = @()
+foreach ($retiredName in @($retiredSkills.Keys | Sort-Object)) {
+    if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir "skills\$retiredName\SKILL.md")) {
+        $staleSkills += "$retiredName ($($retiredSkills[$retiredName]))"
+    }
+}
+if ($staleSkills.Count -eq 0) {
+    Report-Pass 'no retired zaya skill left behind'
 }
 else {
-    Report-Pass 'no legacy /verify collision'
+    Report-Fail ("retired zaya skill still installed (delete it from " + (Join-Path $resolvedClaudeDir 'skills') + "): " + ($staleSkills -join '; '))
 }
 
 if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'agents\reviewer.md') -PathType Leaf) {
@@ -112,11 +126,61 @@ else {
     Report-Fail 'agent missing: reviewer'
 }
 
-if ((Get-Command powershell.exe -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath (Join-Path $resolvedZayaDir 'hooks\stop-guard.ps1'))) {
-    Report-Pass 'Stop guard runtime available'
+if (Test-Path -LiteralPath (Join-Path $resolvedZayaDir 'hooks\session-start.sh') -PathType Leaf) {
+    Report-Pass 'SessionStart hook script present'
 }
 else {
-    Report-Fail 'Stop guard runtime unavailable'
+    Report-Fail 'SessionStart hook script missing'
+}
+
+# Every registered hook that points into ZAYA_DIR must reference a file that exists.
+# The installer removes the known LN Stop guard, but doctor still detects a dangling copy if a
+# custom settings shape prevented migration or settings were edited independently.
+$danglingHooks = @()
+$unresolvedHooks = @()
+$settingsReadable = ($null -ne $settings)
+if ($settingsReadable -and $null -ne $settings.hooks) {
+    foreach ($eventName in @($settings.hooks.PSObject.Properties.Name)) {
+        foreach ($group in @($settings.hooks.$eventName)) {
+            foreach ($hook in @($group.hooks)) {
+                $hookCommand = ([string]$hook.command).Replace('"', '')
+                # $ZAYA_DIR, ${ZAYA_DIR}, and the already-resolved absolute path all appear in the wild.
+                $hookRelative = $null
+                if ($hookCommand -match '\$\{?ZAYA_DIR\}?[/\\]+([^\s"'']+)') {
+                    $hookRelative = $Matches[1]
+                }
+                elseif ($hookCommand -match ([regex]::Escape($portableZayaDir) + '[/\\]+([^\s"'']+)')) {
+                    $hookRelative = $Matches[1]
+                }
+                elseif ($hookCommand -match ([regex]::Escape($resolvedZayaDir) + '[/\\]+([^\s"'']+)')) {
+                    $hookRelative = $Matches[1]
+                }
+                if ($hookRelative) {
+                    if (-not (Test-Path -LiteralPath (Join-Path $resolvedZayaDir $hookRelative))) {
+                        $danglingHooks += "$eventName -> $hookRelative"
+                    }
+                }
+                elseif ($hookCommand -match 'ZAYA_DIR') {
+                    # The command clearly targets ZAYA_DIR but this script could not work out which
+                    # file (e.g. $env:ZAYA_DIR, or a shell expansion). Unresolved is not verified.
+                    $unresolvedHooks += "$eventName -> $hookCommand"
+                }
+            }
+        }
+    }
+}
+if (-not $settingsReadable) {
+    # Not checked is not the same as passed.
+    Report-Skip 'hook targets (settings were missing or unreadable)'
+}
+elseif ($danglingHooks.Count -eq 0 -and $unresolvedHooks.Count -gt 0) {
+    Report-Skip ("hook targets could not be resolved: " + ($unresolvedHooks -join '; '))
+}
+elseif ($danglingHooks.Count -eq 0) {
+    Report-Pass 'no hook points at a missing script'
+}
+else {
+    Report-Fail ("hook points at a missing script (remove it from settings.json): " + ($danglingHooks -join '; '))
 }
 
 if ($SkipGitConfig) {

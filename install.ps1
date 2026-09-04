@@ -90,6 +90,104 @@ function Get-NormalizedContentHash {
     }
 }
 
+function Remove-RetiredZayaStopGuard {
+    param(
+        [hashtable]$Settings,
+        [string]$PortableZayaDir,
+        [string]$ResolvedZayaDir
+    )
+
+    if (-not $Settings.ContainsKey('hooks') -or $Settings.hooks -isnot [hashtable] -or -not $Settings.hooks.ContainsKey('Stop')) {
+        return 0
+    }
+
+    $portableRoot = $PortableZayaDir.TrimEnd('/').ToLowerInvariant()
+    $resolvedRoot = $ResolvedZayaDir.Replace('\', '/').TrimEnd('/').ToLowerInvariant()
+    $keptGroups = @()
+    $removedCount = 0
+
+    foreach ($group in @($Settings.hooks.Stop)) {
+        if ($group -isnot [hashtable] -or -not $group.ContainsKey('hooks')) {
+            $keptGroups += ,$group
+            continue
+        }
+
+        $keptHooks = @()
+        foreach ($hook in @($group.hooks)) {
+            $command = if ($hook -is [hashtable] -and $hook.ContainsKey('command')) { [string]$hook.command } else { '' }
+            $normalizedCommand = $command.Replace('\', '/').Replace('"', '').ToLowerInvariant()
+            $targetsRetiredGuard = $normalizedCommand -match '/hooks/stop-guard\.ps1(?:\s|$)'
+            $targetsThisZaya = (
+                $normalizedCommand -match '\$\{?zaya_dir\}?' -or
+                $normalizedCommand.Contains($portableRoot) -or
+                $normalizedCommand.Contains($resolvedRoot)
+            )
+
+            if ($targetsRetiredGuard -and $targetsThisZaya) {
+                $removedCount++
+            }
+            else {
+                $keptHooks += ,$hook
+            }
+        }
+
+        if ($keptHooks.Count -gt 0) {
+            $group.hooks = $keptHooks
+            $keptGroups += ,$group
+        }
+    }
+
+    if ($keptGroups.Count -gt 0) {
+        $Settings.hooks.Stop = $keptGroups
+    }
+    else {
+        $Settings.hooks.Remove('Stop') | Out-Null
+    }
+
+    return $removedCount
+}
+
+function Move-KnownLegacySkill {
+    param(
+        [string]$SkillsDir,
+        [string]$ClaudeDir,
+        [string]$Name,
+        [string]$KnownHash,
+        [string]$Replacement
+    )
+
+    $legacyPath = Join-Path $SkillsDir $Name
+    if (-not (Test-Path -LiteralPath $legacyPath)) { return }
+
+    $legacySkillFile = Join-Path $legacyPath 'SKILL.md'
+    $legacyChildren = @(Get-ChildItem -LiteralPath $legacyPath -Force)
+    $isUnmodifiedLegacy = (
+        (Test-Path -LiteralPath $legacySkillFile -PathType Leaf) -and
+        $legacyChildren.Count -eq 1 -and
+        $legacyChildren[0].Name -eq 'SKILL.md' -and
+        (Get-NormalizedContentHash $legacySkillFile) -eq $KnownHash
+    )
+
+    if (-not $isUnmodifiedLegacy) {
+        Write-Warning "Custom /$Name was not changed; review it manually before using /$Replacement`: $legacyPath"
+        return
+    }
+
+    $backupRoot = Join-Path $ClaudeDir 'zaya-backups'
+    New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+    $backupPath = Join-Path $backupRoot ($Name + '-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+    $legacyItem = Get-Item -LiteralPath $legacyPath -Force
+    if ($legacyItem.LinkType) {
+        New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
+        Copy-Item -Path (Join-Path $legacyPath '*') -Destination $backupPath -Recurse -Force
+        Remove-Item -LiteralPath $legacyPath -Force
+    }
+    else {
+        Move-Item -LiteralPath $legacyPath -Destination $backupPath
+    }
+    Write-Output "[MIGRATED] legacy /$Name moved to: $backupPath"
+}
+
 function Merge-Hashtable {
     param(
         [hashtable]$Base,
@@ -146,6 +244,7 @@ if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
 }
 
 $portableZayaDir = $resolvedZayaDir.Replace('\', '/')
+$removedStopGuards = Remove-RetiredZayaStopGuard -Settings $existingSettings -PortableZayaDir $portableZayaDir -ResolvedZayaDir $resolvedZayaDir
 $templateRaw = (Get-Content -LiteralPath $settingsTemplatePath -Raw -Encoding UTF8).Replace('{{ZAYA_DIR}}', $portableZayaDir)
 $zayaSettings = ConvertTo-Hashtable ($templateRaw | ConvertFrom-Json)
 Merge-Hashtable -Base $existingSettings -Overlay $zayaSettings
@@ -164,7 +263,7 @@ if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
 
 $skillsDir = Join-Path $resolvedClaudeDir 'skills'
 New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
-foreach ($skillName in @('ln', 'digest', 'plan3', 'zverify')) {
+foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
     $sourceSkill = Join-Path $resolvedZayaDir "skills\$skillName"
     $targetSkill = Join-Path $skillsDir $skillName
     New-Item -ItemType Directory -Path $targetSkill -Force | Out-Null
@@ -175,36 +274,8 @@ $agentsDir = Join-Path $resolvedClaudeDir 'agents'
 New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
 
-$legacyVerifyPath = Join-Path $skillsDir 'verify'
-if (Test-Path -LiteralPath $legacyVerifyPath) {
-    $legacySkillFile = Join-Path $legacyVerifyPath 'SKILL.md'
-    $knownLegacyHash = '86e6b7c9e7a02fde30bde4e4a408df41df51c1d7ee56aa97ea65375879d5166d'
-    $legacyChildren = @(Get-ChildItem -LiteralPath $legacyVerifyPath -Force)
-    $isUnmodifiedLegacy = (
-        (Test-Path -LiteralPath $legacySkillFile -PathType Leaf) -and
-        $legacyChildren.Count -eq 1 -and
-        $legacyChildren[0].Name -eq 'SKILL.md' -and
-        (Get-NormalizedContentHash $legacySkillFile) -eq $knownLegacyHash
-    )
-    if ($isUnmodifiedLegacy) {
-        $backupRoot = Join-Path $resolvedClaudeDir 'zaya-backups'
-        New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
-        $backupPath = Join-Path $backupRoot ('verify-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
-        $legacyItem = Get-Item -LiteralPath $legacyVerifyPath -Force
-        if ($legacyItem.LinkType) {
-            New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
-            Copy-Item -Path (Join-Path $legacyVerifyPath '*') -Destination $backupPath -Recurse -Force
-            Remove-Item -LiteralPath $legacyVerifyPath -Force
-        }
-        else {
-            Move-Item -LiteralPath $legacyVerifyPath -Destination $backupPath
-        }
-        Write-Output "[MIGRATED] legacy /verify moved to: $backupPath"
-    }
-    else {
-        Write-Warning "Custom /verify was not changed; it can collide with Claude's built-in command: $legacyVerifyPath"
-    }
-}
+Move-KnownLegacySkill -SkillsDir $skillsDir -ClaudeDir $resolvedClaudeDir -Name 'verify' -Replacement 'zverify' -KnownHash '86e6b7c9e7a02fde30bde4e4a408df41df51c1d7ee56aa97ea65375879d5166d'
+Move-KnownLegacySkill -SkillsDir $skillsDir -ClaudeDir $resolvedClaudeDir -Name 'plan3' -Replacement 'zplan' -KnownHash '58250022ff5bd6616e05be1c1dd5e7e744971af20e6622977b4ef80d7de7f123'
 
 if (-not $SkipGitConfig) {
     $desiredHooksPath = "$portableZayaDir/git-hooks"
@@ -220,8 +291,11 @@ if (-not $SkipGitConfig) {
 }
 
 Write-Output "[PASS] settings merged: $settingsPath"
+if ($removedStopGuards -gt 0) {
+    Write-Output "[MIGRATED] removed $removedStopGuards retired zaya Stop guard hook(s)"
+}
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
-Write-Output "[PASS] skills copied: ln digest plan3 zverify"
+Write-Output "[PASS] skills copied: ln digest zplan zverify"
 Write-Output "[PASS] reviewer copied: $agentsDir"
 if ($SkipGitConfig) {
     Write-Output '[SKIP] git core.hooksPath'

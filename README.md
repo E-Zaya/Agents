@@ -3,32 +3,37 @@
 コードを書かずに、判断（ロジック・アーキテクチャ）で勝つための個人リポジトリ。
 AI に毎回読ませる「ルール」、必ず起きる「フック」、繰り返しを固定する「スキル」、そしてあなたが育てる「原則」「問題台帳」「ノート」を置く。
 
-## 構成（§は改善8項目との対応）
+## 考え方
+
+**品質は守る。小さい依頼は止めない。**
+例外なく守るのは `rules/global.md` §0 の5つ（依頼範囲・秘密情報と破壊的操作・実行結果の確認・結論から短く・AI 署名を入れない）。§1〜§4 は判断の指針で、依頼の大きさに応じて使う。
+レビュー・複数案・証拠バンドル・状態ファイル・Learning Note は、**必要なときに使う道具**であって義務ではない。
+
+## 構成
 
 ```
 zaya/
   rules/
-    global.md            ← 毎回読む本体。§0 最優先3つ、§1 Karpathy 4原則(§4)、§5 状態とループ
-    output-format.md     ← 回答の型
-    learning-note.md     ← Learning Note の書き方
-    done-conditions.md   ← §1 完了条件の書き方（Stop フック・claude -p）
-    loops.md             ← §7 ループ設計（内側/外側、定期実行、evolve）
-    review.md            ← §6 生成と評価の分離、ハーネス監査
-  skills/                ← §2 繰り返し指示の固定
-    ln/ digest/ plan3/ zverify/
-  hooks/                 ← §3 必ず起きること
-    session-start.sh     ← 開始時に STATE.md と前回の「次の一手」を注入
-    stop-guard.ps1       ← LN なしで終わらせない（Windows・決定的版）
+    global.md            ← 毎回読む本体。常に守る5つ＋進め方・コード・検証・記録
+    output-format.md     ← 回答の型（LN は任意）
+    learning-note.md     ← LN をいつ書くか・どう書くか
+    done-conditions.md   ← 完了条件の書き方
+    loops.md             ← ループ設計（任意）
+    review.md            ← reviewer を使う条件（リスクベース）
+  skills/
+    ln/ digest/ zplan/ zverify/
+  hooks/
+    session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
   agents/
-    reviewer.md          ← §6 別コンテキストの懐疑的レビュアー
+    reviewer.md          ← 高リスク変更を別コンテキストで採点
   templates/
-    STATE.md             ← §5 プロジェクトごとの状態ファイル
+    STATE.md             ← 複数セッション作業のときだけ使う
   settings/
-    settings.example.json← §3 フック ＋ §8 権限 ＋ AI 署名の無効化
-  principles.md          ← 原則集（週1で育てる。消さない）
-  problems.md            ← 問題台帳（2回目で対策必須）
-  notes/                 ← Learning Note（1セッション1枚）
-  kata/                  ← 月1の設計カタ
+    settings.example.json← SessionStart フック ＋ 権限 ＋ AI 署名の無効化
+  principles.md          ← 原則集（消さない。廃止は印を付けて残す）
+  problems.md            ← 問題台帳
+  notes/                 ← Learning Note（書いたときだけ）
+  kata/                  ← 設計カタ（任意）
   git-hooks/commit-msg   ← AI 署名を commit から自動除去
   raw/                   ← 生ログ置き場（git に入れない）
 ```
@@ -45,31 +50,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 `install.ps1` は既存設定を保持したまま、次を行う。
 
-- `~/.claude/settings.json` に `ZAYA_DIR`、フック、権限、署名設定をマージ
+- `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
-- 4スキルと reviewer をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 
-`core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。既知の旧zaya `/verify` は `~/.claude/zaya-backups/` へ退避し、内容が異なるカスタム `/verify` は変更しない。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
+インストーラーは既存設定を保持しつつ、**zaya 所有と確認できる廃止物だけ**自動移行する。
+`$ZAYA_DIR/hooks/stop-guard.ps1` を指す旧 Stop フックだけを削除し、同じ Stop イベント内の
+ユーザーフックは残す。既知の旧 `/verify` と `/plan3` は内容ハッシュと「`SKILL.md` 1ファイルだけ」
+を確認して `~/.claude/zaya-backups/` へ退避する。内容変更済み・追加ファイルありのスキルは
+自動変更せず警告し、`doctor.ps1` が名指しする。denyは既存設定を削除しないため、旧環境の
+追加7件は安全側に残る。新規環境ではテンプレートの12件だけになる。
 
-プロジェクトごとに `templates/STATE.md` をプロジェクト直下へ `STATE.md` としてコピーする。
+`core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
+
+`templates/STATE.md` は**複数セッション・複数日にまたがる作業のときだけ**プロジェクト直下へコピーする。
+単発の依頼では作らない。無くても SessionStart は警告しない。
 
 ## 動作確認（5分）
 
 1. プロジェクトで `claude` を起動 → 冒頭に「zaya: セッション開始コンテキスト」が出る
-2. 小さな作業を1つ頼む → 回答が「結論 → やったこと → 次の一手 → LN」で終わる
-3. `/zverify` → 証拠バンドルが出る
+2. 小さな作業を1つ頼む → 回答が「結論 → やったこと → 次の一手」で短く終わる（LN は無くてよい）
+3. `/zverify` → 証拠バンドルが出る（中規模以上の変更のとき）
 4. 「reviewer サブエージェントでレビューして」→ 判定 PASS/FAIL が返る
 5. `git log -1` → AI の署名が無い
 
-## 毎日・毎週・毎月
+## 運用（すべて任意）
 
-- セッション末：`/ln` → `notes/` に1枚 → `STATE.md` 更新 → `git commit -m "LN: YYYY-MM-DD project"`
-- 週1（30分）：`notes/` → `principles.md` に昇格。`problems.md` の2回目に対策。定期ループの成果を確認
-- 月1（2時間）：`kata/` の設計カタ。ループの evolve（`rules/loops.md`）
-- 四半期：`git tag 2026-Q3`。新モデルが出たらハーネス監査（`rules/review.md`）
+義務の周期は置かない。**必要になったときだけ**使う。
 
-## AI 署名を止める（ルール 0-3）
+- 学びがあった日：`/ln` → 必要なら `notes/` に1枚
+- ノートが溜まったら：`principles.md` に昇格。`problems.md` の未対策を見る
+- 気が向いたら：`kata/` の設計カタ
+- 新しいモデルが出たら：ハーネス監査（`rules/review.md`）— 効いていない部品を外す
+
+## AI 署名を止める（`rules/global.md` §0-5）
 
 プロンプトだけでは守られないことがあるので、二重に止める。
 1. 設定：`install.ps1` が `attribution` を `~/.claude/settings.json` へマージ
@@ -80,22 +95,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 ※ パターンはすべて**行頭に固定**してある。固定しないと `chore: delete files generated with claude` のような件名が丸ごと消え、本文が件名に繰り上がる（実際に起きた）。
 ※ クラウド側で作られるコミットにはローカルのフックは効かない。
 
-## 権限の限界（過信しないこと）
+## deny は軽いガードレール（保護ではない）
 
 `settings.example.json` の `deny` は**コマンド文字列の前置一致**でしかない。実測で確認した限界:
 
-- `Bash(rm -rf:*)` は `rm -rf ./x` を止めるが、フラグ順を変えた `rm -fr ./x` は素通りして再帰削除された。`rm -fr`・`rm -Rf`・`rm -r -f` などの書き換えは deny に追加済み
-- しかし **`find ./x -delete` は今も素通りして再帰削除する**（実測）。`rm` を何通り並べても、削除する方法は `rm` だけではない
-- つまり deny の列挙は原理的に終わらない。**これは「うっかり」を止めるガードレールであって、保護ではない**
-- `Read(./.env)` の `./` はプロジェクトルート相対。サブフォルダの `.env` は別ルールが要る（`Read(**/.env)` を追加済み）
+- `Bash(rm -rf:*)` は `rm -rf ./x` を止めるが、フラグ順を変えた `rm -fr ./x` は素通りして再帰削除された。大文字の `rm -Rf` も同じだった。この3形だけ deny に入れてある
+- **`find ./x -delete` は今も素通りして再帰削除する**（実測）。`rm` を何通り並べても、削除する方法は `rm` だけではない
+- `Read(./.env)` の `./` はプロジェクトルート相対。サブフォルダの `.env` には `Read(**/.env)` が要る
 
-つまり `deny` は「うっかり」を止めるガードレールであって、保護ではない。本当に戻せない操作は
-`rules/global.md` §3 のとおり、**戻せる状態（コミット／バックアップ）を作ってから**行うこと。
-無人ループは隔離環境（git worktree かコンテナ）で走らせる（`rules/loops.md`）。
+**方針：deny を完全なセキュリティ機構にしようとしない。**
+
+- 列挙は原理的に終わらないので、**代表形だけ**を置く（`rm -rf` `rm -fr` `rm -Rf`、`git reset --hard`、`git push --force` / `-f`、`.env` と `secrets/`）。以前あった `rm -fR` `rm -r -f` `rm --recursive` などは外した — **外した形の一部は実際に発火していた**（reviewer の実測）。網羅を諦めた結果として通る形が増えることを承知のうえでの判断
+- 仮説だけで deny を追加しない。**実際に事故かヒヤリハットが起きた形だけ**足す
+- コマンドをパースする PreToolUse フックのような複雑な仕組みは入れない
+
+本当の保護は別の場所でやる。**使い捨て環境・git worktree・バックアップ・事前コミット。**
+戻せない操作は `rules/global.md` §0-2 のとおり、戻せる状態を作ってから行うこと。
 
 ## 守ること
 
 - `rules/global.md` は100行以内。増やすのは「失敗から生まれた行」だけ。超えたら古い行を削る
+- **ルールを足す前に、削れる行が無いか見る。** 強制を1つ足すたびに小さい依頼が遅くなる
 - `principles.md` は消さない。廃止は印を付けて残す
 - 生ログ・秘密情報・クライアントデータは入れない（`raw/` は `.gitignore` 済み）
-- 定期ループはマージしない。マージは人間
+- 定期ループを回すならマージはしない。マージは人間

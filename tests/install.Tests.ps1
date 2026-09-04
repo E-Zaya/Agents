@@ -9,6 +9,9 @@ New-Item -ItemType Directory -Path $claudeDir -Force | Out-Null
 $legacyVerifyDir = Join-Path $claudeDir 'skills\verify'
 New-Item -ItemType Directory -Path $legacyVerifyDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\legacy-verify\SKILL.md') -Destination (Join-Path $legacyVerifyDir 'SKILL.md')
+$legacyPlan3Dir = Join-Path $claudeDir 'skills\plan3'
+New-Item -ItemType Directory -Path $legacyPlan3Dir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\legacy-plan3\SKILL.md') -Destination (Join-Path $legacyPlan3Dir 'SKILL.md')
 $existingSettings = @{
     theme = 'dark'
     tui = 'fullscreen'
@@ -16,6 +19,12 @@ $existingSettings = @{
     hooks = @{
         SessionStart = @(@{ matcher = 'custom'; hooks = @(@{ type = 'command'; command = 'echo existing' }) })
         PreToolUse = @(@{ matcher = 'Bash'; hooks = @(@{ type = 'command'; command = 'echo existing' }) })
+        Stop = @(
+            @{ hooks = @(
+                @{ type = 'command'; command = 'echo user-owned-stop' }
+                @{ type = 'command'; command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$ZAYA_DIR/hooks/stop-guard.ps1"' }
+            ) }
+        )
     }
 } | ConvertTo-Json -Depth 20 -Compress
 [IO.File]::WriteAllText((Join-Path $claudeDir 'settings.json'), $existingSettings, [Text.UTF8Encoding]::new($false))
@@ -36,14 +45,22 @@ try {
     Assert-True ($settings.env.ZAYA_DIR -eq $repoRoot.Replace('\', '/')) 'sets normalized ZAYA_DIR'
     Assert-True ($settings.hooks.SessionStart -is [array] -and $settings.hooks.SessionStart.Count -eq 2) 'merges existing and zaya SessionStart arrays'
     Assert-True ($settings.hooks.SessionStart[1].hooks -is [array] -and $settings.hooks.SessionStart[1].hooks.Count -eq 1) 'preserves nested SessionStart hooks array'
-    Assert-True ($settings.hooks.Stop -is [array] -and $settings.hooks.Stop.Count -eq 1) 'registers Stop as an array'
-    Assert-True ($settings.hooks.Stop[0].hooks -is [array] -and $settings.hooks.Stop[0].hooks.Count -eq 1) 'preserves nested Stop hooks array'
-    foreach ($skillName in @('ln', 'digest', 'plan3', 'zverify')) {
+    # The LN Stop guard was removed in the 2026-09-04 simplification. The template must not
+    # reintroduce it. The installer must remove only the retired zaya guard while preserving
+    # the user's own Stop hook in the same group.
+    $settingsRawAfterInstall = Get-Content -LiteralPath (Join-Path $claudeDir 'settings.json') -Raw
+    Assert-True ($settingsRawAfterInstall -notmatch 'stop-guard') 'does not register a zaya Stop guard'
+    Assert-True (@($settings.hooks.Stop).Count -eq 1) 'keeps the user Stop hook and adds none'
+    Assert-True ($settings.hooks.Stop[0].hooks[0].command -eq 'echo user-owned-stop') 'leaves the user Stop hook untouched'
+    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
         Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir "skills\$skillName\SKILL.md")) "copies skill $skillName"
     }
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\reviewer.md')) 'copies reviewer'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
-    Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $claudeDir 'zaya-backups') -Directory).Count -eq 1) 'backs up known legacy verify'
+    Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'
+    $backupNames = @((Get-ChildItem -LiteralPath (Join-Path $claudeDir 'zaya-backups') -Directory).Name)
+    Assert-True (@($backupNames | Where-Object { $_ -like 'verify-*' }).Count -eq 1) 'backs up known legacy verify'
+    Assert-True (@($backupNames | Where-Object { $_ -like 'plan3-*' }).Count -eq 1) 'backs up known legacy plan3'
 
     & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $claudeDir -SkipGitConfig | Out-Null
     if (-not $?) { throw 'second install.ps1 run failed' }
@@ -77,6 +94,14 @@ try {
     & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $customClaudeDir -SkipGitConfig 3>$null | Out-Null
     Assert-True ((Get-Content -LiteralPath (Join-Path $customVerifyDir 'SKILL.md') -Raw) -eq $customVerifyContent) 'preserves an unknown custom verify skill'
 
+    $customPlanClaudeDir = Join-Path $testRoot 'custom-plan-claude'
+    $customPlan3Dir = Join-Path $customPlanClaudeDir 'skills\plan3'
+    New-Item -ItemType Directory -Path $customPlan3Dir -Force | Out-Null
+    $customPlan3Content = "---`nname: plan3`ndescription: custom user skill`n---`n# Custom plan3"
+    [IO.File]::WriteAllText((Join-Path $customPlan3Dir 'SKILL.md'), $customPlan3Content, [Text.UTF8Encoding]::new($false))
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $customPlanClaudeDir -SkipGitConfig 3>$null | Out-Null
+    Assert-True ((Get-Content -LiteralPath (Join-Path $customPlan3Dir 'SKILL.md') -Raw) -eq $customPlan3Content) 'preserves an unknown custom plan3 skill'
+
     $augmentedClaudeDir = Join-Path $testRoot 'augmented-claude'
     $augmentedVerifyDir = Join-Path $augmentedClaudeDir 'skills\verify'
     New-Item -ItemType Directory -Path $augmentedVerifyDir -Force | Out-Null
@@ -87,6 +112,72 @@ try {
 
     & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $claudeDir -SkipAuth -SkipGitConfig
     if ($LASTEXITCODE -ne 0) { throw "doctor.ps1 exited with $LASTEXITCODE" }
+
+    # doctor must still FAIL on a dangling hook when install has not migrated that settings file.
+    # Otherwise a missing script is called on every turn while doctor reports fail=0.
+    $danglingClaudeDir = Join-Path $testRoot 'dangling-claude'
+    New-Item -ItemType Directory -Path $danglingClaudeDir -Force | Out-Null
+    $danglingSettings = @{
+        env = @{ ZAYA_DIR = $repoRoot.Replace('\', '/') }
+        hooks = @{
+            Stop = @(@{ hooks = @(@{ type = 'command'; command = 'powershell.exe -File "$ZAYA_DIR/hooks/stop-guard.ps1"' }) })
+        }
+    } | ConvertTo-Json -Depth 20
+    [IO.File]::WriteAllText((Join-Path $danglingClaudeDir 'settings.json'), $danglingSettings, [Text.UTF8Encoding]::new($false))
+    $danglingOutput = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $danglingClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -ne 0) 'doctor fails when a hook points at a missing script'
+    Assert-True ($danglingOutput -match 'hook points at a missing script') 'doctor names the dangling hook'
+    Assert-True ($danglingOutput -match 'stop-guard\.ps1') 'doctor reports which script is missing'
+
+    # Positive control: the same shape pointing at a script that exists must NOT be flagged,
+    # otherwise the assertions above would pass on a check that always fails.
+    $liveHookSettings = @{
+        env = @{ ZAYA_DIR = $repoRoot.Replace('\', '/') }
+        hooks = @{
+            SessionStart = @(@{ hooks = @(@{ type = 'command'; command = '"$ZAYA_DIR"/hooks/session-start.sh' }) })
+        }
+    } | ConvertTo-Json -Depth 20
+    [IO.File]::WriteAllText((Join-Path $danglingClaudeDir 'settings.json'), $liveHookSettings, [Text.UTF8Encoding]::new($false))
+    $liveOutput = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $danglingClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($liveOutput -notmatch '\[FAIL\] hook points at a missing script') 'doctor does not flag a hook whose script exists'
+    Assert-True ($liveOutput -match '\[PASS\] no hook points at a missing script') 'doctor reports the hook check passed'
+
+    # Not checked is not the same as passed: with no settings at all the check must SKIP, not PASS.
+    $emptyClaudeDir = Join-Path $testRoot 'empty-claude'
+    New-Item -ItemType Directory -Path $emptyClaudeDir -Force | Out-Null
+    $emptyOutput = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $emptyClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($emptyOutput -notmatch '\[PASS\] no hook points at a missing script') 'doctor does not claim the hook check passed when settings are unreadable'
+    Assert-True ($emptyOutput -match 'hook targets \(settings were missing or unreadable\)') 'doctor skips the hook check when settings are unreadable'
+
+    # Retired skills are copied by nobody but deleted by nobody either. doctor must name them.
+    $retiredClaudeDir = Join-Path $testRoot 'retired-claude'
+    foreach ($retiredName in @('verify', 'plan3')) {
+        $retiredDir = Join-Path $retiredClaudeDir "skills\$retiredName"
+        New-Item -ItemType Directory -Path $retiredDir -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $retiredDir 'SKILL.md'), "---`nname: $retiredName`n---", [Text.UTF8Encoding]::new($false))
+    }
+    $retiredOutput = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $retiredClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($retiredOutput -match 'retired zaya skill still installed') 'doctor fails on a retired skill left behind'
+    Assert-True ($retiredOutput -match 'plan3') 'doctor names the retired plan3 skill'
+    # Match the distinctive message, not the bare word: "verify" also appears inside "zverify".
+    Assert-True ($retiredOutput -match 'verify \(renamed to /zverify') 'doctor names the retired verify skill (not zverify)'
+    Assert-True ($retiredOutput -match 'plan3 \(renamed to /zplan') 'doctor names the retired plan3 skill with its reason'
+
+    # A hook that clearly targets ZAYA_DIR but cannot be resolved (e.g. $env:ZAYA_DIR) must not be
+    # counted as passing. Unresolved is not verified.
+    $opaqueClaudeDir = Join-Path $testRoot 'opaque-claude'
+    New-Item -ItemType Directory -Path $opaqueClaudeDir -Force | Out-Null
+    $opaqueSettings = @{
+        env = @{ ZAYA_DIR = $repoRoot.Replace('\', '/') }
+        hooks = @{
+            Stop = @(@{ hooks = @(@{ type = 'command'; command = 'pwsh -File $env:ZAYA_DIR/hooks/whatever.ps1' }) })
+        }
+    } | ConvertTo-Json -Depth 20
+    [IO.File]::WriteAllText((Join-Path $opaqueClaudeDir 'settings.json'), $opaqueSettings, [Text.UTF8Encoding]::new($false))
+    $opaqueOutput = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $opaqueClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($opaqueOutput -notmatch '\[PASS\] no hook points at a missing script') 'doctor does not pass a hook reference it could not resolve'
+    Assert-True ($opaqueOutput -match 'hook targets could not be resolved') 'doctor skips the hook it could not resolve'
+    Assert-True ($danglingOutput -match 'no retired zaya skill left behind') 'doctor passes the retired-skill check when none are present'
 }
 finally {
     if (Get-Variable previousGitConfigGlobal -ErrorAction SilentlyContinue) {

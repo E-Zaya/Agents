@@ -15,8 +15,8 @@ if [ -f "$PROJ/STATE.md" ]; then
   cat "$PROJ/STATE.md"
 fi
 
-# 前回ノート：このプロジェクト名を含む最新 → 無ければ全体の最新
-last_note="$(ls -1 "$ZAYA"/notes/*"$NAME"*.md 2>/dev/null | sort | tail -n 1)"
+# 前回ノート：このプロジェクト名に一致する最新（部分一致だと time-attendance が time-attendance-app を拾う） → 無ければ全体の最新
+last_note="$(ls -1 "$ZAYA"/notes/*-"$NAME".md 2>/dev/null | sort | tail -n 1)"
 [ -z "$last_note" ] && last_note="$(ls -1 "$ZAYA"/notes/*.md 2>/dev/null | grep -v example | sort | tail -n 1)"
 if [ -n "$last_note" ]; then
   echo "### 前回の Learning Note（$(basename "$last_note")）の「次回の最初の一手」"

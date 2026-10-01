@@ -7,6 +7,7 @@
 ## 0. 進め方
 
 - 書く前に1行で決める：誰が・どこで（端末・光）・何をするページか。種類は 説得（LP・料金）／操作（管理画面）／読む（ブログ・文書）／見せる（作品）— 種類で優先するものが変わる [Imp]
+- 実際の文言・データを先に用意し、内容に合うレイアウトを選ぶ。ダミー文（lorem ipsum）で余白を決めない — 文の長さで正しい余白が変わる。長い名前やキリル文字の長い単語でも確かめる [Jux][Saj][WA]
 - 既存の改善は、今の世界観を保つ。作り直すなら別の依頼として方向を先に合意する — 混ぜると両方悪くなる [Imp]
 - 大胆にするのは1か所。残りは静かにする。仕上げに装飾を1つ外す [FD]
 - 値はトークンから取る。コンポーネントに任意値（`text-[13px]`・生の hex・単発の角丸）を書かない — 任意値が1つ入ると段階が崩れ始める [UPM][ODS]
@@ -30,6 +31,9 @@
 - 欧文に Inter / Roboto / Arial を「なんとなく」選ばない。和文の Noto Sans JP は標準として可 — 個性は見出しか欧文で出す [FD][Imp][DA]
 - 料金・表など数字を比べる所は `font-variant-numeric: tabular-nums` [Vercel]
 - 短い見出しは `text-wrap: balance` [Vercel][UPM]
+- 本文は左揃え。中央揃えは短い見出しだけ。欧文・キリルの本文を両端揃えにしない（和文は可）。段落末に1語だけ残る行は `text-wrap: pretty` で防ぐ [Fut][Saj]
+- 階層は差をはっきりつける（サイズは隣の段でなく2倍程度、ウェイトは1段飛ばす）。目立たせたいものを強めるより、周りを弱める方が効く [Fut][Saj][Flux][DS]
+- Web の文字サイズは rem で指定する（16px = 1rem）— px 固定だとブラウザの文字サイズ設定が効かない。Flutter は端末の文字サイズ設定（textScaler）を固定しない [Saj][DS]
 - 等幅フォントはコード・データ・計測値だけ [Imp]
 - 操作する画面（管理画面・ダッシュボード）は段の幅を狭め、最大 24px 程度に収める — 情報が詰まる画面に LP の大きな段は要らない [KJ2]
 
@@ -48,6 +52,7 @@
 
 - 色は意味トークン（背景・面・文字・補助文字・主色・成功/警告/エラー）経由で使う [UPM]
 - 主色は1つ。役割を書いて固定する（例：主CTA・リンク・現在地だけ）[Taste][ODS]
+- 主色が占める面積は全体の1割程度まで。大半はニュートラル（60-30-10 の目安）[JS][FutC]
 - コントラストは本文 4.5:1、大きい文字 3:1 以上。色面の上にグレー文字を置かない（面の色を濃くした色にする）[Imp][UPM]
 - 純黒・純白を避け、背景の色相に寄せたニュートラルを使う [Imp][Taste]
 - ライト／ダークは業種の雰囲気ではなく、利用シーン（誰が・どこで・どんな光で見るか）で決める [Imp]
@@ -94,6 +99,7 @@
 - 支払い・注文を確定するボタンには合計金額を入れる — 押す前に払う額が分かる。ボタン文言を全大文字にしない [UXP]
 - フォームのラベルは常に見せる（placeholder だけにしない）。エラーは項目の下。`type` と `autocomplete` を正しく付ける [Vercel][UPM]
 - 最初に見える画像は優先して読み込み、それ以外は lazy。幅・高さを指定してレイアウトのずれを防ぐ [Vercel][UPM]
+- 画像は表示サイズに縮小・圧縮して配る（サムネイルに原寸を使わない）。読み込みはモバイル回線でも確かめる [GDG]
 - 横スクロールを出さない。ズームを禁止しない。全高は `100vh` でなく `min-h-dvh` [UPM][Taste]
 - 固定要素（ヘッダー・追従ボタン）が本文やフォーカスを隠さない [UPM]
 
@@ -104,6 +110,9 @@
 - 選択肢を並べる画面は、よく選ばれる値をワンタップの候補にし、「該当なし／スキップ」と「その他（検索・自由入力）」の逃げ道を置く。候補は実データから決める [KJ][UXP]
 - 判断に使う情報は、判断する場所の隣に置く（評価は名前の隣、数量は追加ボタンの隣、価格は早い位置）[UXP]
 - 読んでから決める詳細ページは、主操作を下部に固定する。固定領域の分だけ本文の下に余白を足す（6章）[UXP]
+- ナビ・検索・カート・ログインなどの操作は、利用者が慣れた位置に置く — 見た目は独自でよいが、置き場所は発明しない（5章の「避ける既定値」とは別の話）[Jux][WA]
+- 1つのセクションに話題は1つ。各セクションに見出しを付ける — 流し読みで目的の場所を探せる [WA]
+- 店舗・会社の電話番号と住所は、タップで発信（`tel:`）・地図を開けるようにする [GDG]
 
 ## 8. 完了条件（確認手順）
 
@@ -123,7 +132,7 @@
    console.log({ sizes: [...sizes.keys()].sort((a, b) => b - a), small, maxPerLine: Math.max(...perLine) });
    ```
 2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono` の件数を数える
-3. **目視**：1440px と 375px のスクショを1回ずつ撮る。Tab キーで全操作にフォーカスが見えるか確かめる
+3. **目視**：1440px と 375px のスクショを1回ずつ撮る。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つかを見る [FutC][Saj]
 4. **判定**：6章は全部満たす。1〜4章の数値から外れたら理由を書く。5章は該当ゼロか、明示された根拠がある。7章は該当する画面だけ確かめる
 
 ## 採用しなかったもの
@@ -144,8 +153,13 @@
 | UXP | 書体に Lato を推奨 | 書体はプロジェクトで決める。キリル文字の対応確認が先 |
 | KJ2 | 価格を主色で強調 | 3章で主色の役割を 主CTA・リンク・現在地 に限定している |
 | KJ2 | 画像の上に段階的なぼかし | 5章の飾りのブラーに当たる |
+| DS | 本文コントラスト 7:1 を基準にする | 7:1 は AAA。3章の 4.5:1（AA）を基準に保つ |
+| NP | 全画面の動画背景 | 4章（自動で動く演出は1つ）に反し、表示も重い |
+| Fut | 罫線でグループを作る | 2章「まず近さでまとめる」と衝突 |
+| WA | セクションの上下余白 50〜80px | 2章のセクション間 80〜120 と衝突 |
+| Saj | 控えめなグラデーションで華やかにする | 装飾。KJ の同趣旨も見送り済み |
 
-## 出典（2026-09-28 調査。KJ・UXP・KJ2 は 2026-10-01 追加）
+## 出典（2026-09-28 調査。KJ 以降は 2026-10-01 追加。JS〜WA は「UI/UX のルール」動画の再生数上位10本）
 
 | 略記 | 名前 | 場所 | ライセンス | 性格 | ここに採ったもの |
 |---|---|---|---|---|---|
@@ -159,3 +173,13 @@
 | KJ | 7 UI/UX mistakes that SCREAM you're a beginner（Kole Jain）| youtube.com/watch?v=AH_ugxmLeUM | 動画（要約のみ）| 初心者の7つのミスと直し方 | 0・4・7章 |
 | UXP | This UI/UX Redesign Will Teach You More Than 100 Tutorials Combined（uxpeak）| youtube.com/watch?v=GGg61sdEjeI | 動画（要約のみ）| EC 商品ページの15のミスと3つの改善 | 3・6・7章 |
 | KJ2 | Every UI/UX Concept Explained in Under 10 Minutes（Kole Jain）| youtube.com/watch?v=EcbgbKtOELY | 動画（要約のみ）| 基本概念の一巡（階層・余白・文字・色・ダーク・影・状態）| 1・2・3・7章 |
+| JS | 60-30-10 Color Rule（Jesse Showalter）| youtube.com/watch?v=UWwNIMHFdW4 | 動画（要約のみ）| 色の面積比 | 3章 |
+| Jux | world's shortest UI/UX design course（Juxtopposed）| youtube.com/watch?v=wIuVvCuiJhU | 動画（要約のみ）| フロー→ワイヤー→デザインシステム→設計の手順 | 0・7章 |
+| Fut | Typography Tutorial - 10 rules（The Futur）| youtube.com/watch?v=QrNi9FmdlxY | 動画（要約のみ）| 文字組みの10の規則 | 1章 |
+| NP | Why My Websites Always Look Next Level（Nicolai Palmkvist）| youtube.com/watch?v=YvLgZiwoT3U | 動画（要約のみ）| 動画背景の作例 | 不採用のみ |
+| GDG | Website design do's and don'ts（Google Digital Garage）| youtube.com/watch?v=czA0x2kjpKQ | 動画（要約のみ）| 速度・モバイル・内容 | 6・7章 |
+| FutC | How to Not Suck at Color（The Futur Academy）| youtube.com/watch?v=C1rQQ_YpgcI | 動画（要約のみ）| 色の5つのコツ | 3・8章 |
+| Saj | The Easy Way to Design Top Tier Websites（Sajid）| youtube.com/watch?v=qyomWr_C_jA | 動画（要約のみ）| 単純さ・余白・階層・デザインシステム | 0・1・8章 |
+| DS | The ULTIMATE Guide To Typography For Beginners（DesignSpo）| youtube.com/watch?v=AXpxZMRM1EY | 動画（要約のみ）| 書体の種類・単位・行間・字間 | 1章 |
+| Flux | Complete Layout Guide（Flux Academy）| youtube.com/watch?v=MlsV3hu84as | 動画（要約のみ）| 焦点・余白・階層 | 1章 |
+| WA | How to Properly Layout A Website（The Website Architect）| youtube.com/watch?v=3C_22eBWpjg | 動画（要約のみ）| 行（セクション）単位のレイアウト | 0・7章 |

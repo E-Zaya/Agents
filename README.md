@@ -20,7 +20,7 @@ zaya/
     done-conditions.md   ← 完了条件の書き方
     loops.md             ← ループ設計（任意）
     review.md            ← reviewer を使う条件（リスクベース）
-    design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ）
+    design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
   skills/
     ln/ digest/ zplan/ zverify/
   hooks/

@@ -29,6 +29,7 @@ zaya/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
+    design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
   settings/
     settings.example.json← SessionStart フック ＋ 権限 ＋ AI 署名の無効化
   principles.md          ← 原則集（消さない。廃止は印を付けて残す）

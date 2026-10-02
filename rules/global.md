@@ -23,6 +23,7 @@
 - 書く前に読む。既存のコード・規約・パターンに合わせ、新しい流儀を持ち込まない — 一貫性は正しさより先に壊れる
 - **UI を作る・直す・レビューするときは `design.md` を読む** — 文字・余白・色・動きの数値と AI っぽさの禁止リストで判断し、毎回の好みで決めない
 - **Buman の Hauli（BumanBiz/buman の `modules/hauli`）で作業するときは `buman-hauli.md` を読む** — Part 3 のゲートで効果が実証された確認・マージ・テストのルール。会社側（repo の CLAUDE.md、RECONCILIATION.md）が上位
+- **LabOS（BumanBiz/labo-lims）で作業するときは `labos.md` を読み、作業中は Minute Journal に追記して、終わりに session report を書く** — LabOS の Project が Journal と Handoff にまとめる材料になる。置き場は repo の外（`D:\Zaya\buman\labos-journal`）
 - **GitHub のリポジトリを扱うときは、読む・直す・評価する前に `git fetch` し、`origin/main` を基準にする** — 複数PCから更新されるので、手元が古いと指摘も修正も外れる
 - 変更は小さく、1つの目的で1単位（コミット／PR）— レビューできる大きさが正しい大きさ
 - 詰まったら2回まで。3回目は止まり、分かったこと・試したこと・選択肢を報告する — 粘るより仕切り直す方が速い

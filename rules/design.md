@@ -122,6 +122,8 @@
 
 ## 9. 完了条件（確認手順）
 
+Web は 1〜3、Flutter は F1〜F3 を実行し、4 で判定する。
+
 1. **計測**：ブラウザのコンソールで実行し、サイズの種類・12px 未満・1行の字数を見る
    ```js
    const sizes = new Map(), small = [], perLine = [];
@@ -139,4 +141,12 @@
    ```
 2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono` の件数を数える
 3. **目視**：1440px と 375px のスクショを1回ずつ撮る。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つかを見る
+
+F1. **計測**：`flutter analyze` が No issues
+F2. **検索**：トークンのファイル（`lib/core/constants/` など）を除いて、次の件数を数える。前半4つは直書きの値（0章）、後ろ3つは文字サイズ設定の固定・タップ領域の縮小・キーボード時の非リサイズ（7章）。`fontSize: *(1[0-2]|[0-9])\b` が 13px 未満
+   ```sh
+   grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
+   ```
+F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ撮る。端末の文字サイズを最大にして崩れないか、キーボードを出して入力欄が隠れないか、ダーク対応なら両方で見る。グレースケール・縮小の確認は 3 と同じ
+
 4. **判定**：7章は全部満たす。1〜4章の数値から外れたら理由を書く。6章は該当ゼロか、明示された根拠がある。5章と8章は該当する画面だけ確かめる

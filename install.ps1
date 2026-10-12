@@ -18,7 +18,7 @@ if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.c
 # Codex reads its global rules from $CODEX_HOME/AGENTS.md (default ~/.codex). Without CODEX_HOME, use the
 # sibling of ClaudeDir so a test that passes a temporary ClaudeDir never writes into the real home directory.
 if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = $env:CODEX_HOME }
-if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = Join-Path (Split-Path -Parent $ClaudeDir) '.codex' }
+if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = Join-Path (Split-Path -Parent ([IO.Path]::GetFullPath($ClaudeDir))) '.codex' }
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
 
 function ConvertTo-Hashtable {

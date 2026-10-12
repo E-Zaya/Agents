@@ -15,6 +15,8 @@ param()
 # Keep this file ASCII-only so Windows PowerShell 5 can parse it without a BOM.
 
 $ErrorActionPreference = 'Stop'
+# install.ps1 writes Codex rules to CODEX_HOME when set; clear it so tests write only under their temp dir.
+Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("zaya-launch-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot -Force | Out-Null

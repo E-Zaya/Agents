@@ -9,7 +9,7 @@
 ## A. 公開前（本番と同じ build の preview で）
 
 1. title と description — 検索に出すページごとに固有。`<html lang>` がその言語（mn / en）になっている
-2. OGP — `og:title` `og:description` `og:image`（1200×630、絶対 URL）がある。Facebook の Sharing Debugger で実際のプレビューを見る — モンゴルでは Facebook と Messenger で共有されることが多い
+2. OGP — `og:title` `og:description` `og:image`（1200×630、絶対 URL）がある。Facebook の Sharing Debugger で実際のプレビューを見る（公開直後に本番 URL でももう1回見る。画像 URL が環境で変わることがある） — モンゴルでは Facebook と Messenger で共有されることが多い
 3. 多言語 — 各言語ページが `hreflang` で相互に指し、`x-default` がある。言語を切り替えると同じページの別言語に移る。訳し漏れ（別言語の文字列や TODO）を検索して0件
 4. 表示速度 — Lighthouse（mobile）で LCP 2.5 秒以下・CLS 0.1 以下。写真などのラスター画像は WebP/AVIF で表示サイズに合わせ、`width` `height` を指定（SVG はそのまま）。最初の画面の画像だけ優先読み込み、他は lazy
 5. 404 とリンク切れ — 存在しない URL で専用の 404 ページ（サイトの言語で、トップへ戻れる）が出る。全ページのリンク切れが0件
@@ -18,7 +18,7 @@
 
 6. 検索に出す — 検索に出すページに `noindex`（meta と `X-Robots-Tag`）が無く、`robots.txt` が止めておらず、`sitemap.xml` がそれらのページを本番 URL で返す。ログイン後や管理画面の `noindex` は残す — preview 用の noindex が本番に残ると検索に一切出ない
 7. 問い合わせ form が届く — 本番で実際に1件送信し、届いた先（メール・DB・Telegram など）で受信を確認する。送信失敗時にエラーが表示されることも1回試す — 送信完了画面が出ても届いていないことがある
-8. analytics — 本番でだけ計測し、自分で1回開いて計測ツールに1件入るのを確認する
+8. analytics — 本番でだけ計測し、自分で1回開いて計測ツールに1件入り、preview を開いても入らないことを確認する
 9. Domain — HTTPS で開き、`www` を使うなら `www` あり／なしの片方へ redirect する。favicon と apple-touch-icon が出る
 
 ## 運用

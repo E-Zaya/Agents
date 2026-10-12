@@ -16,13 +16,14 @@
 
 ## B. 公開直後（本番 URL で）
 
-6. 共有と速度 — 本番 URL を Facebook の Sharing Debugger にかけ、実際のプレビューを見る（モンゴルでは Facebook と Messenger で共有されることが多い）。Lighthouse（mobile）も本番 URL でもう1回測り、4 の基準を満たす
-7. 検索に出す — 検索に出すページに `noindex`（meta と `X-Robots-Tag`）が無く、`robots.txt` が止めておらず、`sitemap.xml` がそれらのページを本番 URL で返す。ログイン後や管理画面の `noindex` は残す — preview 用の noindex が本番に残ると検索に一切出ない
-8. 問い合わせ form が届く — 本番で実際に1件送信し、届いた先（メール・DB・Telegram など）で受信を確認する。送信失敗時にエラーが表示されることも1回試す — 送信完了画面が出ても届いていないことがある
-9. analytics — 本番でだけ計測し、自分で1回開いて計測ツールに1件入り、preview を開いても入らないことを確認する
-10. Domain — HTTPS で開き、`www` を使うなら `www` あり／なしの片方へ redirect する。favicon と apple-touch-icon が出る
+6. 共有 — 本番 URL を Facebook の Sharing Debugger にかけ、実際のプレビューを見る（モンゴルでは Facebook と Messenger で共有されることが多い）
+7. 速度 — Lighthouse（mobile）を本番 URL でもう1回測り、4 の基準を満たす
+8. 検索に出す — 検索に出すページに `noindex`（meta と `X-Robots-Tag`）が無く、`robots.txt` が止めておらず、`sitemap.xml` がそれらのページを本番 URL で返す。ログイン後や管理画面の `noindex` は残す — preview 用の noindex が本番に残ると検索に一切出ない
+9. 問い合わせ form が届く — 本番で実際に1件送信し、届いた先（メール・DB・Telegram など）で受信を確認する。送信失敗時にエラーが表示されることも1回試す — 送信完了画面が出ても届いていないことがある
+10. analytics — 本番でだけ計測し、自分で1回開いて計測ツールに1件入り、preview を開いても入らないことを確認する
+11. Domain — HTTPS で開き、`www` を使うなら `www` あり／なしの片方へ redirect する。favicon と apple-touch-icon が出る
 
 ## 運用
 
-- A が全部済むまで「公開してよい」と書かない。B は公開した直後に実行し、未達があればその場で報告して直す
-- 未達のときは、未達項目と対応案を報告して止まる
+- A に未達があれば「公開してよい」と書かず、未達項目と対応案を報告して止まる
+- B は公開した直後に実行する。未達があれば未達項目と対応案を報告し、本番を直すのはユーザーの返事を待ってから

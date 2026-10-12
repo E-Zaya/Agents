@@ -21,7 +21,7 @@
 8. 検索に出す — 検索に出すページに `noindex`（meta と `X-Robots-Tag`）が無く、`robots.txt` が止めておらず、`sitemap.xml` がそれらのページを本番 URL で返す。ログイン後や管理画面の `noindex` は残す — preview 用の noindex が本番に残ると検索に一切出ない
 9. 問い合わせ form が届く — 本番で実際に1件送信し、届いた先（メール・DB・Telegram など）で受信を確認する。送信失敗時にエラーが表示されることも1回試す — 送信完了画面が出ても届いていないことがある
 10. analytics — 本番でだけ計測し、自分で1回開いて計測ツールに1件入り、preview を開いても入らないことを確認する
-11. Domain — HTTPS で開き、`www` を使うなら `www` あり／なしの片方へ redirect する。favicon と apple-touch-icon が出る
+11. Domain — HTTPS で開き、`www` を使うなら `www` あり／なしの片方へ redirect する。favicon と apple-touch-icon が出る。存在しない URL に `curl -I` して 404 が返る
 
 ## 運用
 

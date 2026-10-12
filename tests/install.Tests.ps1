@@ -28,6 +28,9 @@ $existingSettings = @{
     }
 } | ConvertTo-Json -Depth 20 -Compress
 [IO.File]::WriteAllText((Join-Path $claudeDir 'settings.json'), $existingSettings, [Text.UTF8Encoding]::new($false))
+$codexDir = Join-Path $testRoot '.codex'
+New-Item -ItemType Directory -Path $codexDir -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $codexDir 'AGENTS.md'), "# my own codex rule`n", [Text.UTF8Encoding]::new($false))
 
 function Assert-True([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "FAIL: $Message" }
@@ -66,6 +69,11 @@ try {
     if (-not $?) { throw 'second install.ps1 run failed' }
     $settingsAfterSecondRun = Get-Content -LiteralPath (Join-Path $claudeDir 'settings.json') -Raw | ConvertFrom-Json
     Assert-True ($settingsAfterSecondRun.hooks.SessionStart.Count -eq 2) 'does not duplicate SessionStart on rerun'
+    $codexRules = Get-Content -LiteralPath (Join-Path $codexDir 'AGENTS.md') -Raw -Encoding UTF8
+    Assert-True ($codexRules -match '# my own codex rule') 'keeps the user''s own Codex AGENTS.md content'
+    Assert-True ([regex]::Matches($codexRules, 'zaya:begin').Count -eq 1) 'writes the Codex rules block once across reruns'
+    Assert-True ($codexRules.Contains('## 0. ')) 'copies global.md into the Codex rules block'
+    Assert-True ($codexRules.Contains("$($repoRoot.Replace('\', '/'))/rules/")) 'tells Codex where the referenced rule files are'
     Assert-True (@($settingsAfterSecondRun.permissions.allow | Where-Object { $_ -eq 'Bash(custom:*)' }).Count -eq 1) 'does not duplicate permissions on rerun'
 
     # Dedupe must be case-sensitive. A plain @{} hashtable has case-insensitive keys, which

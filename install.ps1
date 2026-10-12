@@ -2,6 +2,7 @@
 param(
     [string]$ZayaDir,
     [string]$ClaudeDir,
+    [string]$CodexDir,
     [switch]$SkipGitConfig,
     [switch]$ForceGitConfig,
     [switch]$PruneRetiredDenyRules
@@ -14,6 +15,9 @@ $ErrorActionPreference = 'Stop'
 # so the documented `powershell.exe -File .\install.ps1` works. Do not move these back up.
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { $ZayaDir = $PSScriptRoot }
 if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.claude' }
+# Codex reads its global rules from ~/.codex/AGENTS.md. Default to the sibling of ClaudeDir so a test
+# that passes a temporary ClaudeDir never writes into the real home directory.
+if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = Join-Path (Split-Path -Parent $ClaudeDir) '.codex' }
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
 
 function ConvertTo-Hashtable {
@@ -293,6 +297,33 @@ if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
     [IO.File]::AppendAllText($claudeRulesPath, $prefix + $ruleReference + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 }
 
+# Codex does not expand @imports, so copy global.md into a marked block of ~/.codex/AGENTS.md.
+# Re-running replaces only the block; anything the user wrote outside it is kept.
+New-Item -ItemType Directory -Path $CodexDir -Force | Out-Null
+$codexRulesPath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.md'
+$codexBegin = '<!-- zaya:begin (install.ps1 が上書きする。編集は rules/global.md へ) -->'
+$codexEnd = '<!-- zaya:end -->'
+$globalRules = (Get-Content -LiteralPath (Join-Path $resolvedZayaDir 'rules\global.md') -Raw -Encoding UTF8).TrimEnd()
+$codexBlock = @(
+    $codexBegin
+    "このルールが名前だけで参照するファイル（``design.md`` など）は ``$portableZayaDir/rules/`` に、``README`` ``problems.md`` ``templates/`` は ``$portableZayaDir/`` にある。``/zplan`` などのスキル、reviewer、フックは Claude Code 用なので、無い環境ではその部分を飛ばす。"
+    ''
+    $globalRules
+    $codexEnd
+) -join "`n"
+$existingCodex = if (Test-Path -LiteralPath $codexRulesPath) { Get-Content -LiteralPath $codexRulesPath -Raw -Encoding UTF8 } else { '' }
+$codexPattern = '(?s)' + [regex]::Escape($codexBegin) + '.*?' + [regex]::Escape($codexEnd)
+if ($existingCodex -match $codexPattern) {
+    $newCodex = [regex]::Replace($existingCodex, $codexPattern, { param($m) $codexBlock })
+}
+elseif ([string]::IsNullOrWhiteSpace($existingCodex)) {
+    $newCodex = $codexBlock + "`n"
+}
+else {
+    $newCodex = $existingCodex.TrimEnd() + "`n`n" + $codexBlock + "`n"
+}
+[IO.File]::WriteAllText($codexRulesPath, $newCodex, [Text.UTF8Encoding]::new($false))
+
 $skillsDir = Join-Path $resolvedClaudeDir 'skills'
 New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
 foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
@@ -330,6 +361,7 @@ if ($removedDenyRules -gt 0) {
     Write-Output "[MIGRATED] removed $removedDenyRules retired zaya deny rule(s)"
 }
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
+Write-Output "[PASS] global rule copied for Codex: $codexRulesPath"
 Write-Output "[PASS] skills copied: ln digest zplan zverify"
 Write-Output "[PASS] reviewer copied: $agentsDir"
 if ($SkipGitConfig) {

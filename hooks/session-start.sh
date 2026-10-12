@@ -26,8 +26,9 @@ fi
 echo "### 原則集（直近5件）"
 grep -E '^- [0-9]{4}-' "$ZAYA/principles.md" 2>/dev/null | grep -v '~~' | tail -n 5
 
-# 未対策の問題は、行にこのプロジェクト名を含むものだけ出す。別案件の問題を毎回入れると、関係ない情報で判断が鈍る
-open_problems="$(grep -E '^\| [0-9]{4}-' "$ZAYA/problems.md" 2>/dev/null | grep -viE '\| *(済|done|完了) *\|$' | grep -iF -- "$NAME" | tail -n 3)"
+# 未対策の問題は、「問題」の欄にこのプロジェクト名を含む行だけ出す。別案件の問題を毎回入れると、関係ない情報で判断が鈍る
+open_problems="$(grep -E '^\| [0-9]{4}-' "$ZAYA/problems.md" 2>/dev/null | grep -viE '\| *(済|done|完了) *\|$' \
+  | awk -F'|' -v name="$NAME" 'index(tolower($3), tolower(name))' | tail -n 3)"
 if [ -n "$open_problems" ]; then
   echo "### 未対策の問題（problems.md）"
   echo "$open_problems"

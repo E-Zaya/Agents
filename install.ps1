@@ -15,8 +15,9 @@ $ErrorActionPreference = 'Stop'
 # so the documented `powershell.exe -File .\install.ps1` works. Do not move these back up.
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { $ZayaDir = $PSScriptRoot }
 if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.claude' }
-# Codex reads its global rules from ~/.codex/AGENTS.md. Default to the sibling of ClaudeDir so a test
-# that passes a temporary ClaudeDir never writes into the real home directory.
+# Codex reads its global rules from $CODEX_HOME/AGENTS.md (default ~/.codex). Without CODEX_HOME, use the
+# sibling of ClaudeDir so a test that passes a temporary ClaudeDir never writes into the real home directory.
+if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = $env:CODEX_HOME }
 if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = Join-Path (Split-Path -Parent $ClaudeDir) '.codex' }
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
 

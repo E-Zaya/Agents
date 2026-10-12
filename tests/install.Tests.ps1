@@ -2,6 +2,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+# install.ps1 writes Codex rules to CODEX_HOME when set; clear it so tests write only under their temp dir.
+Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("zaya-install-" + [guid]::NewGuid().ToString('N'))
 $claudeDir = Join-Path $testRoot '.claude'
@@ -74,6 +76,15 @@ try {
     Assert-True ([regex]::Matches($codexRules, 'zaya:begin').Count -eq 1) 'writes the Codex rules block once across reruns'
     Assert-True ($codexRules.Contains('## 0. ')) 'copies global.md into the Codex rules block'
     Assert-True ($codexRules.Contains("$($repoRoot.Replace('\', '/'))/rules/")) 'tells Codex where the referenced rule files are'
+    $codexHomeDir = Join-Path $testRoot 'codex-home'
+    $env:CODEX_HOME = $codexHomeDir
+    try {
+        & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir (Join-Path $testRoot 'codex-home-claude') -SkipGitConfig | Out-Null
+    }
+    finally {
+        Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
+    }
+    Assert-True (Test-Path -LiteralPath (Join-Path $codexHomeDir 'AGENTS.md')) 'writes Codex rules to CODEX_HOME when it is set'
     Assert-True (@($settingsAfterSecondRun.permissions.allow | Where-Object { $_ -eq 'Bash(custom:*)' }).Count -eq 1) 'does not duplicate permissions on rerun'
 
     # Dedupe must be case-sensitive. A plain @{} hashtable has case-insensitive keys, which

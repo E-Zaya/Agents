@@ -2,6 +2,7 @@
 param(
     [string]$ZayaDir,
     [string]$ClaudeDir,
+    [string]$CodexDir,
     [switch]$SkipGitConfig,
     [switch]$ForceGitConfig,
     [switch]$PruneRetiredDenyRules
@@ -14,6 +15,10 @@ $ErrorActionPreference = 'Stop'
 # so the documented `powershell.exe -File .\install.ps1` works. Do not move these back up.
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { $ZayaDir = $PSScriptRoot }
 if ([string]::IsNullOrWhiteSpace($ClaudeDir)) { $ClaudeDir = Join-Path $HOME '.claude' }
+# Codex reads its global rules from $CODEX_HOME/AGENTS.md (default ~/.codex). Without CODEX_HOME, use the
+# sibling of ClaudeDir so a test that passes a temporary ClaudeDir never writes into the real home directory.
+if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = $env:CODEX_HOME }
+if ([string]::IsNullOrWhiteSpace($CodexDir)) { $CodexDir = Join-Path (Split-Path -Parent ([IO.Path]::GetFullPath($ClaudeDir))) '.codex' }
 if ([string]::IsNullOrWhiteSpace($ZayaDir)) { throw 'ZayaDir could not be resolved; pass -ZayaDir explicitly.' }
 
 function ConvertTo-Hashtable {
@@ -293,6 +298,39 @@ if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
     [IO.File]::AppendAllText($claudeRulesPath, $prefix + $ruleReference + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 }
 
+# Keep these literals ASCII: Windows PowerShell 5.1 reads this BOM-less script in the legacy code page.
+# Codex does not expand @imports, so copy global.md into a marked block of ~/.codex/AGENTS.md.
+# Re-running replaces only the block; anything the user wrote outside it is kept.
+New-Item -ItemType Directory -Path $CodexDir -Force | Out-Null
+$codexRulesPath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.md'
+# Codex reads only the first non-empty global file and prefers AGENTS.override.md, so write the block there when it is in use.
+$codexOverridePath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.override.md'
+if ((Test-Path -LiteralPath $codexOverridePath) -and -not [string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $codexOverridePath -Raw -Encoding UTF8))) {
+    $codexRulesPath = $codexOverridePath
+}
+$codexBegin = '<!-- zaya:begin (written by install.ps1; edit rules/global.md instead) -->'
+$codexEnd = '<!-- zaya:end -->'
+$globalRules = (Get-Content -LiteralPath (Join-Path $resolvedZayaDir 'rules\global.md') -Raw -Encoding UTF8).TrimEnd()
+$codexBlock = @(
+    $codexBegin
+    "Files named below without a path (such as ``design.md``) are in ``$portableZayaDir/rules/``; ``README``, ``problems.md`` and ``templates/`` are in ``$portableZayaDir/``. Skills such as ``/zplan``, the reviewer subagent and hooks exist only in Claude Code; skip those parts here."
+    ''
+    $globalRules
+    $codexEnd
+) -join "`n"
+$existingCodex = if (Test-Path -LiteralPath $codexRulesPath) { Get-Content -LiteralPath $codexRulesPath -Raw -Encoding UTF8 } else { '' }
+$codexPattern = '(?s)' + [regex]::Escape($codexBegin) + '.*?' + [regex]::Escape($codexEnd)
+if ($existingCodex -match $codexPattern) {
+    $newCodex = [regex]::Replace($existingCodex, $codexPattern, { param($m) $codexBlock })
+}
+elseif ([string]::IsNullOrWhiteSpace($existingCodex)) {
+    $newCodex = $codexBlock + "`n"
+}
+else {
+    $newCodex = $existingCodex.TrimEnd() + "`n`n" + $codexBlock + "`n"
+}
+[IO.File]::WriteAllText($codexRulesPath, $newCodex, [Text.UTF8Encoding]::new($false))
+
 $skillsDir = Join-Path $resolvedClaudeDir 'skills'
 New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
 foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
@@ -330,6 +368,7 @@ if ($removedDenyRules -gt 0) {
     Write-Output "[MIGRATED] removed $removedDenyRules retired zaya deny rule(s)"
 }
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
+Write-Output "[PASS] global rule copied for Codex: $codexRulesPath"
 Write-Output "[PASS] skills copied: ln digest zplan zverify"
 Write-Output "[PASS] reviewer copied: $agentsDir"
 if ($SkipGitConfig) {

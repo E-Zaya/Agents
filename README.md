@@ -30,6 +30,7 @@ zaya/
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
     design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
+    AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
   settings/
     settings.example.json← SessionStart フック ＋ 権限 ＋ AI 署名の無効化
   principles.md          ← 原則集（消さない。廃止は印を付けて残す）
@@ -54,6 +55,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 - `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
+- `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
 - 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 
@@ -86,6 +88,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - ノートが溜まったら：`principles.md` に昇格。`problems.md` の未対策を見る
 - 気が向いたら：`kata/` の設計カタ
 - 新しいモデルが出たら：ハーネス監査（`rules/review.md`）— 効いていない部品を外す
+- 無人で回すなら：隔離環境（worktree／コンテナ）で、条件にターン上限を書く（`rules/loops.md`）
 
 ## AI 署名を止める（`rules/global.md` §0-5）
 
@@ -119,6 +122,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 - `rules/global.md` は100行以内。増やすのは「失敗から生まれた行」だけ。超えたら古い行を削る
 - **ルールを足す前に、削れる行が無いか見る。** 強制を1つ足すたびに小さい依頼が遅くなる
+- `global.md` に書くのは、モデルが言われなくてはやらないことだけ。各行に「消したらミスが起きるか」を問い、起きないなら消す。強調（太字）は付けない — 全部を強調すると、どれも強調されない
+- 必ず起きるべきことはフックに置く（`settings/settings.example.json`）。ルールは「お願い」、フックは「保証」— ただしフックも壊れる。壊れたときに開くか閉じるかを先に決める
 - `principles.md` は消さない。廃止は印を付けて残す
 - 生ログ・秘密情報・クライアントデータは入れない（`raw/` は `.gitignore` 済み）
 - 定期ループを回すならマージはしない。マージは人間

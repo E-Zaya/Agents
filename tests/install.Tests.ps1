@@ -2,6 +2,9 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+# install.ps1 writes Codex rules to CODEX_HOME when set; clear it so tests write only under their temp dir.
+$originalCodexHome = $env:CODEX_HOME
+Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("zaya-install-" + [guid]::NewGuid().ToString('N'))
 $claudeDir = Join-Path $testRoot '.claude'
@@ -28,6 +31,9 @@ $existingSettings = @{
     }
 } | ConvertTo-Json -Depth 20 -Compress
 [IO.File]::WriteAllText((Join-Path $claudeDir 'settings.json'), $existingSettings, [Text.UTF8Encoding]::new($false))
+$codexDir = Join-Path $testRoot '.codex'
+New-Item -ItemType Directory -Path $codexDir -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $codexDir 'AGENTS.md'), "# my own codex rule`n", [Text.UTF8Encoding]::new($false))
 
 function Assert-True([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "FAIL: $Message" }
@@ -66,6 +72,28 @@ try {
     if (-not $?) { throw 'second install.ps1 run failed' }
     $settingsAfterSecondRun = Get-Content -LiteralPath (Join-Path $claudeDir 'settings.json') -Raw | ConvertFrom-Json
     Assert-True ($settingsAfterSecondRun.hooks.SessionStart.Count -eq 2) 'does not duplicate SessionStart on rerun'
+    $codexRules = Get-Content -LiteralPath (Join-Path $codexDir 'AGENTS.md') -Raw -Encoding UTF8
+    Assert-True ($codexRules -match '# my own codex rule') 'keeps the user''s own Codex AGENTS.md content'
+    Assert-True ([regex]::Matches($codexRules, 'zaya:begin').Count -eq 1) 'writes the Codex rules block once across reruns'
+    Assert-True ($codexRules.Contains('## 0. ')) 'copies global.md into the Codex rules block'
+    Assert-True ($codexRules.Contains("$($repoRoot.Replace('\', '/'))/rules/")) 'tells Codex where the referenced rule files are'
+    $installBytes = [IO.File]::ReadAllBytes((Join-Path $repoRoot 'install.ps1'))
+    Assert-True (@($installBytes | Where-Object { $_ -gt 127 }).Count -eq 0) 'install.ps1 is ASCII-only, so Windows PowerShell 5.1 reads its literals as written'
+    $codexHomeDir = Join-Path $testRoot 'codex-home'
+    $env:CODEX_HOME = $codexHomeDir
+    try {
+        & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir (Join-Path $testRoot 'codex-home-claude') -SkipGitConfig | Out-Null
+    }
+    finally {
+        Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
+    }
+    Assert-True (Test-Path -LiteralPath (Join-Path $codexHomeDir 'AGENTS.md')) 'writes Codex rules to CODEX_HOME when it is set'
+    $overrideDir = Join-Path $testRoot 'override-codex'
+    New-Item -ItemType Directory -Path $overrideDir -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $overrideDir 'AGENTS.override.md'), "# override`n", [Text.UTF8Encoding]::new($false))
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir (Join-Path $testRoot 'override-claude') -CodexDir $overrideDir -SkipGitConfig | Out-Null
+    $overrideRules = Get-Content -LiteralPath (Join-Path $overrideDir 'AGENTS.override.md') -Raw -Encoding UTF8
+    Assert-True ($overrideRules -match '# override' -and $overrideRules -match 'zaya:begin') 'writes Codex rules into a non-empty AGENTS.override.md, which Codex reads instead'
     Assert-True (@($settingsAfterSecondRun.permissions.allow | Where-Object { $_ -eq 'Bash(custom:*)' }).Count -eq 1) 'does not duplicate permissions on rerun'
 
     # Dedupe must be case-sensitive. A plain @{} hashtable has case-insensitive keys, which
@@ -200,6 +228,7 @@ try {
     Assert-True ($danglingOutput -match 'no retired zaya skill left behind') 'doctor passes the retired-skill check when none are present'
 }
 finally {
+    $env:CODEX_HOME = $originalCodexHome
     if (Get-Variable previousGitConfigGlobal -ErrorAction SilentlyContinue) {
         $env:GIT_CONFIG_GLOBAL = $previousGitConfigGlobal
     }

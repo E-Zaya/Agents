@@ -3,6 +3,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 # install.ps1 writes Codex rules to CODEX_HOME when set; clear it so tests write only under their temp dir.
+$originalCodexHome = $env:CODEX_HOME
 Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("zaya-install-" + [guid]::NewGuid().ToString('N'))
@@ -225,6 +226,7 @@ try {
     Assert-True ($danglingOutput -match 'no retired zaya skill left behind') 'doctor passes the retired-skill check when none are present'
 }
 finally {
+    $env:CODEX_HOME = $originalCodexHome
     if (Get-Variable previousGitConfigGlobal -ErrorAction SilentlyContinue) {
         $env:GIT_CONFIG_GLOBAL = $previousGitConfigGlobal
     }

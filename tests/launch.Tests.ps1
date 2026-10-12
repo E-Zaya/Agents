@@ -16,6 +16,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 # install.ps1 writes Codex rules to CODEX_HOME when set; clear it so tests write only under their temp dir.
+$originalCodexHome = $env:CODEX_HOME
 Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("zaya-launch-" + [guid]::NewGuid().ToString('N'))
@@ -79,5 +80,6 @@ try {
     Write-Output 'launch tests passed'
 }
 finally {
+    $env:CODEX_HOME = $originalCodexHome
     Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -21,6 +21,7 @@ zaya/
     loops.md             ← ループ設計（任意）
     review.md            ← reviewer を使う条件（リスクベース）
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
+    launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
   skills/
     ln/ digest/ zplan/ zverify/
   hooks/

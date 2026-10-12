@@ -298,6 +298,7 @@ if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
     [IO.File]::AppendAllText($claudeRulesPath, $prefix + $ruleReference + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 }
 
+# Keep these literals ASCII: Windows PowerShell 5.1 reads this BOM-less script in the legacy code page.
 # Codex does not expand @imports, so copy global.md into a marked block of ~/.codex/AGENTS.md.
 # Re-running replaces only the block; anything the user wrote outside it is kept.
 New-Item -ItemType Directory -Path $CodexDir -Force | Out-Null
@@ -307,12 +308,12 @@ $codexOverridePath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.overr
 if ((Test-Path -LiteralPath $codexOverridePath) -and -not [string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $codexOverridePath -Raw -Encoding UTF8))) {
     $codexRulesPath = $codexOverridePath
 }
-$codexBegin = '<!-- zaya:begin (install.ps1 が上書きする。編集は rules/global.md へ) -->'
+$codexBegin = '<!-- zaya:begin (written by install.ps1; edit rules/global.md instead) -->'
 $codexEnd = '<!-- zaya:end -->'
 $globalRules = (Get-Content -LiteralPath (Join-Path $resolvedZayaDir 'rules\global.md') -Raw -Encoding UTF8).TrimEnd()
 $codexBlock = @(
     $codexBegin
-    "このルールが名前だけで参照するファイル（``design.md`` など）は ``$portableZayaDir/rules/`` に、``README`` ``problems.md`` ``templates/`` は ``$portableZayaDir/`` にある。``/zplan`` などのスキル、reviewer、フックは Claude Code 用なので、無い環境ではその部分を飛ばす。"
+    "Files named below without a path (such as ``design.md``) are in ``$portableZayaDir/rules/``; ``README``, ``problems.md`` and ``templates/`` are in ``$portableZayaDir/``. Skills such as ``/zplan``, the reviewer subagent and hooks exist only in Claude Code; skip those parts here."
     ''
     $globalRules
     $codexEnd

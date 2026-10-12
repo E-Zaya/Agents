@@ -302,6 +302,11 @@ if ($existingRules -notmatch [regex]::Escape($ruleReference)) {
 # Re-running replaces only the block; anything the user wrote outside it is kept.
 New-Item -ItemType Directory -Path $CodexDir -Force | Out-Null
 $codexRulesPath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.md'
+# Codex reads only the first non-empty global file and prefers AGENTS.override.md, so write the block there when it is in use.
+$codexOverridePath = Join-Path ([IO.Path]::GetFullPath($CodexDir)) 'AGENTS.override.md'
+if ((Test-Path -LiteralPath $codexOverridePath) -and -not [string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $codexOverridePath -Raw -Encoding UTF8))) {
+    $codexRulesPath = $codexOverridePath
+}
 $codexBegin = '<!-- zaya:begin (install.ps1 が上書きする。編集は rules/global.md へ) -->'
 $codexEnd = '<!-- zaya:end -->'
 $globalRules = (Get-Content -LiteralPath (Join-Path $resolvedZayaDir 'rules\global.md') -Raw -Encoding UTF8).TrimEnd()

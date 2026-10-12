@@ -85,6 +85,12 @@ try {
         Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue
     }
     Assert-True (Test-Path -LiteralPath (Join-Path $codexHomeDir 'AGENTS.md')) 'writes Codex rules to CODEX_HOME when it is set'
+    $overrideDir = Join-Path $testRoot 'override-codex'
+    New-Item -ItemType Directory -Path $overrideDir -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $overrideDir 'AGENTS.override.md'), "# override`n", [Text.UTF8Encoding]::new($false))
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir (Join-Path $testRoot 'override-claude') -CodexDir $overrideDir -SkipGitConfig | Out-Null
+    $overrideRules = Get-Content -LiteralPath (Join-Path $overrideDir 'AGENTS.override.md') -Raw -Encoding UTF8
+    Assert-True ($overrideRules -match '# override' -and $overrideRules -match 'zaya:begin') 'writes Codex rules into a non-empty AGENTS.override.md, which Codex reads instead'
     Assert-True (@($settingsAfterSecondRun.permissions.allow | Where-Object { $_ -eq 'Bash(custom:*)' }).Count -eq 1) 'does not duplicate permissions on rerun'
 
     # Dedupe must be case-sensitive. A plain @{} hashtable has case-insensitive keys, which

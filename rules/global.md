@@ -25,6 +25,7 @@
 - UI を作る・直す・レビューするときは `design.md` を読む — 文字・余白・色・動きの数値と AI っぽさの禁止リストで判断し、毎回の好みで決めない。画面には必要な情報だけを出し、補足は「?」「!」ボタンに隠す（8章）
 - Buman の Hauli（BumanBiz/buman の `modules/hauli`）で作業するときは `buman-hauli.md` を読む — Part 3 のゲートで効果が実証された確認・マージ・テストのルール。会社側（repo の CLAUDE.md、RECONCILIATION.md）が上位
 - LabOS（BumanBiz/labo-lims）で作業するときは `labos.md` を読む
+- 「> FM」「TD」とだけ書かれたら `output-format.md`「短縮指示」に従う — 短い合図で毎回同じ型を返す
 - モンゴル語の文章を書く・直すときは `mongolian.md` を読む — Zaya が訂正した語の一覧があり、自分の知識より優先する。訂正されたらその場で1行足す
 - GitHub のリポジトリを扱うときは、読む・直す・評価する前に `git fetch` し、`origin/main` を基準にする — 複数PCから更新されるので、手元が古いと指摘も修正も外れる
 - 変更は小さく、1つの目的で1単位（コミット／PR）— レビューできる大きさが正しい大きさ

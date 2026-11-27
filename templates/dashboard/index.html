@@ -136,6 +136,7 @@
       </div>
       <div class="tip" id="tip" role="tooltip"></div>
       <div class="toasts" id="toasts"></div>
+      <div class="tip hint" id="hint" role="tooltip"></div>
       <p class="sr-only" id="drag-help">Space で持ち上げ、矢印キーで動かし、もう一度 Space で置く。Esc で元に戻す。マウスはそのままドラッグ、タッチは長押ししてからドラッグ</p>
     </div>
 
@@ -156,7 +157,7 @@
         <section class="panel glass enter" style="--i: 0" aria-labelledby="mrr-h">
           <div class="panel-head">
             <div>
-              <div class="label"><span id="mrr-h">月間売上</span><span class="live">Live</span></div>
+              <div class="label"><span id="mrr-h" data-hint="今月これまでに確定した、毎月の支払いの合計。一回だけの支払いは入らない">月間売上</span><span class="live">Live</span></div>
               <div style="display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2)">
                 <span class="metric num" id="mrr-value">¥4,065,700</span>
                 <span class="delta"><svg class="i" style="width: 14px; height: 14px"><use href="#i-up" /></svg>2.7%</span>
@@ -175,7 +176,7 @@
 
         <div class="stack">
           <section class="stat glass enter" style="--i: 1">
-            <div class="label"><svg class="i"><use href="#i-building" /></svg>有料アカウント</div>
+            <div class="label"><svg class="i"><use href="#i-building" /></svg><span data-hint="今日の時点で有料プランを使っているアカウントの数">有料アカウント</span></div>
             <div class="metric-sm num">154</div>
             <div class="stat-row">
               <span><span class="delta">+3.4%</span> <span class="muted">先月比</span></span>
@@ -185,7 +186,7 @@
           <section class="stat glass enter" style="--i: 2">
             <div class="stat-row">
               <div>
-                <div class="label"><svg class="i"><use href="#i-pulse" /></svg>売上の継続率</div>
+                <div class="label"><svg class="i"><use href="#i-pulse" /></svg><span data-hint="先月の売上のうち、今月も続いている割合。上位プランへの変更を含むので 100% を超えることがある">売上の継続率</span></div>
                 <div class="metric-sm num" style="margin-top: var(--space-2)">92.1%</div>
                 <div class="muted">拡大が解約を上回っている</div>
               </div>
@@ -197,7 +198,7 @@
             </div>
           </section>
           <section class="stat glass enter" style="--i: 3">
-            <div class="label"><svg class="i"><use href="#i-funnel" /></svg>訪問から有料</div>
+            <div class="label"><svg class="i"><use href="#i-funnel" /></svg><span data-hint="直近30日に料金ページを見た人のうち、有料プランを始めた人の割合">訪問から有料</span></div>
             <div class="metric-sm num">3.19%</div>
             <div class="stat-row">
               <span><span class="delta">+0.6%</span> <span class="muted">19件 試用中</span></span>

@@ -208,6 +208,7 @@ function paint(name, label, d) {
   const t = $('[data-fill="title"]', view);
   if (t) t.textContent = label;
   if (d) MOUNT[name]?.(d);
+  prepareHints(view);
 }
 
 // 見出しは残し、中身だけを状態の案内に替える
@@ -720,6 +721,87 @@ function enableBoardDrag(d) {
     }
   });
 }
+
+/* ------------------------------------------------------------ 説明（data-hint）
+   補足の説明はマーク（i ? !）を置かず、対象そのものに付ける（design.md §8）。
+   マウスは hover して 400ms、キーボードは focus、タッチは長押し 450ms（ボタンでないラベルはタップでも）。
+   使い方: 要素に data-hint="説明" を付けるだけ。読み上げ用の文字と tabindex はここで足す */
+const hint = $("#hint");
+let hintFor = null;
+let hintTimer = 0;
+let hintSeq = 0;
+function prepareHints(root = document) {
+  $$("[data-hint]", root).forEach((el) => {
+    if (el.dataset.hintReady) return;
+    el.dataset.hintReady = "1";
+    if (!el.matches("button, a, input, [tabindex]")) el.tabIndex = 0;
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.id = `hint-text-${++hintSeq}`;
+    sr.textContent = el.dataset.hint;
+    el.after(sr);
+    el.setAttribute("aria-describedby", sr.id);
+  });
+}
+function showHint(el) {
+  hintFor = el;
+  hint.textContent = el.dataset.hint;
+  hint.dataset.show = "true";
+  const r = el.getBoundingClientRect();
+  const w = hint.offsetWidth;
+  const h = hint.offsetHeight;
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  const below = r.bottom + 8 + h < innerHeight;
+  hint.style.left = left + "px";
+  hint.style.top = (below ? r.bottom + 8 : r.top - h - 8) + "px";
+  hint.style.transformOrigin = below ? "top center" : "bottom center";
+}
+function hideHint() {
+  clearTimeout(hintTimer);
+  hintFor = null;
+  hint.dataset.show = "false";
+}
+addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest("[data-hint]");
+  if (!el || el === hintFor) return;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => showHint(el), hintFor ? 0 : 400); // 1つ出ていれば次はすぐ
+});
+addEventListener("pointerout", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest("[data-hint]");
+  if (el && !el.contains(e.relatedTarget)) hideHint();
+});
+addEventListener("focusin", (e) => {
+  const el = e.target.closest?.("[data-hint]");
+  if (el && e.target.matches(":focus-visible")) showHint(el);
+});
+addEventListener("focusout", (e) => {
+  if (e.target.closest?.("[data-hint]") === hintFor) hideHint();
+});
+let pressTimer = 0;
+let pressShown = false;
+addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") return;
+  const el = e.target.closest("[data-hint]");
+  if (!el) return hideHint();
+  pressShown = false;
+  pressTimer = setTimeout(() => {
+    pressShown = true;
+    showHint(el);
+  }, 450);
+});
+addEventListener("pointerup", (e) => {
+  if (e.pointerType === "mouse") return;
+  clearTimeout(pressTimer);
+  const el = e.target.closest("[data-hint]");
+  // ボタンでないラベルは、短いタップでも出す（もう一度で閉じる）
+  if (el && !pressShown && !el.closest("button, a")) el === hintFor ? hideHint() : showHint(el);
+});
+addEventListener("pointercancel", () => clearTimeout(pressTimer));
+addEventListener("scroll", hideHint, { passive: true });
+addEventListener("keydown", (e) => e.key === "Escape" && hideHint());
 
 /* ------------------------------------------------------------ 面グラフ（SVG、依存なし） */
 // viewBox を実際の幅に合わせて、目盛りの文字を常に 13px で出す（縮めると読めない）

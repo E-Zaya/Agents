@@ -414,6 +414,24 @@ svg.i {
   transform: none;
 }
 
+/* ---- 説明（data-hint）。マークは置かず、対象に hover / focus / 長押しで出す（design.md §8） */
+[data-hint] {
+  cursor: help;
+  -webkit-touch-callout: none;
+}
+.hint {
+  max-width: 280px;
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+  line-height: 1.6;
+  color: var(--ink-2);
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top center; /* 指した要素の側から出す */
+}
+.hint[data-show="true"] {
+  transform: none;
+}
+
 /* ---------------------------------------------------------------- 上部バー */
 .topbar {
   position: sticky;

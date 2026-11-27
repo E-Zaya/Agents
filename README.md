@@ -24,6 +24,7 @@ zaya/
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
   skills/
     ln/ digest/ zplan/ zverify/
+    vendor/emilkowalski/ ← 外部の skill をそのまま置く（動きと UI の磨き方。MIT。取り込み元は下の「外部 skill」）
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
   agents/
@@ -59,6 +60,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
 - `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
 - 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 
 インストーラーは既存設定を保持しつつ、**zaya 所有と確認できる廃止物だけ**自動移行する。
@@ -73,6 +75,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 `templates/STATE.md` は**複数セッション・複数日にまたがる作業のときだけ**プロジェクト直下へコピーする。
 単発の依頼では作らない。無くても SessionStart は警告しない。
+
+## 外部 skill（`skills/vendor/`）
+
+他人が作った skill を、取り込んだときのまま置く。中身は書き換えない。更新するときは取り込み元から丸ごと入れ直し、下の表の commit と日付を直す。
+
+| 置き場 | 取り込み元 | commit | 取り込んだ日 | license | なぜ入れたか |
+| --- | --- | --- | --- | --- | --- |
+| `skills/vendor/emilkowalski/` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `64eb3de`（2026-11-15） | 2026-11-27 | MIT（同じ場所の `LICENSE`） | 動きの秒数・easing・「動かさない方がいい所」を決まりとして持つため。3アプリの UI を同じ基準で磨く（`review-animations` `remove-animations` `apple-design` など20本） |
 
 ## 動作確認（5分）
 

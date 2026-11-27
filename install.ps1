@@ -340,6 +340,28 @@ foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
     Copy-Item -Path (Join-Path $sourceSkill '*') -Destination $targetSkill -Recurse -Force
 }
 
+# Third-party skills kept as downloaded under skills\vendor\<author>\skills\<name>.
+# A marker file records that zaya installed the copy, so a same-named skill the user
+# made themselves is never overwritten.
+$vendorMarker = '.zaya-vendor'
+$vendorInstalled = @()
+$vendorSkipped = @()
+$vendorRoot = Join-Path $resolvedZayaDir 'skills\vendor'
+if (Test-Path -LiteralPath $vendorRoot -PathType Container) {
+    foreach ($vendorSkill in @(Get-ChildItem -Path (Join-Path $vendorRoot '*\skills\*') -Directory | Sort-Object Name)) {
+        $targetSkill = Join-Path $skillsDir $vendorSkill.Name
+        if ((Test-Path -LiteralPath $targetSkill) -and -not (Test-Path -LiteralPath (Join-Path $targetSkill $vendorMarker))) {
+            $vendorSkipped += $vendorSkill.Name
+            continue
+        }
+        if (Test-Path -LiteralPath $targetSkill) { Remove-Item -LiteralPath $targetSkill -Recurse -Force }
+        New-Item -ItemType Directory -Path $targetSkill -Force | Out-Null
+        Copy-Item -Path (Join-Path $vendorSkill.FullName '*') -Destination $targetSkill -Recurse -Force
+        [IO.File]::WriteAllText((Join-Path $targetSkill $vendorMarker), $vendorSkill.Parent.Parent.Name, [Text.UTF8Encoding]::new($false))
+        $vendorInstalled += $vendorSkill.Name
+    }
+}
+
 $agentsDir = Join-Path $resolvedClaudeDir 'agents'
 New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
@@ -370,6 +392,10 @@ if ($removedDenyRules -gt 0) {
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
 Write-Output "[PASS] global rule copied for Codex: $codexRulesPath"
 Write-Output "[PASS] skills copied: ln digest zplan zverify"
+Write-Output "[PASS] vendor skills copied: $($vendorInstalled.Count)"
+foreach ($skippedName in $vendorSkipped) {
+    Write-Output "[SKIP] vendor skill $skippedName : a skill with this name already exists and is not from zaya"
+}
 Write-Output "[PASS] reviewer copied: $agentsDir"
 if ($SkipGitConfig) {
     Write-Output '[SKIP] git core.hooksPath'

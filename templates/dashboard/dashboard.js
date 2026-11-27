@@ -1,0 +1,350 @@
+// Dashboard の土台 — 動きと中身の差し込み。依存なし。
+// データは下の DATA だけ差し替えれば画面が変わる。実データに替えるときも形はこのまま。
+
+const DATA = {
+  // 面グラフ: 12か月 × 系列。下から積む
+  months: ["12月", "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月"],
+  series: [
+    { name: "ライト", color: "var(--s2)", total: "¥0.55M", values: [3, 3.2, 3.3, 3.5, 3.6, 3.8, 3.9, 4.1, 4.2, 4.4, 4.5, 4.6] },
+    { name: "スタンダード", color: "var(--s1)", total: "¥1.8M", values: [9, 9.4, 9.9, 10.3, 10.8, 11.2, 11.8, 12.3, 12.9, 13.4, 14, 14.6] },
+    { name: "チーム", color: "var(--s3)", total: "¥1.3M", values: [6, 6.3, 6.5, 6.9, 7.2, 7.5, 7.9, 8.3, 8.6, 9, 9.4, 9.9] },
+    { name: "法人", color: "var(--s4)", total: "¥1.3M", values: [4, 4.3, 4.8, 5.2, 5.7, 6.1, 6.6, 7.1, 7.6, 8.2, 8.7, 9.3] },
+  ],
+  plans: [
+    { name: "ライト", color: "var(--s2)", count: "66件", value: "¥547,800", share: 0.11 },
+    { name: "スタンダード", color: "var(--s1)", count: "58件", value: "¥1,812,000", share: 0.37 },
+    { name: "チーム", color: "var(--s3)", count: "21件", value: "¥1,320,000", share: 0.27 },
+    { name: "法人", color: "var(--s4)", count: "9件", value: "¥1,190,000", share: 0.25 },
+  ],
+  saved: [
+    { name: "訪問から有料", meta: "5段・30日", rate: "3.8%", delta: "+2.8%", bars: [1, 0.2, 0.09, 0.06, 0.04] },
+    { name: "はじめての設定", meta: "5段・14日", rate: "41%", delta: "+10%", bars: [1, 0.8, 0.7, 0.55, 0.41] },
+    { name: "個人からチーム", meta: "5段・90日", rate: "4.7%", delta: "+15%", bars: [1, 0.15, 0.1, 0.07, 0.05] },
+    { name: "休眠の呼び戻し", meta: "4段・21日", rate: "17%", delta: "+7.0%", bars: [1, 0.6, 0.3, 0.17] },
+  ],
+  steps: ["訪問", "試用を開始", "初回の予約", "チームを招待", "支払い"],
+  channels: [
+    { key: "all", name: "すべて", color: "var(--s1)", tone: "blue", values: [48000, 9600, 4400, 2800, 1800] },
+    { key: "organic", name: "検索", color: "var(--s1)", tone: "blue", values: [21000, 5100, 2500, 1700, 1100] },
+    { key: "paid", name: "広告", color: "var(--s3)", tone: "blue", values: [15000, 2100, 800, 420, 260] },
+    { key: "referral", name: "紹介", color: "var(--s2)", tone: "green", values: [1700, 1400, 1200, 1000, 949] },
+    { key: "partner", name: "提携先", color: "var(--s4)", tone: "blue", values: [6200, 700, 380, 260, 170] },
+    { key: "direct", name: "直接", color: "var(--s5)", tone: "blue", values: [4100, 300, 120, 80, 50] },
+  ],
+  board: [
+    {
+      name: "下書き", icon: "i-pen",
+      cards: [{ kind: "メール", kindIcon: "i-mail", title: "更新前のお知らせ", meta: "解約の恐れ・4人", date: "11月2日 予定", who: "PR", action: "見直す" }],
+    },
+    {
+      name: "予約済み", icon: "i-calendar",
+      cards: [
+        { kind: "メール", kindIcon: "i-mail", title: "2拠点向けのチームプラン", meta: "上位プラン候補・28人", date: "10月30日 配信", who: "ON", action: "チームに上げる" },
+        { kind: "アプリ内", kindIcon: "i-phone", title: "前払いの受付開始", meta: "通知オフ・448人", date: "11月6日 配信", who: "MT", action: "前払いを有効にする" },
+      ],
+    },
+    {
+      name: "配信中", icon: "i-bolt",
+      cards: [
+        { kind: "メール", kindIcon: "i-mail", title: "冬の定期点検", meta: "通知オフ・448人", open: 0.58, click: 0.15, who: "MT", value: "¥110,200", action: "追加機能を案内" },
+        { kind: "アプリ内", kindIcon: "i-phone", title: "カレンダーをつなぐ", meta: "通知オフ・448人", open: 0.82, click: 0.27, who: "MT", action: "カレンダー連携" },
+      ],
+    },
+    {
+      name: "完了", icon: "i-check",
+      cards: [
+        { kind: "メール", kindIcon: "i-mail", title: "秋の紹介特典", meta: "紹介の多い人・80人", open: 0.66, click: 0.15, who: "JL", value: "¥684,000", action: "紹介する" },
+        { kind: "メール", kindIcon: "i-mail", title: "税率変更のお知らせ", meta: "対象地域・40人", open: 0.79, click: 0.23, who: "RM", action: "お知らせ" },
+      ],
+    },
+  ],
+};
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const icon = (id, size) =>
+  `<svg class="i"${size ? ` style="width:${size}px;height:${size}px"` : ""}><use href="#${id}"/></svg>`;
+const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n));
+
+/* ------------------------------------------------------------ テーマ */
+const themeBtn = $("#theme");
+function applyTheme(t) {
+  if (t === "light") document.documentElement.dataset.theme = "light";
+  else delete document.documentElement.dataset.theme;
+  const light = t === "light";
+  themeBtn.innerHTML = icon(light ? "i-moon" : "i-sun");
+  themeBtn.setAttribute("aria-label", light ? "ダークに切り替え" : "ライトに切り替え");
+  $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+}
+applyTheme(document.documentElement.dataset.theme);
+themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(next);
+  try {
+    localStorage.setItem("dash-theme", next);
+  } catch (e) {}
+});
+
+/* ------------------------------------------------------------ サイドバー（畳む・ドロワー・ツールチップ） */
+const app = $("#app");
+const collapseBtn = $("#collapse");
+collapseBtn.addEventListener("click", () => {
+  const c = app.dataset.collapsed !== "true";
+  app.dataset.collapsed = String(c);
+  collapseBtn.setAttribute("aria-expanded", String(!c));
+  collapseBtn.setAttribute("aria-label", c ? "メニューを広げる" : "メニューを畳む");
+});
+const drawerBtn = $("#open-drawer");
+function setDrawer(open) {
+  app.dataset.drawer = String(open);
+  drawerBtn.setAttribute("aria-expanded", String(open));
+}
+drawerBtn.addEventListener("click", () => setDrawer(true));
+$("#scrim").addEventListener("click", () => setDrawer(false));
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setDrawer(false);
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    $("#search").focus();
+  }
+});
+
+// 畳んだレールでは、hover と focus でラベルを横に出す
+const tip = $("#tip");
+function showTip(el) {
+  if (app.dataset.collapsed !== "true" || innerWidth <= 1024) return;
+  const r = el.getBoundingClientRect();
+  tip.textContent = $(".nav-label", el).textContent;
+  tip.style.left = r.right + 10 + "px";
+  tip.style.top = r.top + r.height / 2 - 14 + "px";
+  tip.dataset.show = "true";
+}
+const hideTip = () => (tip.dataset.show = "false");
+$$(".nav-item").forEach((el) => {
+  el.addEventListener("mouseenter", () => showTip(el));
+  el.addEventListener("focus", () => showTip(el));
+  el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("blur", hideTip);
+});
+
+/* ------------------------------------------------------------ ページ切り替え */
+const view = $("#view");
+let current = null;
+
+function go(name, { animate = true } = {}) {
+  if (name === current) return setDrawer(false);
+  const nav = $(`.nav-item[data-view="${name}"]`);
+  $$(".nav-item").forEach((el) => el.removeAttribute("aria-current"));
+  nav?.setAttribute("aria-current", "page");
+  $("#crumb-parent").textContent = nav?.dataset.crumb ?? "ホーム";
+  $("#crumb-current").textContent = $(".nav-label", nav)?.textContent ?? "";
+  setDrawer(false);
+  hideTip();
+  current = name;
+  try {
+    history.replaceState(null, "", "#/" + name);
+  } catch (e) {}
+
+  const render = () => {
+    const tpl = $(`#view-${name}`) ?? $("#view-empty");
+    view.replaceChildren(tpl.content.cloneNode(true));
+    const t = $('[data-fill="title"]', view);
+    if (t) t.textContent = $(".nav-label", nav)?.textContent ?? "";
+    (MOUNT[name] ?? (() => {}))();
+    view.classList.remove("leaving");
+    if (animate && !reduceMotion) {
+      view.classList.add("entering");
+      setTimeout(() => view.classList.remove("entering"), 1000);
+    }
+  };
+  if (animate && !reduceMotion && view.childElementCount) {
+    view.classList.add("leaving");
+    setTimeout(render, 180);
+  } else render();
+}
+$("#nav").addEventListener("click", (e) => {
+  const b = e.target.closest(".nav-item");
+  if (b) go(b.dataset.view);
+});
+view.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go]");
+  if (b) go(b.dataset.go);
+});
+
+/* ------------------------------------------------------------ 各ページの中身 */
+const MOUNT = {
+  overview() {
+    drawArea();
+    $("#area-legend").innerHTML = DATA.series
+      .map((s) => `<span class="chip"><span class="dot" style="--c:${s.color}"></span>${s.name} <b class="num">${s.total}</b></span>`)
+      .join("");
+    $("#plan-rows").innerHTML = DATA.plans
+      .map(
+        (p) => `<div class="row">
+          <span class="row-name"><span class="dot" style="--c:${p.color}"></span>${p.name}</span>
+          <span class="muted num">${p.count}</span><b class="num" style="font-weight:500">${p.value}</b>
+          <span class="meter"><i style="--c:${p.color};--v:0"></i></span></div>`,
+      )
+      .join("");
+    // 0 から伸ばす（transition で動く）
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        $$("#plan-rows .meter > i").forEach((el, i) => el.style.setProperty("--v", DATA.plans[i].share / 0.4));
+        $("#ring .val").style.strokeDashoffset = 100 - 10;
+      }),
+    );
+    // 区切りボタンは押した見た目だけ（中身の差し替えは使う側で）
+    $("#mrr-seg").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      $$("#mrr-seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    });
+  },
+
+  funnel() {
+    let active = 0;
+    let ch = DATA.channels[0];
+    const renderSaved = () =>
+      ($("#saved").innerHTML = DATA.saved
+        .map(
+          (f, i) => `<button class="saved-item" aria-pressed="${i === active}" data-i="${i}">
+            <span class="stat-row"><b style="font-weight:500">${f.name}</b><b class="num" style="font-weight:600">${f.rate}</b></span>
+            <span class="stat-row"><span class="muted">${f.meta}</span><span class="delta num">${f.delta}</span></span>
+            <span class="mini-bars">${f.bars.map((h) => `<i style="--h:${h}"></i>`).join("")}</span></button>`,
+        )
+        .join(""));
+    renderSaved();
+    $("#saved").addEventListener("click", (e) => {
+      const b = e.target.closest(".saved-item");
+      if (!b) return;
+      active = +b.dataset.i;
+      renderSaved();
+      $("#funnel-title").textContent = DATA.saved[active].name;
+    });
+
+    $("#channels").innerHTML = DATA.channels
+      .map(
+        (c, i) =>
+          `<button class="chip" aria-pressed="${i === 0}" data-k="${c.key}">${i ? `<span class="dot" style="--c:${c.color}"></span>` : ""}${c.name}</button>`,
+      )
+      .join("");
+
+    const f = $("#funnel");
+    f.innerHTML = DATA.steps
+      .map(
+        (s, i) => `<div class="f-col">
+          <div class="f-head">${i + 1}. ${s}<span class="metric-sm num" data-n></span><span data-p></span></div>
+          <button class="f-track" aria-pressed="${i === 1}" aria-label="${s}の詳細">
+            <span class="f-bar" style="--v:0"></span><span class="f-prev" style="--v:0"></span>
+          </button>
+          ${i < DATA.steps.length - 1 ? `<span class="f-rate num" data-r></span>` : ""}
+        </div>`,
+      )
+      .join("");
+
+    const update = () => {
+      const v = ch.values;
+      f.dataset.tone = ch.tone;
+      $$(".f-col", f).forEach((col, i) => {
+        const share = v[i] / v[0];
+        $("[data-n]", col).textContent = fmt(v[i]);
+        $("[data-p]", col).textContent = `最初の ${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+        // 段が小さくなりすぎないよう、見た目の高さは最低 3%
+        $(".f-bar", col).style.setProperty("--v", Math.max(share, 0.03));
+        $(".f-prev", col).style.setProperty("--v", Math.min(1, Math.max(share * 1.08, 0.04)));
+        const r = $("[data-r]", col);
+        if (r) r.textContent = ((v[i + 1] / v[i]) * 100).toFixed(1) + "%";
+      });
+      $("#overall").textContent = ((v[v.length - 1] / v[0]) * 100).toFixed(2) + "%";
+    };
+    requestAnimationFrame(() => requestAnimationFrame(update));
+
+    $("#channels").addEventListener("click", (e) => {
+      const b = e.target.closest(".chip");
+      if (!b) return;
+      $$("#channels .chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      ch = DATA.channels.find((c) => c.key === b.dataset.k);
+      update();
+    });
+    f.addEventListener("click", (e) => {
+      const b = e.target.closest(".f-track");
+      if (!b) return;
+      $$(".f-track", f).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    });
+    $("#compare").addEventListener("change", (e) => (f.dataset.compare = String(e.target.checked)));
+  },
+
+  board() {
+    const prog = (label, v, color) =>
+      `<div class="prog"><span>${label}</span><span class="meter"><i style="--c:${color};--v:${v}"></i></span><b class="num">${Math.round(v * 100)}%</b></div>`;
+    $("#board").innerHTML = DATA.board
+      .map(
+        (col, ci) => `<section class="col glass enter" style="--i:${ci + 1}" aria-label="${col.name}">
+          <div class="col-head"><span class="ic">${icon(col.icon, 16)}</span>${col.name}<span class="count">${col.cards.length}</span></div>
+          ${col.cards
+            .map(
+              (c) => `<article class="card">
+                <div class="card-kind">${icon(c.kindIcon, 15)}${c.kind}<button class="icon-btn" aria-label="${c.title}の操作">${icon("i-dots")}</button></div>
+                <h3 class="card-title">${c.title}</h3>
+                <div class="muted">${c.meta}</div>
+                ${c.date ? `<div class="card-kind">${icon("i-calendar", 15)}${c.date}</div>` : ""}
+                ${c.open != null ? prog("開封", c.open, "var(--s2)") + prog("クリック", c.click, "var(--s1)") : ""}
+                <div class="card-foot"><span style="display:flex;align-items:center;gap:8px"><span class="avatar">${c.who}</span>${c.value ? `<b class="num" style="color:var(--ok);font-weight:500">${c.value}</b>` : ""}</span><span>${c.action}</span></div>
+              </article>`,
+            )
+            .join("")}
+        </section>`,
+      )
+      .join("");
+  },
+};
+
+/* ------------------------------------------------------------ 面グラフ（SVG、依存なし） */
+// viewBox を実際の幅に合わせて、目盛りの文字を常に 13px で出す（縮めると読めない）
+function drawArea() {
+  const box = $("#area-chart");
+  if (!box) return;
+  chartObserver.observe(box);
+  const W = Math.max(300, Math.round(box.clientWidth)), H = W < 560 ? 200 : 280, L = 44, B = 26, T = 8;
+  const narrow = W < 560;
+  const n = DATA.months.length;
+  const stacked = DATA.months.map((_, i) => {
+    let acc = 0;
+    return DATA.series.map((s) => (acc += s.values[i]));
+  });
+  const max = Math.ceil(Math.max(...stacked.map((r) => r[r.length - 1])) / 10) * 10;
+  const x = (i) => L + (i * (W - L)) / (n - 1);
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
+
+  let paths = "";
+  DATA.series.forEach((s, si) => {
+    const top = stacked.map((r, i) => `${x(i)},${y(r[si])}`);
+    const base = stacked.map((r, i) => `${x(i)},${y(si ? r[si - 1] : 0)}`).reverse();
+    paths += `<polygon class="area" fill="${s.color}" points="${top.join(" ")} ${base.join(" ")}"/>`;
+    paths += `<polyline class="edge" stroke="${s.color}" points="${top.join(" ")}"/>`;
+  });
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="12か月の月間売上（プラン別に積み上げ）">
+    ${ticks.map((t) => `<line class="grid-line" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="0" y="${y(t) + 4}">¥${t / 10}M</text>`).join("")}
+    <g class="reveal">${paths}</g>
+    ${DATA.months.map((m, i) => (narrow && i % 2 ? "" : `<text class="axis" x="${x(i)}" y="${H - 4}" text-anchor="${i === n - 1 ? "end" : "middle"}">${m}</text>`)).join("")}
+  </svg>`;
+}
+
+// サイドバーの開閉や画面幅で枠が変わったら描き直す
+let resizeTimer;
+const chartObserver = new ResizeObserver(() => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => current === "overview" && drawArea(), 120);
+});
+
+/* ------------------------------------------------------------ 開始 */
+const start = location.hash.replace(/^#\/?/, "");
+go($(`.nav-item[data-view="${start}"]`) ? start : "overview", { animate: false });
+// 最初の表示でもパネルは順に出す（ページで唯一の読み込み時の動き）
+if (!reduceMotion) {
+  view.classList.add("entering");
+  setTimeout(() => view.classList.remove("entering"), 1000);
+}

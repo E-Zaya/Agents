@@ -15,6 +15,10 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\legacy-verify\SKILL.md
 $legacyPlan3Dir = Join-Path $claudeDir 'skills\plan3'
 New-Item -ItemType Directory -Path $legacyPlan3Dir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\legacy-plan3\SKILL.md') -Destination (Join-Path $legacyPlan3Dir 'SKILL.md')
+# A user-made skill that shares a name with a vendor skill must survive install.
+$userAnimateDir = Join-Path $claudeDir 'skills\animate'
+New-Item -ItemType Directory -Path $userAnimateDir -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $userAnimateDir 'SKILL.md'), "# my own animate`n", [Text.UTF8Encoding]::new($false))
 $existingSettings = @{
     theme = 'dark'
     tui = 'fullscreen'
@@ -61,6 +65,9 @@ try {
     foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
         Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir "skills\$skillName\SKILL.md")) "copies skill $skillName"
     }
+    Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'skills\emil-design-eng\SKILL.md')) 'copies vendor skill emil-design-eng'
+    Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'skills\emil-design-eng\.zaya-vendor')) 'marks vendor skill as installed by zaya'
+    Assert-True ((Get-Content -LiteralPath (Join-Path $userAnimateDir 'SKILL.md') -Raw) -match 'my own animate') 'keeps a same-named user skill instead of the vendor one'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\reviewer.md')) 'copies reviewer'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
     Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'

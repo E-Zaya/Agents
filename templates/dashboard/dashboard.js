@@ -146,23 +146,165 @@ function go(name, { animate = true } = {}) {
     history.replaceState(null, "", "#/" + name);
   } catch (e) {}
 
-  const render = () => {
-    const tpl = $(`#view-${name}`) ?? $("#view-empty");
-    view.replaceChildren(tpl.content.cloneNode(true));
-    const t = $('[data-fill="title"]', view);
-    if (t) t.textContent = $(".nav-label", nav)?.textContent ?? "";
-    (MOUNT[name] ?? (() => {}))();
+  const label = $(".nav-label", nav)?.textContent ?? "";
+  const run = () => {
     view.classList.remove("leaving");
     if (animate && !reduceMotion) {
       view.classList.add("entering");
-      setTimeout(() => view.classList.remove("entering"), 1000);
+      setTimeout(() => view.classList.remove("entering"), 800);
     }
+    show(name, label);
   };
   if (animate && !reduceMotion && view.childElementCount) {
     view.classList.add("leaving");
-    setTimeout(render, 180);
-  } else render();
+    setTimeout(run, 200); // --t-exit
+  } else run();
 }
+
+/* ------------------------------------------------------------ 状態: 読み込み中・空・エラー
+   流れ: 取得を始める → 200ms 待っても来なければスケルトン（完成形と同じ形）→ 出したら最低 400ms 見せる
+   → 届いたら中身、空なら空の案内、失敗したら再試行。2回目からは手元の値ですぐ出す（何度も開く画面で待たせない） */
+const cache = new Map();
+const DEMO = new URLSearchParams(location.search).get("demo"); // ?demo=slow|empty|error で各状態を見られる
+let failures = 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+
+// 見本の取得。実際の fetch に替えるときも、Promise で同じ形のデータを返す
+async function api(name) {
+  await sleep(DEMO === "slow" ? 1600 : 450);
+  if (DEMO === "error" && failures++ === 0) throw new Error("network");
+  if (DEMO === "empty") return EMPTY;
+  return DATA;
+}
+const EMPTY = {
+  ...DATA,
+  series: [],
+  plans: [],
+  saved: [],
+  board: DATA.board.map((c) => ({ ...c, cards: [] })),
+};
+const isEmpty = (name, d) => (name === "overview" && !d.series.length) || (name === "funnel" && !d.saved.length);
+
+async function withLoading(promise, onShow, onHide) {
+  let shownAt = 0;
+  const timer = setTimeout(() => {
+    shownAt = performance.now();
+    onShow();
+  }, 200);
+  try {
+    return await promise;
+  } finally {
+    clearTimeout(timer);
+    if (shownAt) {
+      await sleep(400 - (performance.now() - shownAt));
+      onHide();
+    }
+  }
+}
+
+function paint(name, label, d) {
+  const tpl = $(`#view-${name}`) ?? $("#view-empty");
+  view.replaceChildren(tpl.content.cloneNode(true));
+  const t = $('[data-fill="title"]', view);
+  if (t) t.textContent = label;
+  if (d) MOUNT[name]?.(d);
+}
+
+// 見出しは残し、中身だけを状態の案内に替える
+function paintState(kind, { title, body, action }) {
+  const keep = $(".page-head", view);
+  view.replaceChildren(keep);
+  const icons = { empty: "i-layers", error: "i-bolt" };
+  view.insertAdjacentHTML(
+    "beforeend",
+    `<section class="panel glass state enter" data-kind="${kind}"${kind === "error" ? ' role="alert"' : ""}>
+      <span class="state-ic">${icon(icons[kind])}</span>
+      <h2 class="state-title">${title}</h2>
+      <p class="state-body">${body}</p>
+      ${action ?? ""}
+    </section>`,
+  );
+}
+
+async function show(name, label) {
+  if (!MOUNT[name]) return paint(name, label);
+  if (cache.has(name) && !isEmpty(name, cache.get(name))) return paint(name, label, cache.get(name));
+
+  paint(name, label); // 見出しだけ先に出す
+  const token = Symbol();
+  show.token = token;
+  try {
+    const d = await withLoading(
+      api(name),
+      () => {
+        if (show.token !== token) return;
+        paint(name, label, DATA); // 形の見本を灰色で覆う
+        view.classList.add("is-loading");
+        view.setAttribute("aria-busy", "true");
+      },
+      () => {
+        view.classList.remove("is-loading", "entering");
+        view.removeAttribute("aria-busy");
+      },
+    );
+    if (show.token !== token) return; // 待っている間に別の画面へ移った
+    cache.set(name, d);
+    if (!isEmpty(name, d)) return paint(name, label, d);
+    paint(name, label);
+    paintState("empty", {
+        title: "まだデータがありません",
+        body: "最初のデータが届くと、ここに数字とグラフが出ます。",
+        action: `<button class="btn btn-primary" data-go="integrations">${icon("i-plug")}データをつなぐ</button>`,
+      });
+  } catch (e) {
+    if (show.token !== token) return;
+    view.classList.remove("is-loading");
+    view.removeAttribute("aria-busy");
+    paintState("error", {
+      title: "読み込めませんでした",
+      body: "通信が切れたか、サーバーが応答していません。もう一度読み込むと続きから表示します。",
+      action: `<button class="btn" data-retry>${icon("i-pulse")}もう一度読み込む</button>`,
+    });
+  }
+}
+view.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-retry]");
+  if (!b) return;
+  b.setAttribute("aria-busy", "true");
+  b.disabled = true;
+  await sleep(300);
+  show(current, $("#crumb-current").textContent);
+});
+
+/* ------------------------------------------------------------ 書き出し: 押下 → 処理中 → toast */
+function toast(html) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.innerHTML = html;
+  $("#toasts").append(el);
+  setTimeout(() => {
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 260);
+  }, 4000);
+}
+view.addEventListener("click", async (e) => {
+  const b = e.target.closest('[data-action="export"]');
+  if (!b || b.getAttribute("aria-busy") === "true") return;
+  await withLoading(
+    sleep(700), // 実装ではファイルを作る処理
+    () => {
+      b.setAttribute("aria-busy", "true");
+      b.disabled = true;
+    },
+    () => {
+      b.removeAttribute("aria-busy");
+      b.disabled = false;
+    },
+  );
+  toast(`<svg class="i ok"><use href="#i-check"/></svg>CSV を書き出しました`);
+});
+
 $("#nav").addEventListener("click", (e) => {
   const b = e.target.closest(".nav-item");
   if (b) go(b.dataset.view);
@@ -174,12 +316,12 @@ view.addEventListener("click", (e) => {
 
 /* ------------------------------------------------------------ 各ページの中身 */
 const MOUNT = {
-  overview() {
-    drawArea();
-    $("#area-legend").innerHTML = DATA.series
+  overview(d) {
+    drawArea(d, { animate: true });
+    $("#area-legend").innerHTML = d.series
       .map((s) => `<span class="chip"><span class="dot" style="--c:${s.color}"></span>${s.name} <b class="num">${s.total}</b></span>`)
       .join("");
-    $("#plan-rows").innerHTML = DATA.plans
+    $("#plan-rows").innerHTML = d.plans
       .map(
         (p) => `<div class="row">
           <span class="row-name"><span class="dot" style="--c:${p.color}"></span>${p.name}</span>
@@ -190,7 +332,7 @@ const MOUNT = {
     // 0 から伸ばす（transition で動く）
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        $$("#plan-rows .meter > i").forEach((el, i) => el.style.setProperty("--v", DATA.plans[i].share / 0.4));
+        $$("#plan-rows .meter > i").forEach((el, i) => el.style.setProperty("--v", d.plans[i].share / 0.4));
         $("#ring .val").style.strokeDashoffset = 100 - 10;
       }),
     );
@@ -202,11 +344,11 @@ const MOUNT = {
     });
   },
 
-  funnel() {
+  funnel(d) {
     let active = 0;
-    let ch = DATA.channels[0];
+    let ch = d.channels[0];
     const renderSaved = () =>
-      ($("#saved").innerHTML = DATA.saved
+      ($("#saved").innerHTML = d.saved
         .map(
           (f, i) => `<button class="saved-item" aria-pressed="${i === active}" data-i="${i}">
             <span class="stat-row"><b style="font-weight:500">${f.name}</b><b class="num" style="font-weight:600">${f.rate}</b></span>
@@ -220,10 +362,10 @@ const MOUNT = {
       if (!b) return;
       active = +b.dataset.i;
       renderSaved();
-      $("#funnel-title").textContent = DATA.saved[active].name;
+      $("#funnel-title").textContent = d.saved[active].name;
     });
 
-    $("#channels").innerHTML = DATA.channels
+    $("#channels").innerHTML = d.channels
       .map(
         (c, i) =>
           `<button class="chip" aria-pressed="${i === 0}" data-k="${c.key}">${i ? `<span class="dot" style="--c:${c.color}"></span>` : ""}${c.name}</button>`,
@@ -231,14 +373,14 @@ const MOUNT = {
       .join("");
 
     const f = $("#funnel");
-    f.innerHTML = DATA.steps
+    f.innerHTML = d.steps
       .map(
         (s, i) => `<div class="f-col">
           <div class="f-head">${i + 1}. ${s}<span class="metric-sm num" data-n></span><span data-p></span></div>
           <button class="f-track" aria-pressed="${i === 1}" aria-label="${s}の詳細">
             <span class="f-bar" style="--v:0"></span><span class="f-prev" style="--v:0"></span>
           </button>
-          ${i < DATA.steps.length - 1 ? `<span class="f-rate num" data-r></span>` : ""}
+          ${i < d.steps.length - 1 ? `<span class="f-rate num" data-r></span>` : ""}
         </div>`,
       )
       .join("");
@@ -264,7 +406,7 @@ const MOUNT = {
       const b = e.target.closest(".chip");
       if (!b) return;
       $$("#channels .chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      ch = DATA.channels.find((c) => c.key === b.dataset.k);
+      ch = d.channels.find((c) => c.key === b.dataset.k);
       update();
     });
     f.addEventListener("click", (e) => {
@@ -275,13 +417,14 @@ const MOUNT = {
     $("#compare").addEventListener("change", (e) => (f.dataset.compare = String(e.target.checked)));
   },
 
-  board() {
+  board(d) {
     const prog = (label, v, color) =>
       `<div class="prog"><span>${label}</span><span class="meter"><i style="--c:${color};--v:${v}"></i></span><b class="num">${Math.round(v * 100)}%</b></div>`;
-    $("#board").innerHTML = DATA.board
+    $("#board").innerHTML = d.board
       .map(
         (col, ci) => `<section class="col glass enter" style="--i:${ci + 1}" aria-label="${col.name}">
           <div class="col-head"><span class="ic">${icon(col.icon, 16)}</span>${col.name}<span class="count">${col.cards.length}</span></div>
+          ${col.cards.length ? "" : `<p class="col-empty">まだありません</p>`}
           ${col.cards
             .map(
               (c) => `<article class="card">
@@ -302,16 +445,18 @@ const MOUNT = {
 
 /* ------------------------------------------------------------ 面グラフ（SVG、依存なし） */
 // viewBox を実際の幅に合わせて、目盛りの文字を常に 13px で出す（縮めると読めない）
-function drawArea() {
+let chartData = null;
+function drawArea(d = chartData, { animate = false } = {}) {
   const box = $("#area-chart");
-  if (!box) return;
+  if (!box || !d) return;
+  chartData = d;
   chartObserver.observe(box);
   const W = Math.max(300, Math.round(box.clientWidth)), H = W < 560 ? 200 : 280, L = 44, B = 26, T = 8;
   const narrow = W < 560;
-  const n = DATA.months.length;
-  const stacked = DATA.months.map((_, i) => {
+  const n = d.months.length;
+  const stacked = d.months.map((_, i) => {
     let acc = 0;
-    return DATA.series.map((s) => (acc += s.values[i]));
+    return d.series.map((s) => (acc += s.values[i]));
   });
   const max = Math.ceil(Math.max(...stacked.map((r) => r[r.length - 1])) / 10) * 10;
   const x = (i) => L + (i * (W - L)) / (n - 1);
@@ -319,7 +464,7 @@ function drawArea() {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
 
   let paths = "";
-  DATA.series.forEach((s, si) => {
+  d.series.forEach((s, si) => {
     const top = stacked.map((r, i) => `${x(i)},${y(r[si])}`);
     const base = stacked.map((r, i) => `${x(i)},${y(si ? r[si - 1] : 0)}`).reverse();
     paths += `<polygon class="area" fill="${s.color}" points="${top.join(" ")} ${base.join(" ")}"/>`;
@@ -328,8 +473,8 @@ function drawArea() {
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="12か月の月間売上（プラン別に積み上げ）">
     ${ticks.map((t) => `<line class="grid-line" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="0" y="${y(t) + 4}">¥${t / 10}M</text>`).join("")}
-    <g class="reveal">${paths}</g>
-    ${DATA.months.map((m, i) => (narrow && i % 2 ? "" : `<text class="axis" x="${x(i)}" y="${H - 4}" text-anchor="${i === n - 1 ? "end" : "middle"}">${m}</text>`)).join("")}
+    <g${animate && !reduceMotion ? ' class="reveal"' : ""}>${paths}</g>
+    ${d.months.map((m, i) => (narrow && i % 2 ? "" : `<text class="axis" x="${x(i)}" y="${H - 4}" text-anchor="${i === n - 1 ? "end" : "middle"}">${m}</text>`)).join("")}
   </svg>`;
 }
 
@@ -337,14 +482,9 @@ function drawArea() {
 let resizeTimer;
 const chartObserver = new ResizeObserver(() => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => current === "overview" && drawArea(), 120);
+  resizeTimer = setTimeout(() => current === "overview" && drawArea(), 120); // 描き直しでは動かさない
 });
 
 /* ------------------------------------------------------------ 開始 */
 const start = location.hash.replace(/^#\/?/, "");
-go($(`.nav-item[data-view="${start}"]`) ? start : "overview", { animate: false });
-// 最初の表示でもパネルは順に出す（ページで唯一の読み込み時の動き）
-if (!reduceMotion) {
-  view.classList.add("entering");
-  setTimeout(() => view.classList.remove("entering"), 1000);
-}
+go($(`.nav-item[data-view="${start}"]`) ? start : "overview");

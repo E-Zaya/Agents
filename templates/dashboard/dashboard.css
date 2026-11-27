@@ -86,12 +86,19 @@
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  /* 動き。弾まない ease-out。退場は入場の6〜7割 */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --t-fast: 160ms;
-  --t-base: 280ms;
-  --t-enter: 520ms;
-  --t-exit: 180ms;
+  /* 動き（design.md §4）。部品は 300ms 以内、退場は入場の6〜7割、弾まない。
+     出る・消える → --ease-out ／ 画面の中で動く・形が変わる → --ease-in-out ／ ホバー・色 → --ease。ease-in は使わない
+     1日に何度もする操作（タブ・区切りボタン・チップ・検索）は色が変わるだけで、動かさない */
+  --ease: ease;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --t-fast: 160ms; /* 押した反応・ホバー */
+  --t-tip: 150ms; /* ツールチップ */
+  --t-base: 240ms; /* 開閉・テーマ・形の変化 */
+  --t-enter: 300ms; /* 画面に入る */
+  --t-exit: 200ms; /* 画面から出る（入場の約2/3） */
+  --t-sheet: 320ms; /* ドロワー・toast */
+  --stagger: 40ms; /* 順に出すときのずらし。5つで合計 500ms 未満 */
 
   --sidebar-w: 264px;
   --rail-w: 76px;
@@ -227,7 +234,7 @@ svg.i {
   gap: var(--space-4);
   padding: var(--space-4);
   min-height: 100dvh;
-  transition: grid-template-columns var(--t-base) var(--ease);
+  transition: grid-template-columns var(--t-base) var(--ease-in-out);
 }
 .app[data-collapsed="true"] {
   grid-template-columns: var(--rail-w) minmax(0, 1fr);
@@ -396,10 +403,11 @@ svg.i {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transform: translateX(-4px);
+  transform: translateX(-4px) scale(0.97);
+  transform-origin: left center; /* 指した項目の側から出す */
   transition:
-    opacity var(--t-fast) var(--ease),
-    transform var(--t-fast) var(--ease);
+    opacity var(--t-tip) var(--ease-out),
+    transform var(--t-tip) var(--ease-out);
 }
 .tip[data-show="true"] {
   opacity: 1;
@@ -458,7 +466,7 @@ svg.i {
   background: transparent;
   font-size: var(--fs-body); /* 16 未満だと iPhone が拡大する */
   color: var(--ink);
-  outline: none;
+  outline: none; /* 代わりに .search:focus-within で枠を主色にする */
 }
 .search:focus-within {
   border-color: var(--brand);
@@ -513,9 +521,6 @@ svg.i {
 .icon-btn:hover {
   background: var(--surface-2);
   color: var(--ink);
-}
-.icon-btn:active {
-  transform: scale(0.96);
 }
 .dot-count {
   position: absolute;
@@ -582,7 +587,7 @@ svg.i {
   background: var(--surface-2);
 }
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 .btn-primary {
   background: var(--brand);
@@ -802,7 +807,7 @@ svg.i {
   height: 18px;
   border-radius: 50%;
   background: var(--ink);
-  transition: transform var(--t-base) var(--ease);
+  transition: transform var(--t-fast) var(--ease-out);
 }
 .toggle input:checked {
   background: var(--brand);
@@ -841,7 +846,7 @@ svg.i {
 }
 /* 読み込み時に1回だけ左から描く（ページで唯一の自動の動き） */
 .chart .reveal {
-  animation: wipe 900ms var(--ease) 120ms backwards;
+  animation: wipe 500ms var(--ease-out) 80ms backwards; /* 見せ場なので部品の上限より少し長い */
 }
 @keyframes wipe {
   from {
@@ -898,7 +903,7 @@ svg.i {
   stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: center;
-  transition: stroke-dashoffset 900ms var(--ease);
+  transition: stroke-dashoffset 500ms var(--ease-out);
 }
 .ring text {
   fill: var(--ink);
@@ -960,7 +965,7 @@ svg.i {
   width: calc(var(--v) * 100%);
   border-radius: inherit;
   background: var(--c, var(--s1));
-  transition: width var(--t-enter) var(--ease);
+  transition: width var(--t-enter) var(--ease-in-out);
 }
 
 /* ---------------------------------------------------------------- 推移: 保存した一覧 */
@@ -1059,7 +1064,7 @@ svg.i {
   border-radius: var(--radius) var(--radius) 0 0;
   background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom));
   transition:
-    height var(--t-enter) var(--ease),
+    height var(--t-enter) var(--ease-in-out),
     background var(--t-base) var(--ease);
 }
 .funnel[data-tone="green"] .f-bar {
@@ -1076,7 +1081,7 @@ svg.i {
   opacity: 0;
   transition:
     opacity var(--t-base) var(--ease),
-    bottom var(--t-enter) var(--ease);
+    bottom var(--t-enter) var(--ease-in-out);
 }
 .funnel[data-compare="true"] .f-prev {
   opacity: 0.7;
@@ -1176,11 +1181,9 @@ svg.i {
   background: var(--surface-2);
   border: 1px solid var(--line);
   transition:
-    transform var(--t-fast) var(--ease),
     border-color var(--t-fast) var(--ease);
 }
 .card:hover {
-  transform: translateY(-2px);
   border-color: var(--line-strong);
 }
 .card-kind {
@@ -1241,21 +1244,207 @@ svg.i {
   opacity: 0;
   filter: blur(6px);
   transition:
-    opacity var(--t-exit) var(--ease),
-    filter var(--t-exit) var(--ease);
+    opacity var(--t-exit) var(--ease-out),
+    filter var(--t-exit) var(--ease-out);
 }
 .view.entering .page-title {
-  animation: wipe var(--t-enter) var(--ease) backwards;
+  animation: wipe var(--t-enter) var(--ease-out) backwards;
 }
 .view.entering .enter {
-  animation: rise var(--t-enter) var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * 50ms + 80ms);
+  animation: rise var(--t-enter) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 4) * var(--stagger) + 40ms);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px) scale(0.98);
     filter: blur(4px);
+  }
+}
+
+/* ---------------------------------------------------------------- 押した反応
+   押した瞬間に縮める（§4: 0.97・160ms・ease-out）。大きい面は 0.99 で控えめに */
+.icon-btn,
+.chip,
+.seg button,
+.nav-item,
+.saved-item,
+.tab,
+.f-track {
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    scale var(--t-fast) var(--ease-out);
+}
+.icon-btn:active,
+.chip:active,
+.seg button:active,
+.nav-item:active,
+.tab:active {
+  scale: 0.97;
+}
+.saved-item:active,
+.f-track:active {
+  scale: 0.99;
+}
+
+/* ---------------------------------------------------------------- 状態: 読み込み中・空・エラー（design.md §8）
+   読み込み中は完成形と同じ箱に灰色の帯を重ねる（スケルトン）。切り替わっても位置がずれない。
+   覆う部品は :is() に並べる。部品を足したらここにも足す */
+.is-loading :is(.metric, .metric-sm, .delta, .chart, .legend .chip, .row, .saved-item, .f-head, .f-track, .card) {
+  position: relative;
+  color: transparent !important;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.is-loading :is(.metric, .metric-sm, .delta, .chart, .legend .chip, .row, .saved-item, .f-head, .f-track, .card) > * {
+  visibility: hidden;
+}
+.is-loading :is(.metric, .metric-sm, .delta, .chart, .legend .chip, .row, .saved-item, .f-head, .f-track, .card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--surface-2) 30%, var(--line-strong) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.2s linear infinite; /* 一定の動きなので linear */
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.is-loading :is(.ring, .spark) {
+  opacity: 0.15; /* svg には ::after が付かないので薄くするだけ */
+}
+.is-loading .f-rate {
+  visibility: hidden;
+}
+.is-loading [aria-busy] {
+  cursor: progress;
+}
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  min-height: 320px;
+  align-content: center;
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+.state-ic {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.state-ic svg.i {
+  width: 24px;
+  height: 24px;
+}
+.state[data-kind="error"] .state-ic {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+.state-title {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-medium);
+}
+.state-body {
+  margin: 0 0 var(--space-2);
+  max-width: 32em;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.col-empty {
+  padding: var(--space-5) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* ボタンの処理中。文言は残して幅を変えず、左のアイコンを回る輪に替える */
+.btn[aria-busy="true"] {
+  cursor: progress;
+}
+.btn[aria-busy="true"] svg.i {
+  visibility: hidden;
+}
+.btn[aria-busy="true"]::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+.btn {
+  position: relative;
+}
+.btn[aria-busy="true"]::before {
+  left: var(--space-4);
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* toast。下から 0.97 → 1 で出る（§4: 200〜400ms）。読み上げは role="status" */
+.toasts {
+  position: fixed;
+  z-index: 60;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  font-size: var(--fs-sm);
+  pointer-events: auto;
+  transform-origin: bottom right;
+  animation: toast-in var(--t-sheet) var(--ease-out) backwards;
+}
+.toast .ok {
+  color: var(--ok);
+}
+.toast .btn {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+}
+.toast.out {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition:
+    opacity calc(var(--t-sheet) * 0.65) var(--ease-out),
+    transform calc(var(--t-sheet) * 0.65) var(--ease-out);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
   }
 }
 
@@ -1295,13 +1484,13 @@ svg.i {
     transform: translateX(calc(-100% - var(--space-4)));
     visibility: hidden; /* 閉じている間は影もフォーカスも出さない */
     transition:
-      transform var(--t-base) var(--ease),
-      visibility 0s linear var(--t-base);
+      transform calc(var(--t-sheet) * 0.65) var(--ease-out),
+      visibility 0s linear calc(var(--t-sheet) * 0.65);
   }
   .app[data-drawer="true"] .sidebar {
     transform: none;
     visibility: visible;
-    transition: transform var(--t-base) var(--ease);
+    transition: transform var(--t-sheet) var(--ease-out);
   }
   .scrim {
     display: block;
@@ -1311,7 +1500,7 @@ svg.i {
     background: rgb(2 6 23 / 0.45);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--t-base) var(--ease);
+    transition: opacity var(--t-sheet) var(--ease-out);
   }
   .app[data-drawer="true"] .scrim {
     opacity: 1;
@@ -1366,6 +1555,11 @@ svg.i {
   }
   .page-actions .btn-label {
     display: none;
+  }
+  .toasts {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
   }
 }
 

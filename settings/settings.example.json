@@ -35,6 +35,14 @@
           { "type": "command", "command": "\"$ZAYA_DIR\"/hooks/session-start.sh" }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__github__.*",
+        "hooks": [
+          { "type": "command", "command": "\"$ZAYA_DIR\"/hooks/pre-tool-guard.sh" }
+        ]
+      }
     ]
   }
 }

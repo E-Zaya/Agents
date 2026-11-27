@@ -24,7 +24,7 @@ zaya/
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
   skills/
     ln/ digest/ zplan/ zverify/
-    vendor/emilkowalski/ ← 外部の skill をそのまま置く（動きと UI の磨き方。MIT。取り込み元は下の「外部 skill」）
+    vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
     pre-tool-guard.sh    ← AI 署名・AI の作者名・.github/workflows/ への書き込みをツール実行前に止める
@@ -84,6 +84,22 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 | 置き場 | 取り込み元 | commit | 取り込んだ日 | license | なぜ入れたか |
 | --- | --- | --- | --- | --- | --- |
 | `skills/vendor/emilkowalski/` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `64eb3de`（2026-11-15） | 2026-11-27 | MIT（同じ場所の `LICENSE`） | 動きの秒数・easing・「動かさない方がいい所」を決まりとして持つため。3アプリの UI を同じ基準で磨く（`review-animations` `remove-animations` `apple-design` など20本） |
+| `skills/vendor/twostraws/` | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill) | `f2920b6`（2026-10-26） | 2026-11-27 | MIT | SwiftUI の書き方と HIG の守り方（`swiftui-pro`）。標準部品・Dynamic Type・VoiceOver・iOS 26 の新しい API。repo 直下の `swiftui-pro/` を `skills/` の下に置いた（中身は同じ） |
+| `skills/vendor/flutter/` | [flutter/agent-plugins](https://github.com/flutter/agent-plugins) | `ff6d472`（2026-11-18） | 2026-11-27 | BSD-3-Clause | Flutter 公式。UI に効く2本だけ（`flutter-build-responsive-layout` `flutter-fix-layout-issues`）。幅で配置を変える・はみ出しを直す |
+| `skills/vendor/jakubkrehel/` | [jakubkrehel/make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) | `6d9f2f1`（2026-11-17） | 2026-11-27 | MIT | Web の細部（同心の角丸・光学的な位置合わせ・画像の outline・アイコンの線の太さ・押したときの縮み） |
+| `skills/vendor/vercel-labs/web-interface-guidelines/` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | `434b7f9`（2026-10-05） | 2026-11-27 | MIT | Web の仕上げの点検一覧（`command.md`）。skill ではないので install はコピーしない。design.md 10.4 から読む |
+
+入れなかったもの（2026-11-27 に調べた。理由が変わったら入れ直してよい）：
+
+| 候補 | license | 入れなかった理由 |
+| --- | --- | --- |
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | 中身は良いが、skill が初回にバイナリを download して実行する。PRODUCT.md / DESIGN.md を repo に作る・`colorize` で色を選ぶ、が zaya の決まりと合わない。iOS / Android の要点は design.md 10章に移した |
+| [anthropics/skills の frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Apache-2.0 | 「配色を 4〜6 色の hex で決める」手順が「色は選ばない」と食い違う。AI っぽさの一覧と文言の決まりは design.md 6章・8章に入っている |
+| [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | 業種ごとに配色・書体を選んで出す仕組みで、「色は素材から」と正面から食い違う |
+| [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | MIT | twostraws の `swiftui-pro` と役割が重なる。1つに絞った |
+| [Dimillian/Skills](https://github.com/Dimillian/Skills) | MIT | `swiftui-liquid-glass` などは `swiftui-pro` と design.md 10.2 で足りる |
+| Apple HIG・Material 3 | 公式の文書 | 同梱できる skill ではない。数値（文字の段・タップ領域・幅の段・spring）を design.md 10章に書いた |
 
 ## 動作確認（5分）
 

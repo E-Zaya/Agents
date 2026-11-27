@@ -27,6 +27,7 @@ zaya/
     vendor/emilkowalski/ ← 外部の skill をそのまま置く（動きと UI の磨き方。MIT。取り込み元は下の「外部 skill」）
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
+    pre-tool-guard.sh    ← AI 署名・AI の作者名・.github/workflows/ への書き込みをツール実行前に止める
   agents/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
   templates/
@@ -35,7 +36,7 @@ zaya/
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
   settings/
-    settings.example.json← SessionStart フック ＋ 権限 ＋ AI 署名の無効化
+    settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
   principles.md          ← 原則集（消さない。廃止は印を付けて残す）
   problems.md            ← 問題台帳
   notes/                 ← Learning Note（書いたときだけ）
@@ -104,14 +105,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 ## AI 署名を止める（`rules/global.md` §0-5）
 
-プロンプトだけでは守られないことがあるので、二重に止める。
+プロンプトだけでは守られないことがあるので、三重に止める。
 1. 設定：`install.ps1` が `attribution` を `~/.claude/settings.json` へマージ
-2. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By:`・`Signed-off-by:`・`Assisted-by:` などのトレーラー行に AI ベンダー名が入っているもの、`Claude-Session:`、`Generated with …`、`🤖` で始まる行をコミット時に自動で削る
+2. PreToolUse フック（`hooks/pre-tool-guard.sh`）：ツールを実行する前に止める（exit 2）。消すのではなく止めて、Claude に直させる
+   - `git commit`・`merge`・`tag`・`gh pr` のコマンドに署名が書かれている
+   - `git commit`・`merge` のとき、作者・コミッター名が AI（`git config user.name` が `Claude` のまま、`--author=Claude` など）。クラウドの環境は初期値が `Claude <noreply@anthropic.com>` なので、先に本人の名前にする
+   - `git push` のとき、どのリモートにも無いコミット（最大50件）に署名か AI の作者名がある
+   - GitHub MCP の PR 本文・タイトル・コミットメッセージ（`body` `title` `message` `commit_message` `commit_title`）に署名がある
+3. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By:`・`Signed-off-by:`・`Assisted-by:` などのトレーラー行に AI ベンダー名が入っているもの、`Claude-Session:`、`Generated with …`、`🤖` で始まる行をコミット時に自動で削る
 
 ※ **列挙は2軸とも必ず漏れる。** ベンダー名（実測で `Co-Authored-By: Anthropic` や `Assisted-by: Claude` が初版を素通りした）だけでなく、トレーラー名も漏れる（`Reviewed-by:` を足せば次は `Verified-by:` が来る）。フックは事故防止であって保証ではないので、push 前に `git log -1` を見る運用は残すこと。
 ※ **消し過ぎない方を優先している。** ベンダー名は「名前の部分」だけで判定し、メールドメインは見ない。`Signed-off-by: Bob Jones <bob@anthropic.com>` のような実在の人間の DCO サインオフを消さないため。逆に `Co-authored-by: Gemini Tanaka <…@example.com>` のように名前にベンダー語を含む人間は消えてしまう（既知の限界）。
 ※ パターンはすべて**行頭に固定**してある。固定しないと `chore: delete files generated with claude` のような件名が丸ごと消え、本文が件名に繰り上がる（実際に起きた）。
-※ クラウド側で作られるコミットにはローカルのフックは効かない。
+※ クラウド側で作られるコミットにはローカルのフックは効かない。PreToolUse フックも `install.ps1` を入れた PC の `~/.claude` だけで効く。GitHub 上の merge ボタンや API の merge で作られる merge commit の作者は GitHub が決めるので、どのフックでも止められない。
+※ Bash は git / gh の書き込みコマンドを含むときだけ見る。署名の文字列を `grep` で探す・説明を書くことは止めない。
+
+## 自動で走る workflow を入れない
+
+GitHub Actions の分数は手動の build 専用なので、PR・push・schedule で走る workflow を Claude に作らせない。`hooks/pre-tool-guard.sh` が次を止める。
+
+- Write / Edit で `.github/workflows/` に書く（Windows のパスも）
+- GitHub MCP の `push_files`・`create_or_update_file` で `.github/workflows/` に置く
+- Bash で書いたファイルを含め、`.github/workflows/` を足す・変える `git commit` と、そういうコミットの `git push`
+
+削除は止めない（不要な workflow を消すのは正しい作業）。手動の workflow を変える必要があるときも Claude は止まるので、ユーザーが自分で直す。
+
+フックが壊れたとき（git が無い、repo でない、入力が読めない）は開く（止めない）。事故防止であって保証ではない。確認は `bash tests/pre-tool-guard.Tests.sh`（違反を試みて止まること、普段の作業が止まらないことを確かめる）。
 
 ## deny は軽いガードレール（保護ではない）
 
@@ -125,7 +144,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 
 - 列挙は原理的に終わらないので、**代表形だけ**を置く（`rm -rf` `rm -fr` `rm -Rf`、`git reset --hard`、`git push --force` / `-f`、`.env` と `secrets/`）。以前あった `rm -fR` `rm -r -f` `rm --recursive` などは外した — **外した形の一部は実際に発火していた**（reviewer の実測）。網羅を諦めた結果として通る形が増えることを承知のうえでの判断
 - 仮説だけで deny を追加しない。**実際に事故かヒヤリハットが起きた形だけ**足す
-- コマンドをパースする PreToolUse フックのような複雑な仕組みは入れない
+- deny を増やす代わりにコマンドをパースする PreToolUse フックは作らない。`hooks/pre-tool-guard.sh` は削除などを止める道具にはせず、§0-5 の署名と workflow の2つだけに使う
 
 本当の保護は別の場所でやる。**使い捨て環境・git worktree・バックアップ・事前コミット。**
 戻せない操作は `rules/global.md` §0-2 のとおり、戻せる状態を作ってから行うこと。

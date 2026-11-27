@@ -51,7 +51,8 @@ try {
     $settings = Get-Content -LiteralPath (Join-Path $claudeDir 'settings.json') -Raw | ConvertFrom-Json
     Assert-True ($settings.theme -eq 'dark' -and $settings.tui -eq 'fullscreen') 'preserves existing settings'
     Assert-True ($settings.permissions.allow -contains 'Bash(custom:*)') 'preserves existing permission'
-    Assert-True ($settings.hooks.PreToolUse.Count -eq 1) 'preserves existing hook event'
+    Assert-True ($settings.hooks.PreToolUse.Count -eq 2 -and $settings.hooks.PreToolUse[0].hooks[0].command -eq 'echo existing') 'preserves existing PreToolUse hook and adds the zaya guard'
+    Assert-True ($settings.hooks.PreToolUse[1].hooks[0].command -match 'hooks/pre-tool-guard\.sh') 'registers the zaya PreToolUse guard'
     Assert-True ($settings.env.ZAYA_DIR -eq $repoRoot.Replace('\', '/')) 'sets normalized ZAYA_DIR'
     Assert-True ($settings.hooks.SessionStart -is [array] -and $settings.hooks.SessionStart.Count -eq 2) 'merges existing and zaya SessionStart arrays'
     Assert-True ($settings.hooks.SessionStart[1].hooks -is [array] -and $settings.hooks.SessionStart[1].hooks.Count -eq 1) 'preserves nested SessionStart hooks array'
@@ -79,6 +80,7 @@ try {
     if (-not $?) { throw 'second install.ps1 run failed' }
     $settingsAfterSecondRun = Get-Content -LiteralPath (Join-Path $claudeDir 'settings.json') -Raw | ConvertFrom-Json
     Assert-True ($settingsAfterSecondRun.hooks.SessionStart.Count -eq 2) 'does not duplicate SessionStart on rerun'
+    Assert-True ($settingsAfterSecondRun.hooks.PreToolUse.Count -eq 2) 'does not duplicate PreToolUse on rerun'
     $codexRules = Get-Content -LiteralPath (Join-Path $codexDir 'AGENTS.md') -Raw -Encoding UTF8
     Assert-True ($codexRules -match '# my own codex rule') 'keeps the user''s own Codex AGENTS.md content'
     Assert-True ([regex]::Matches($codexRules, 'zaya:begin').Count -eq 1) 'writes the Codex rules block once across reruns'

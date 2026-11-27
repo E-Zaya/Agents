@@ -74,6 +74,12 @@ else {
         else {
             Report-Fail 'SessionStart is not registered'
         }
+        if ($settingsRaw -match [regex]::Escape('hooks/pre-tool-guard.sh')) {
+            Report-Pass 'PreToolUse guard registered'
+        }
+        else {
+            Report-Fail 'PreToolUse guard is not registered (run install.ps1)'
+        }
     }
     catch {
         Report-Fail "settings are invalid JSON: $($_.Exception.Message)"

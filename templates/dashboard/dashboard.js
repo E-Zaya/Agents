@@ -286,7 +286,8 @@ function toast(html) {
   setTimeout(() => {
     el.classList.add("out");
     setTimeout(() => el.remove(), 260);
-  }, 4000);
+  }, 6000); // 「元に戻す」を押せるよう少し長め
+  return el;
 }
 view.addEventListener("click", async (e) => {
   const b = e.target.closest('[data-action="export"]');
@@ -418,16 +419,17 @@ const MOUNT = {
   },
 
   board(d) {
+    d.board.forEach((col, ci) => col.cards.forEach((c, i) => (c.id ??= `c${ci}-${i}`)));
     const prog = (label, v, color) =>
       `<div class="prog"><span>${label}</span><span class="meter"><i style="--c:${color};--v:${v}"></i></span><b class="num">${Math.round(v * 100)}%</b></div>`;
     $("#board").innerHTML = d.board
       .map(
-        (col, ci) => `<section class="col glass enter" style="--i:${ci + 1}" aria-label="${col.name}">
+        (col, ci) => `<section class="col glass enter" style="--i:${ci + 1}" aria-label="${col.name}" data-col="${ci}">
           <div class="col-head"><span class="ic">${icon(col.icon, 16)}</span>${col.name}<span class="count">${col.cards.length}</span></div>
-          ${col.cards.length ? "" : `<p class="col-empty">まだありません</p>`}
+          <p class="col-empty"${col.cards.length ? " hidden" : ""}>まだありません。ここにカードを置けます</p>
           ${col.cards
             .map(
-              (c) => `<article class="card">
+              (c) => `<article class="card" data-id="${c.id}" tabindex="0" aria-roledescription="動かせるカード" aria-pressed="false" aria-describedby="drag-help">
                 <div class="card-kind">${icon(c.kindIcon, 15)}${c.kind}<button class="icon-btn" aria-label="${c.title}の操作">${icon("i-dots")}</button></div>
                 <h3 class="card-title">${c.title}</h3>
                 <div class="muted">${c.meta}</div>
@@ -440,8 +442,284 @@ const MOUNT = {
         </section>`,
       )
       .join("");
+    enableBoardDrag(d);
   },
 };
+
+/* ------------------------------------------------------------ ボード: カードを Drag で動かす
+   ボード型の画面は、カードを列の間・列の中で動かせること（design.md §5）。3つの手段で同じ結果になる:
+   - マウス: 押して 6px 動かすと持ち上がる
+   - タッチ: 250ms 長押しで持ち上がる（すぐ指を動かしたらスクロールとして扱う）
+   - キーボード: カードにフォーカスして Space / Enter で持つ → 矢印で移動 → Space / Enter で置く、Esc で元に戻す
+   置いたら先に画面を変え、toast に「元に戻す」を出す（結果が予想できる操作は先に変える、§5） */
+const live = document.createElement("div");
+live.className = "sr-only";
+live.setAttribute("aria-live", "assertive");
+document.body.append(live);
+const say = (t) => (live.textContent = t);
+
+// ページ全体に1回だけ付ける: 持ち上げ中はタッチのスクロールを止め、Esc で取り消す
+const boardDrag = { active: () => false, cancel: () => {} };
+addEventListener(
+  "touchmove",
+  (e) => {
+    if (boardDrag.active()) e.preventDefault();
+  },
+  { passive: false },
+);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && boardDrag.active()) boardDrag.cancel();
+});
+
+function enableBoardDrag(d) {
+  const board = $("#board");
+  if (!board) return;
+  const cols = () => $$(".col", board);
+  const colName = (col) => d.board[+col.dataset.col].name;
+  const cardsIn = (col) => $$(".card", col);
+
+  // DOM の並びを正としてデータを合わせ、件数と「まだありません」を直す
+  function sync() {
+    const byId = new Map(d.board.flatMap((c) => c.cards).map((c) => [c.id, c]));
+    cols().forEach((col) => {
+      const list = cardsIn(col).map((el) => byId.get(el.dataset.id));
+      d.board[+col.dataset.col].cards = list;
+      $(".col-head .count", col).textContent = list.length;
+      $(".col-empty", col).hidden = list.length > 0;
+    });
+  }
+  const where = (card) => {
+    const col = card.closest(".col");
+    return { col, index: cardsIn(col).indexOf(card) };
+  };
+  function placeAt(card, col, index) {
+    const list = cardsIn(col).filter((c) => c !== card);
+    const before = list[index];
+    if (before) col.insertBefore(card, before);
+    else col.append(card);
+  }
+
+  // FLIP: 並びが変わったカードを、元の位置から滑らせる（画面の中の移動なので ease-in-out）
+  function flip(mutate) {
+    const els = $$(".card", board);
+    const first = new Map(els.map((el) => [el, el.getBoundingClientRect()]));
+    mutate();
+    if (reduceMotion) return;
+    els.forEach((el) => {
+      const a = first.get(el);
+      const b = el.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (!dx && !dy) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+        duration: 200,
+        easing: "cubic-bezier(0.77, 0, 0.175, 1)",
+      });
+    });
+  }
+
+  function committed(card, from) {
+    const to = where(card);
+    if (to.col === from.col && to.index === from.index) return;
+    sync();
+    const title = $(".card-title", card).textContent;
+    const t = toast(
+      `<svg class="i ok"><use href="#i-check"/></svg><span>「${title}」を${colName(to.col)}に移しました</span><button class="btn" data-undo>元に戻す</button>`,
+    );
+    $("[data-undo]", t).addEventListener("click", () => {
+      flip(() => placeAt(card, from.col, from.index));
+      sync();
+      $("[data-undo]", t).disabled = true;
+      t.classList.add("out");
+      card.focus({ preventScroll: true });
+      say(`「${title}」を${colName(from.col)}に戻しました`);
+    });
+  }
+
+  /* ---- ポインター（マウス・タッチ・ペン） */
+  let drag = null;
+
+  board.addEventListener("pointerdown", (e) => {
+    const card = e.target.closest(".card");
+    if (!card || e.button !== 0 || e.target.closest("button, a, input")) return;
+    const start = { x: e.clientX, y: e.clientY };
+    const pending = { card, start, pointerId: e.pointerId, type: e.pointerType };
+    if (e.pointerType === "touch") {
+      pending.timer = setTimeout(() => begin(pending, start), 250);
+    }
+    const move = (ev) => {
+      if (ev.pointerId !== pending.pointerId) return;
+      const dist = Math.hypot(ev.clientX - start.x, ev.clientY - start.y);
+      if (!drag) {
+        if (pending.type === "touch") {
+          if (dist > 8) cleanup(); // 長押しの前に動いた = スクロール
+          return;
+        }
+        if (dist > 6) begin(pending, { x: ev.clientX, y: ev.clientY });
+        else return;
+      }
+      follow(ev.clientX, ev.clientY);
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== pending.pointerId) return;
+      if (drag) drop(ev.type === "pointercancel");
+      cleanup();
+    };
+    const cleanup = () => {
+      clearTimeout(pending.timer);
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  });
+
+  function begin(p, at) {
+    const card = p.card;
+    const r = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.classList.add("card-ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.removeAttribute("tabindex");
+    ghost.style.width = r.width + "px";
+    ghost.style.height = r.height + "px";
+    document.body.append(ghost);
+    card.classList.add("card-placeholder");
+    board.classList.add("is-dragging");
+    drag = { card, ghost, from: where(card), offset: { x: at.x - r.left, y: at.y - r.top }, x: at.x, y: at.y };
+    navigator.vibrate?.(10); // 持ち上げた瞬間だけ（対応端末のみ）
+    follow(at.x, at.y);
+    autoScroll();
+  }
+
+  function follow(x, y) {
+    drag.x = x;
+    drag.y = y;
+    drag.ghost.style.translate = `${x - drag.offset.x}px ${y - drag.offset.y}px`;
+    // 指の下の列と、入れる位置（カードの中心より上か下か）を決める
+    // 列の下の空いた所でも、その列の幅の中なら置ける（短い列にも入れやすく）
+    const el = document.elementFromPoint(x, y);
+    const col =
+      el?.closest(".col") ??
+      cols().find((c) => {
+        const r = c.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top;
+      });
+    cols().forEach((c) => c.classList.toggle("drop-target", c === col));
+    if (!col) return;
+    const others = cardsIn(col).filter((c) => c !== drag.card);
+    let index = others.findIndex((c) => {
+      const r = c.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    if (index < 0) index = others.length;
+    const now = where(drag.card);
+    if (now.col !== col || now.index !== index) flip(() => placeAt(drag.card, col, index));
+  }
+
+  // 画面の上下 64px に指が来たら、その方向へ流す（スマホでは列が縦に並ぶため）
+  function autoScroll() {
+    if (!drag) return;
+    const edge = 64;
+    const vy = drag.y < edge ? -(edge - drag.y) / 4 : drag.y > innerHeight - edge ? (drag.y - (innerHeight - edge)) / 4 : 0;
+    if (vy) {
+      scrollBy(0, vy);
+      follow(drag.x, drag.y);
+    }
+    requestAnimationFrame(autoScroll);
+  }
+
+  function drop(cancel) {
+    const { card, ghost, from } = drag;
+    if (cancel) placeAt(card, from.col, from.index);
+    const r = card.getBoundingClientRect();
+    const settle = () => {
+      ghost.remove();
+      card.classList.remove("card-placeholder");
+      board.classList.remove("is-dragging");
+      cols().forEach((c) => c.classList.remove("drop-target"));
+    };
+    // 指を離したら置き場所へ吸い付く（ease-out、200ms）
+    if (reduceMotion) settle();
+    else
+      ghost
+        .animate([{ translate: ghost.style.translate }, { translate: `${r.left}px ${r.top}px` }], {
+          duration: 200,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+        })
+        .finished.then(settle);
+    drag = null;
+    if (!cancel) committed(card, from);
+  }
+
+  boardDrag.cancel = () => drag && drop(true);
+  boardDrag.active = () => !!drag;
+
+  /* ---- キーボード */
+  let held = null;
+  let moving = false; // 並べ替えで一瞬フォーカスが外れても、置いたことにしない
+  board.addEventListener("keydown", (e) => {
+    const card = e.target.closest(".card");
+    if (!card || e.target !== card) return;
+    const title = $(".card-title", card).textContent;
+
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (!held) {
+        held = { card, from: where(card) };
+        card.classList.add("card-held");
+        card.setAttribute("aria-pressed", "true");
+        say(`「${title}」を持ち上げました。矢印キーで動かし、Space で置きます。Esc で元に戻します。`);
+      } else {
+        const from = held.from;
+        release();
+        say(`「${title}」を${colName(where(card).col)}の ${where(card).index + 1} 番目に置きました`);
+        committed(card, from);
+      }
+      return;
+    }
+    if (e.key === "Escape" && held) {
+      e.preventDefault();
+      moving = true;
+      flip(() => placeAt(card, held.from.col, held.from.index));
+      release();
+      card.focus();
+      moving = false;
+      say(`「${title}」を元の場所に戻しました`);
+      return;
+    }
+    if (!held || !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    const { col, index } = where(card);
+    const list = cols();
+    const ci = list.indexOf(col);
+    let target = col;
+    let ti = index;
+    if (e.key === "ArrowLeft" && ci > 0) (target = list[ci - 1]), (ti = Math.min(index, cardsIn(target).length));
+    if (e.key === "ArrowRight" && ci < list.length - 1) (target = list[ci + 1]), (ti = Math.min(index, cardsIn(target).length));
+    if (e.key === "ArrowUp") ti = Math.max(0, index - 1);
+    if (e.key === "ArrowDown") ti = Math.min(cardsIn(col).length - 1, index + 1);
+    moving = true;
+    flip(() => placeAt(card, target, ti));
+    card.focus();
+    moving = false;
+    say(`${colName(target)}、${where(card).index + 1} 番目`);
+  });
+  function release() {
+    held.card.classList.remove("card-held");
+    held.card.setAttribute("aria-pressed", "false");
+    held = null;
+  }
+  board.addEventListener("focusout", (e) => {
+    if (!moving && held && e.target === held.card && !board.contains(e.relatedTarget)) {
+      // フォーカスが外れたら置いたことにしない
+      placeAt(held.card, held.from.col, held.from.index);
+      release();
+    }
+  });
+}
 
 /* ------------------------------------------------------------ 面グラフ（SVG、依存なし） */
 // viewBox を実際の幅に合わせて、目盛りの文字を常に 13px で出す（縮めると読めない）

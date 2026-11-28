@@ -22,6 +22,7 @@ input="$(cat)" || exit 0
 
 vendors='claude|anthropic|gpt|chatgpt|openai|codex|copilot|gemini|cursor|cowork|windsurf|devin|aider|cline|tabnine|sourcegraph|cody'
 trailers='co-authored-by|co-authored by|signed-off-by|assisted-by|authored-by|generated-by|created-by|written-by|reviewed-by|tested-by|helped-by|suggested-by|on-behalf-of'
+export LC_ALL=C   # locale に関係なく byte 単位で照合する（Windows の Shift_JIS 系では grep が 🤖 を binary 扱いして署名を見逃した）
 robot=$'\xf0\x9f\xa4\x96'   # 🤖 を UTF-8 で。JSON 側の 🤖 も別に見る
 
 block() {

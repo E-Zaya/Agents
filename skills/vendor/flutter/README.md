@@ -1,5 +1,12 @@
 # Flutter Agent Plugins
 
+## Vendored preview skill
+
+- Source: https://github.com/flutter/agent-plugins/tree/f813a46b18456a20f37eb5784c091b7d945c3b4b/skills/flutter-add-widget-preview
+- Revision: `f813a46b18456a20f37eb5784c091b7d945c3b4b` (2026-10-21).
+- `skills/flutter-add-widget-preview/SKILL.md` is an unmodified upstream copy under the existing [BSD-3-Clause license](LICENSE), copyright The Flutter Authors.
+- Its instructions are scoped to an explicitly requested preview task; they do not become global rules or authorize dependency additions, app changes, or commands during reference-only research. `rules/design.md` takes precedence. Native behavior still requires device verification because the previewer runs on the web.
+
 Agent plugins for Flutter, maintained by the Flutter team.
 
 A collection of plugins designed to extend AI agent capabilities for Flutter development. These plugins bundle together skills, MCP server configuration, and rules to provide tailored workflows and instructions for happy path Flutter development. By giving the agent domain expertise and repeatable workflows, you drastically reduce mistakes and ensure agents reliably complete tasks following best practices.

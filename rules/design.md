@@ -2,6 +2,8 @@
 
 数値と禁止リストで判断し、その場の好みで決めない。
 
+選定した資料の出典・license・用途は [Native design Library](design-library.md) にまとめる — 参照と再利用の条件を混同しないため。
+
 **優先順位：依頼で明示された見た目 ＞ プロジェクトの DESIGN_SYSTEM.md・トークン ＞ このファイル。** 明示された見た目は、6章の「避ける既定値」に当たっても従う — 依頼を自分の好みに寄せるのは失敗
 
 ## 0. 進め方
@@ -190,6 +192,9 @@ F2. **検索**：トークンのファイル（`lib/core/constants/` など）�
    ```
 F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ撮る。端末の文字サイズを最大にして崩れないか、キーボードを出して入力欄が隠れないか、ダーク対応なら両方で見る。グレースケール・縮小・補足の確認は 3 と同じ
 
+- Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
+- Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
+
 4. **判定**：11章の採点表で点を付ける（PR に点と、落とした項目を書く）。競合のアプリやサイトに貼り替えても、そのまま通じる画面なら作り直す（この製品の中身・素材・言葉が画面に無い証拠）。画面で一番目立つものを1つ名指しできるか確かめる。7章は全部満たす。1〜4章の数値から外れたら理由を書く。6章は該当ゼロか、明示された根拠がある。5章と8章は該当する画面だけ確かめる
 
 ## 10. 環境別の型
@@ -210,6 +215,10 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 
 ### 10.2 iOS（SwiftUI）
 
+- 同時に成立しない遷移先は enum で表し、sheet・alert・詳細画面の競合を防ぐ（library の追加は必須にしない）— 独立した Bool や optional は無効な同時表示を表せてしまうため。
+- Keyboard Extension は Full Access なしの local 辞書で候補を作り、文字挿入を候補計算で待たせず、入力世代ごとに更新して古い結果を捨て、連打時の遅延を実機で測る — 候補の逆戻りと打鍵の待ち時間を防ぐため。
+- 対応 OS では StoreKit Views を先に検討し、権利は検証済み transaction から判定して pending・cancel・failure を区別し、`AppStore.sync()` は明示的な復元操作時だけ呼ぶ — 購入待ちやキャンセルを失敗扱いせず、不要な認証要求を避けるため。
+- Widget は一目で分かる情報と限定した操作に絞り、対応 family・accented 表示・古いデータ・操作先を確認し、即時更新を前提にしない — OS が表示と更新を管理し、アプリ内画面と同じ条件では動かないため。
 - 部品は OS 標準から：画面の行き来は `NavigationStack`、上位の区分は `TabView`（2〜5個、操作でなく区分）、設定の形は `Form` / `List`（`.insetGrouped`）、自分で完結する作業は `.sheet`（`presentationDetents`）、空・検索なしは `ContentUnavailableView`、切り替えは `Toggle`、選択肢は `Picker`、時刻は `DatePicker`、取り消せない操作は `.confirmationDialog`。見た目のために作り直さない — 作り直した部品は「Web から移植した」に見える
 - 文字は Dynamic Type の text style で指定し、pt を直書きしない。既定の大きさ：Large Title 34 / Title 28 / Title 2 22 / Title 3 20 / Headline 17（semibold）/ Body 17 / Callout 16 / Subheadline 15 / Footnote 13 / Caption 12 / Caption 2 11。本文は Body、和文の最小は Footnote（13）。Caption 2 は使わない。自前の書体も `.custom(_:size:relativeTo:)` で text style に結び付ける
 - 太字は `.bold()`。`.fontWeight(.medium)` などを散らさない

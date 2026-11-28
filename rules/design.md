@@ -168,12 +168,14 @@
 
 ## 9. 完了条件（確認手順）
 
-Web は 1〜3、Flutter は F1〜F3 を実行し、4 で判定する。
+対象環境の手順を実行し、最後に「判定」を行う。`global.md` §1 の小さい変更で `/zverify` が不要なら、変更箇所に関わる確認に絞る。UI の証拠はこの節に揃え、`review.md` と `/zverify` でも同じものを見る。
 
 mn・ja・en の文言を変えたときの点検表 — 実画面で意味と次の操作が三言語とも伝わるか確かめるため。
 
 - [ ] ボタン・エラー・空の画面・権限・課金を同じ状態で並べ、操作の結果、許可の目的、購入条件が各言語で一致する — 訳文ごとに案内が変わるのを防ぐため。
 - [ ] mn は抽象語や長い直訳を見直し、`mongolian.md` の訂正語を優先する。ja は過剰敬語と名詞化、en は宣伝語と空疎な前置きを見直す — 実際に必要な情報を自然な言葉で伝えるため。[言語別 localization guide](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)
+
+### Web
 
 1. **計測**：ブラウザのコンソールで実行し、サイズの種類・12px 未満・1行の字数を見る
    ```js
@@ -191,19 +193,28 @@ mn・ja・en の文言を変えたときの点検表 — 実画面で意味と�
    console.log({ sizes: [...sizes.keys()].sort((a, b) => b - a), small, maxPerLine: Math.max(...perLine) });
    ```
 2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono`、`scale(0)`、UI の `ease-in`（`ease-in-out` を除く）の件数を数える
-3. **目視**：1440px と 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る
+3. **目視**：1440 / 768 / 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る。仕上げは `skills/vendor/vercel-labs/web-interface-guidelines/command.md` で点検する。計測・検索の出力、スクショ、操作結果を残す
+
+### Flutter
 
 F1. **計測**：`flutter analyze` が No issues
 F2. **検索**：トークンのファイル（`lib/core/constants/` など）を除いて、次の件数を数える。前半4つは直書きの値（0章）、後ろ3つは文字サイズ設定の固定・タップ領域の縮小・キーボード時の非リサイズ（7章）。`fontSize: *(1[0-2]|[0-9])\b` が 13px 未満
    ```sh
    grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
    ```
-F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ撮る。端末の文字サイズを最大にして崩れないか、キーボードを出して入力欄が隠れないか、ダーク対応なら両方で見る。グレースケール・縮小・補足の確認は 3 と同じ
+F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は Web の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
 
 - Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
 - Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
 
-4. **判定**：11章の採点表で点を付ける（PR に点と、落とした項目を書く）。競合のアプリやサイトに貼り替えても、そのまま通じる画面なら作り直す（この製品の中身・素材・言葉が画面に無い証拠）。画面で一番目立つものを1つ名指しできるか確かめる。7章は全部満たす。1〜4章の数値から外れたら理由を書く。6章は該当ゼロか、明示された根拠がある。5章と8章は該当する画面だけ確かめる
+### iOS（SwiftUI／UIKit）
+
+- **Simulator が使える場合** — 対応する最小・最大の iPhone（iPad 対応なら iPad も）でスクショを撮り、Dark Mode と最大文字サイズ（AX5）、変更した操作を確認する。端末・OS・build と操作結果を残す
+- **Simulator が使えない場合** — Linux でプロジェクトの type-check（例：`scripts/typecheck-ui/run.sh`）を実行し、コマンドと出力を残す。実機では同じ変更を含む build で見た目と操作を確認し、端末・OS・build、スクショまたは録画と操作結果を残す。実行できなかった型検査や端末・表示条件は個別に未検証と書く。shim が通っても Apple SDK での build や見た目の確認にはならない
+
+### 判定
+
+11章の表を画面ごとに使い、PR には必須・該当項目の未達と未検証、対象外の理由を書く。7章の要件を満たし、1〜4章の数値から外れる場合は理由を、6章に該当する場合は明示された根拠を書く。5章と8章は該当する画面で確かめる。
 
 ## 10. 環境別の型
 
@@ -237,7 +248,7 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 - Large Title は上位の画面だけ。深い詳細画面は inline。左端からのスワイプで戻るを殺さない
 - 動き：既定の spring は `.spring(duration: 0.35, bounce: 0)`、小さな反応は `.snappy`。状態の変化を見せるアイコンは SF Symbols の `.symbolEffect` / `.contentTransition(.symbolEffect(.replace))`。haptic は `.sensoryFeedback(.success / .error / .selection)` を意味のある瞬間だけ（4章）
 - アクセシビリティ：アイコンだけのボタンも文字を持たせる（`Button("追加", systemImage: "plus")` ＋ 必要なら `.labelStyle(.iconOnly)`）、押せるものは `Button`（`onTapGesture` にしない）、`accessibilityReduceMotion` で移動をクロスフェードに、`dynamicTypeSize.isAccessibilitySize` では横並びを縦に（`ViewThatFits`）
-- 確かめる：Simulator のスクショ（ブラウザで代用しない）。最小と最大の iPhone、ダーク、文字サイズ最大（AX5）で1回ずつ。Mac が無いときは型だけ確かめ（type-mon-app の `scripts/typecheck-ui/run.sh` のような shim）、見た目は未確認と書く
+- 確かめる：9章「iOS（SwiftUI／UIKit）」。
 
 ### 10.3 Android（Flutter・Material 3）
 
@@ -250,7 +261,7 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 - 動き（Material 3 の spring、damping / stiffness）：小さい部品 0.9 / 1400、画面の一部（シート・drawer）0.9 / 700、全画面 0.9 / 300。色・透明度は damping 1.0（3800 / 1600 / 800）。時間で書くなら `Durations.short4`（200ms）〜`medium2`（300ms）と `Easing.emphasizedDecelerate`（出る）/ `emphasizedAccelerate`（消える、出るより短く）。`MediaQuery.disableAnimations` で切る
 - 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける
 - 主操作が1つの画面は FAB を1つ。一時的な知らせは `SnackBar`（取り消し付き）、割り込むのは判断が要るときの dialog だけ
-- 確かめる：F1〜F3（9章）に加え、幅 360・600・840 で1回ずつと、文字サイズ 1.3 倍・ダーク
+- 確かめる：9章「Flutter」。
 
 ### 10.4 Web
 
@@ -262,7 +273,7 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 - 文字の記号：`...` でなく `…`、読み込み中は「読み込み中…」。英語 UI は sentence case（全部大文字にしない）
 - 画像には 1px・10% の outline（ライトは黒、ダークは白）を付けて地との境を出す
 - アイコンの線の太さは隣の文字に合わせる（400 の文字に 1.5px、600 に 2px）。状態は `currentColor` と透明度で変え、通常は線・選択中は塗り
-- 確かめる：9章の 1〜3 を 1440 / 768 / 375px で。仕上げに `skills/vendor/vercel-labs/web-interface-guidelines/command.md` の一覧で点検する
+- 確かめる：9章「Web」。
 
 ### 10.5 Responsive（幅が変わる画面すべて）
 
@@ -271,7 +282,7 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 - ナビは幅で替える：狭い＝下のタブ（3〜5個、ラベル付き）、広い＝左の rail かサイドバー。上と下の両方に同じナビを置かない
 - 表は 375px で、カードの縦並びに替えるか、表の箱の中だけ横スクロールにする（ページを横スクロールさせない）
 - 数字の並び（KPI）は 375px で2列、768px で2〜3列、1024px 以上で4列まで。同じ大きさの箱を並べる前に、一番大事な数を1つ大きくできないか考える（6章）
-- 確かめる幅：Web 1440 / 768 / 375、iOS は最小と最大の iPhone（＋iPad を出すなら iPad）、Flutter 360 / 600 / 840
+- 確かめる幅と端末は9章の各環境の手順に従う。
 
 ### 10.6 設定画面（構成は手本から取る）
 
@@ -307,7 +318,9 @@ F3. **目視**：小さい端末（375px 幅）と大きい端末で1回ずつ�
 
 ## 11. AIっぽさの採点表
 
-作り終えたら1画面ずつ付ける。1項目1点、25点満点。**23点以上、かつ ★ を全部満たして完了**。1〜20 は AI っぽさ、21〜25 は仕上がり。落とした項目は直すか、理由（依頼で明示された など）を書く。
+作り終えたら1画面ずつ判定する。**★ は必須項目、ほかは画面ごとの該当項目。** 環境や機能に照らして適用できない項目には理由を添えて「対象外」とする（例：Web の画面で #14 の OS 部品は対象外）。
+
+適用する必須・該当項目をすべて満たせば完了。未達は直し、明示の依頼など基準から外れてよい根拠がある場合は「例外」と理由を記録する（7章は必須）。必要な証拠が無ければ「未検証」として、完了とは書かない。
 
 | # | 項目（満たせば1点） | 見る所 |
 |---|---|---|

@@ -1,5 +1,7 @@
 # Design Library
 
+この一覧は参考資料。確認基準は [design.md](design.md) に従う — 資料に別の数値や推奨があっても、同じ画面の判定が変わらないようにするため。
+
 選定した資料のみ（iOS／Flutter の Native 資料と、Web・Native 共通の UX 資料）。各項目は「リンク・license・学ぶこと」。Apple の文書・WWDC と、著作権表示だけの解説記事（NN/g・IBM・Atlassian）は参考リンクだけとし、本文・画像・動画は取り込まない。他社アプリのスクショも保存しない。OSS の license は各 repository の対象物に適用され、リンク先の素材・商標まで許諾するものではない。
 
 ## 設定・オンボーディング・権限（#1）

@@ -366,6 +366,8 @@ $agentsDir = Join-Path $resolvedClaudeDir 'agents'
 New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\marketer.md') -Destination (Join-Path $agentsDir 'marketer.md') -Force
+Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\analyst.md') -Destination (Join-Path $agentsDir 'analyst.md') -Force
+Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\release.md') -Destination (Join-Path $agentsDir 'release.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\content.md') -Destination (Join-Path $agentsDir 'content.md') -Force
 
 Move-KnownLegacySkill -SkillsDir $skillsDir -ClaudeDir $resolvedClaudeDir -Name 'verify' -Replacement 'zverify' -KnownHash '86e6b7c9e7a02fde30bde4e4a408df41df51c1d7ee56aa97ea65375879d5166d'
@@ -398,7 +400,7 @@ Write-Output "[PASS] vendor skills copied: $($vendorInstalled.Count)"
 foreach ($skippedName in $vendorSkipped) {
     Write-Output "[SKIP] vendor skill $skippedName : a skill with this name already exists and is not from zaya"
 }
-Write-Output "[PASS] agents copied (reviewer marketer content): $agentsDir"
+Write-Output "[PASS] agents copied (reviewer marketer analyst release content): $agentsDir"
 if ($SkipGitConfig) {
     Write-Output '[SKIP] git core.hooksPath'
 }

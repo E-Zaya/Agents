@@ -23,6 +23,8 @@ zaya/
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
+    analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
+    release.md           ← App Store に出す流れ・誰が何を押すか・App Store Connect の事実・版番号・申告・審査対応（release の知識）
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
   skills/
     ln/ digest/ zplan/ zverify/
@@ -33,8 +35,12 @@ zaya/
   agents/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
     marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
-    content.md           ← 中身づくりを任せる（動画の時間割と字幕・投稿文・記事の下書きを週ごとに。投稿・公開・merge・お金はユーザーに確かめる）
+    analyst.md           ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
+    release.md           ← App Store に出す仕事を任せる（不足の洗い出し・文言の入力・審査メモ・申告の答えの表まで。build・提出・公開・申告はユーザーが押す）
   tools/
+    asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
+    metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
+    release.mjs          ← App Store Connect の今を読む・提出前の不足を出す・ストア文言を検査して下書きの版に入れる
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
@@ -66,7 +72,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
 - `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
-- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・analyst・release・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 

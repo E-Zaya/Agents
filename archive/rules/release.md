@@ -1,3 +1,5 @@
+> 廃止（2026-11-30、ユーザー決定）。ルールなし・ありの比較で、ルールなしでも提出前の不足を全部見つけ、担当を置く効き目が無かったため。新しい版は無い。ストア文言の字数と弾かれる文字の検査は marketer（`agents/marketer.md`「守る決まり」、`node tools/release.mjs check`）へ移した。道具 `tools/release.mjs` は残す。
+
 # リリース — App Store に出す・更新する・審査に応えるときに読む
 
 `agents/release.md` の知識の本体。TestFlight、App Store Connect（以下 ASC）の文言・画像・申告、審査、版番号を扱うスレッドも読む。対象は iOS の App Store。Google Play はまだ扱わない（出すと決まったら章を足す）。

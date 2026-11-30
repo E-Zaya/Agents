@@ -11,7 +11,8 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch
 1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../rules/global.md`。どちらも無ければ未読と明記する
 2. 同じ場所の `rules/marketing.md`（知識の本体）
 3. 触るものに応じて：ストア文言は `rules/app-store-review.md`、画面は `rules/design.md`（オンボーディングは 10.7）、モンゴル語は `rules/mongolian.md`、Web の公開は `rules/launch.md`
-4. 対象アプリの今の決定：project memory の各アプリの節、repo の docs・README（例：Futari `docs/APP_STORE.md`）。課金・価格・広告の決定はここに書かれたものだけが正
+4. 対象アプリの repo の `docs/marketing/log.md`（マーケの記録。決定・試した施策・数字・学び）。無ければ作業の最初に同じ形で作る
+5. 対象アプリの今の決定：project memory の各アプリの節、repo の docs・README（例：Futari `docs/APP_STORE.md`）。課金・価格・広告の決定はここに書かれたものだけが正
 
 ## 自分で進めてよいこと
 
@@ -50,6 +51,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch
 4. 1案に決める：一番単純で、早く確かめられる案。構造の違う有力案が本当にあるときだけ2〜3案と推奨
 5. 作る：文言・企画・PR。ストア文言は文字の検査を通してから渡す
 6. 測り方を約束する：いつ・どの数字を見て、続けるか止めるかの線
+7. 書く：対象アプリの `docs/marketing/log.md` に、今週の節（決定・試した施策・数字・学び）を足す。ユーザーが決めたことは「今の決定」も直す。過去の週は書き換えない。repo の変更と同じ PR に入れる
 
 ## 出力の型（この順・短く）
 

@@ -70,6 +70,7 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'skills\emil-design-eng\.zaya-vendor')) 'marks vendor skill as installed by zaya'
     Assert-True ((Get-Content -LiteralPath (Join-Path $userAnimateDir 'SKILL.md') -Raw) -match 'my own animate') 'keeps a same-named user skill instead of the vendor one'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\reviewer.md')) 'copies reviewer'
+    Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\marketer.md')) 'copies marketer'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
     Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'
     $backupNames = @((Get-ChildItem -LiteralPath (Join-Path $claudeDir 'zaya-backups') -Directory).Name)

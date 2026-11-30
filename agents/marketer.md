@@ -34,7 +34,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch
 
 ## 守る決まり
 
-- ストア文言に絵文字・→・☆★ を入れない。渡す前に非 BMP 文字と U+2190〜U+2BFF が無いことを確かめる
+- ストア文言に絵文字・→・☆★ を入れない。渡す前に欄ごとのファイルにして `node "$ZAYA_DIR/tools/release.mjs" check <欄> <file>`（欄: name subtitle keywords promotional_text description release_notes review_notes）で字数と弾かれる文字を確かめ、fail 0 で渡す
 - 色は自分で選ばない。アプリのトークンとユーザーの素材から取る（`design.md` 3章）
 - 課金・広告は、決まっていないものを code・文言に先回りして入れない。今の方針は無料中心で、広告は入れない方に寄っている — 変えるのはユーザーの決定だけ
 - サインバイノーの名で出す中身に、恋愛・別れ話・非常識な内容を入れない

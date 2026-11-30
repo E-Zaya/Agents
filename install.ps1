@@ -367,7 +367,8 @@ New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\marketer.md') -Destination (Join-Path $agentsDir 'marketer.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\analyst.md') -Destination (Join-Path $agentsDir 'analyst.md') -Force
-Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\release.md') -Destination (Join-Path $agentsDir 'release.md') -Force
+# release 担当は 2026-11-30 に廃止（archive/agents/release.md）。前に入れた写しが残っていると呼ばれ続けるので消す
+Remove-Item -LiteralPath (Join-Path $agentsDir 'release.md') -Force -ErrorAction SilentlyContinue
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\content.md') -Destination (Join-Path $agentsDir 'content.md') -Force
 
 Move-KnownLegacySkill -SkillsDir $skillsDir -ClaudeDir $resolvedClaudeDir -Name 'verify' -Replacement 'zverify' -KnownHash '86e6b7c9e7a02fde30bde4e4a408df41df51c1d7ee56aa97ea65375879d5166d'

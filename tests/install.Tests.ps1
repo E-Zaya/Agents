@@ -73,6 +73,7 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\marketer.md')) 'copies marketer'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\analyst.md')) 'copies analyst'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\release.md')) 'copies release'
+    Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\content.md')) 'copies content'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
     Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'
     $backupNames = @((Get-ChildItem -LiteralPath (Join-Path $claudeDir 'zaya-backups') -Directory).Name)

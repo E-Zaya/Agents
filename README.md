@@ -25,6 +25,7 @@ zaya/
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
     release.md           ← App Store に出す流れ・誰が何を押すか・App Store Connect の事実・版番号・申告・審査対応（release の知識）
+    content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
   skills/
     ln/ digest/ zplan/ zverify/
     vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
@@ -40,6 +41,7 @@ zaya/
     asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
     metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
     release.mjs          ← App Store Connect の今を読む・提出前の不足を出す・ストア文言を検査して下書きの版に入れる
+    content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
     design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
@@ -70,7 +72,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
 - `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
-- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・analyst・release をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・analyst・release・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 

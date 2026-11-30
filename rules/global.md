@@ -35,6 +35,7 @@
 - 宣伝・ストア文言・価格・オンボーディング・課金画面・SNS の企画を扱うとき → `marketing.md`。まとめて任されたら `agents/marketer.md` — 課金の形・お金・外部への投稿はユーザーが決める
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ
 - App Store に出す・更新する・審査に応える・TestFlight と版番号を扱うとき → `release.md`。まとめて任されたら `agents/release.md` — build・提出・公開・申告はユーザーが押す
+- ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。まとめて任されたら `agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
 - 「> FM」「TD」の短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す
 - モンゴル語を書く・直すとき → `mongolian.md` — 本人の訂正語を優先する
 - 商品の完成・リリース・公開時 → `security.md`。Web の公開・納品・本番反映時は `launch.md`、App Store 提出時は `app-store-review.md` も読む — 配布先ごとのチェックを実行し、実出力や操作結果を残す

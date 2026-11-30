@@ -153,6 +153,13 @@ else {
     Report-Fail 'agent missing: release'
 }
 
+if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'agents\content.md') -PathType Leaf) {
+    Report-Pass 'agent: content'
+}
+else {
+    Report-Fail 'agent missing: content'
+}
+
 if (Test-Path -LiteralPath (Join-Path $resolvedZayaDir 'hooks\session-start.sh') -PathType Leaf) {
     Report-Pass 'SessionStart hook script present'
 }

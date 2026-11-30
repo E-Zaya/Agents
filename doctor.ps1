@@ -132,6 +132,13 @@ else {
     Report-Fail 'agent missing: reviewer'
 }
 
+if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'agents\marketer.md') -PathType Leaf) {
+    Report-Pass 'agent: marketer'
+}
+else {
+    Report-Fail 'agent missing: marketer'
+}
+
 if (Test-Path -LiteralPath (Join-Path $resolvedZayaDir 'hooks\session-start.sh') -PathType Leaf) {
     Report-Pass 'SessionStart hook script present'
 }

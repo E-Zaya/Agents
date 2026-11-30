@@ -143,14 +143,33 @@ export function appendRows(file, rows) {
 const Z = 1.96; // 95%
 const ALPHA = 0.05;
 export const MIN_N = 30; // これ未満の分母では率を出さない
-const EXACT_MAX = 100000; // これを超える合計は正規近似（十分に大きいので差が出ない）
+const BINOM_EXACT_MAX = 100000; // 二項の試行がこれを超えたら正規近似（期待値が万の単位なので差が出ない）
+const TIE = 1 + 1e-7; // 「観測と同じか、より起きにくい」を足すときの丸めの余裕
 
 const LN_FACT = [0];
+const TABLE_MAX = 200000;
 function lnFact(n) {
+  // 大きい n は Stirling の式（この大きさでは誤差は丸めより小さい）。表を際限なく伸ばさないため
+  if (n > TABLE_MAX) return n * Math.log(n) - n + 0.5 * Math.log(2 * Math.PI * n) + 1 / (12 * n) - 1 / (360 * n ** 3);
   for (let i = LN_FACT.length; i <= n; i += 1) LN_FACT[i] = LN_FACT[i - 1] + Math.log(i);
   return LN_FACT[n];
 }
 const lnChoose = (n, k) => lnFact(n) - lnFact(k) - lnFact(n - k);
+
+/** n 回のうち x 回が、確率 prob の二項分布から見てどれだけ珍しいか（正確、両側）。 */
+function binomTwoSided(x, n, prob) {
+  if (n === 0) return 1;
+  if (n > BINOM_EXACT_MAX) return Math.min(1, 2 * (1 - normalCdf(Math.abs(x - n * prob) / Math.sqrt(n * prob * (1 - prob)))));
+  const [lp, lq] = [Math.log(prob), Math.log(1 - prob)];
+  const pmf = (k) => Math.exp(lnChoose(n, k) + k * lp + (n - k) * lq);
+  const observed = pmf(x);
+  let p = 0;
+  for (let k = 0; k <= n; k += 1) {
+    const v = pmf(k);
+    if (v <= observed * TIE) p += v;
+  }
+  return Math.min(1, p);
+}
 
 /** 率の 95% の幅（Wilson）。 */
 export function wilson(k, n) {
@@ -162,23 +181,22 @@ export function wilson(k, n) {
   return { p, low: Math.max(0, center - half), high: Math.min(1, center + half) };
 }
 
-/** 2つの率の差（Fisher の正確検定、両側）。分母が MIN_N 未満なら比べない。件数が少ない課金率でも甘くならない。 */
+/**
+ * 2つの率の差（Fisher の正確検定、両側）。分母が MIN_N 未満なら比べない。
+ * 分母がどれだけ大きくても正確に計算する — 分母が大きく件数が少ない（表示 6万に DL 4件）ときに近似は甘くなる。
+ */
 export function compareRates(k1, n1, k2, n2) {
   const a = wilson(k1, n1);
   const b = wilson(k2, n2);
   if (Math.min(n1, n2) < MIN_N) return { a, b, p: null, verdict: 'too-few' };
-  let p;
-  if (n1 + n2 <= EXACT_MAX) {
-    const K = k1 + k2;
-    const N = n1 + n2;
-    const pmf = (x) => Math.exp(lnChoose(n1, x) + lnChoose(n2, K - x) - lnChoose(N, K));
-    const observed = pmf(k1);
-    p = 0;
-    for (let x = Math.max(0, K - n2); x <= Math.min(K, n1); x += 1) if (pmf(x) <= observed * (1 + 1e-9)) p += pmf(x);
-  } else {
-    const pooled = (k1 + k2) / (n1 + n2);
-    const se = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2));
-    p = se === 0 ? 1 : 2 * (1 - normalCdf(Math.abs((b.p - a.p) / se)));
+  const K = k1 + k2;
+  const total = lnChoose(n1 + n2, K);
+  const pmf = (x) => Math.exp(lnChoose(n1, x) + lnChoose(n2, K - x) - total);
+  const observed = pmf(k1);
+  let p = 0;
+  for (let x = Math.max(0, K - n2); x <= Math.min(K, n1); x += 1) {
+    const v = pmf(x);
+    if (v <= observed * TIE) p += v;
   }
   p = Math.min(1, p);
   return { a, b, p, verdict: p < ALPHA && b.p !== a.p ? (b.p > a.p ? 'up' : 'down') : 'noise' };
@@ -198,15 +216,7 @@ function normalCdf(z) {
  */
 export function compareCounts(a, b) {
   if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) throw new Error(`件数は0以上の整数: ${a}, ${b}`);
-  const n = a + b;
-  let p = 1;
-  if (n > 0 && n <= EXACT_MAX) {
-    const pmf = (k) => Math.exp(lnChoose(n, k) - n * Math.LN2);
-    const observed = pmf(b);
-    p = 0;
-    for (let k = 0; k <= n; k += 1) if (pmf(k) <= observed * (1 + 1e-9)) p += pmf(k);
-  } else if (n > EXACT_MAX) p = 2 * (1 - normalCdf(Math.abs(b - a) / Math.sqrt(n)));
-  p = Math.min(1, p);
+  const p = binomTwoSided(b, a + b, 0.5);
   return { p, verdict: p < ALPHA && a !== b ? (b > a ? 'up' : 'down') : 'noise' };
 }
 
@@ -214,18 +224,31 @@ export function compareCounts(a, b) {
 const T_975 = { 3: 4.303, 4: 3.182 };
 
 /**
- * 今週の値が、前の3〜4週のばらつきから見て外れているか（次の1点の予測の幅）。
- * 分散は実測を使う。1件ずつ起きる数は Poisson の分散（＝平均）を下限にする — たまたま揃った3週で幅が狭くなりすぎないため。
+ * 今週の値が、前の3〜4週から見て外れているか。
+ * まとまって動く数（表示・セッション・金額）：前の週の実際のばらつきで見る（次の1点の予測の幅）。
+ * 1件ずつ起きる数（events）：2つの見方の両方が「外れ」と言うときだけ外れにする。
+ *   ① 件数の偶然 — 今週と前の週の合計を、同じ速さで起きたとして比べる（正確な二項検定）。たまたま揃った3週（40,40,40 → 44）を外れにしない
+ *   ② 前の週のばらつき — 週ごとに大きく揺れる数（5,30,10 → 0）を外れにしない。前の週が全部同じなら ① だけで決める
+ * ① が無いと 20,20,20 → 0 のような明らかな変化が見えず、② が無いと揺れの大きい数に甘くなる。
  */
 export function compareToPrior(prior, value, { events = false } = {}) {
   const k = prior.length;
   if (!T_975[k]) throw new Error('前の週は3つか4つ');
-  const mean = prior.reduce((s, v) => s + v, 0) / k;
+  const sum = prior.reduce((s, v) => s + v, 0);
+  const mean = sum / k;
   const sample = prior.reduce((s, v) => s + (v - mean) ** 2, 0) / (k - 1);
-  const variance = events ? Math.max(sample, mean, 1) : sample;
-  if (variance === 0) return { mean, verdict: value === mean ? 'noise' : 'flat' };
-  const t = (value - mean) / Math.sqrt(variance * (1 + 1 / k));
-  return { mean, t, verdict: Math.abs(t) > T_975[k] ? (t > 0 ? 'up' : 'down') : 'noise' };
+  const dir = value > mean ? 'up' : 'down';
+  let t;
+  let spread; // 前の週のばらつきから見て
+  if (sample === 0) spread = value === mean ? 'noise' : 'flat';
+  else {
+    t = (value - mean) / Math.sqrt(sample * (1 + 1 / k));
+    spread = Math.abs(t) > T_975[k] ? dir : 'noise';
+  }
+  if (!events) return { mean, t, verdict: spread };
+  const p = binomTwoSided(value, value + sum, 1 / (k + 1));
+  const chance = p < ALPHA && value !== mean ? dir : 'noise';
+  return { mean, t, p, verdict: chance !== 'noise' && (spread === 'flat' || spread === chance) ? chance : 'noise' };
 }
 
 const VERDICT = { up: '増えた', down: '減った', noise: '誤差の範囲', 'too-few': `分母が${MIN_N}未満 — 率は比べない` };
@@ -361,10 +384,11 @@ const num = (v) => (v === '' || v === undefined ? 0 : Number(v));
 const eq = (v, s) => (v || '').toLowerCase() === s;
 const clean = (v) => (v || 'unknown').replace(/[\[\],"=|]/g, ' ').replace(/\s+/g, ' ').trim() || 'unknown';
 
-function split(out, name, dim, rows, keyOf, valueOf, top = Infinity) {
+// 内訳は全部出す。上位だけに切ると、順位が入れ替わっただけの値が「消えた」ように見える
+function split(out, name, dim, rows, keyOf, valueOf) {
   const sums = new Map();
   for (const r of rows) sums.set(keyOf(r), (sums.get(keyOf(r)) || 0) + valueOf(r));
-  [...sums].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, top)
+  [...sums].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
     .forEach(([k, v]) => { out[`${name}[${dim}=${k}]`] = v; });
 }
 
@@ -385,7 +409,7 @@ export function aggregate(kind, rows) {
     out.downloads_first = sum(first, 'counts');
     out.redownloads = sum(rows.filter((r) => eq(r['download type'], 'redownload')), 'counts');
     split(out, 'downloads_first', 'source', first, source, (r) => num(r.counts));
-    split(out, 'downloads_first', 'territory', first, (r) => clean(r.territory), (r) => num(r.counts), 5);
+    split(out, 'downloads_first', 'territory', first, (r) => clean(r.territory), (r) => num(r.counts));
   } else if (kind === 'purchases') {
     out.purchases = sum(rows, 'purchases');
     out.proceeds_usd = Math.round(sum(rows, 'proceeds in usd') * 100) / 100;
@@ -429,8 +453,10 @@ async function instanceRows(api, inst, spec) {
 /**
  * 1週ぶんを ASC から読む。
  * 日次のレポート：同じ日付は新しい processingDate の中身を正にする（Apple の決まり。足すと二重に数える）。
- *   週の7日それぞれについて、その日を含みうるレポート（その日の翌日〜確定までに作られた物）があるかを見る。
- *   無い日があれば、まだ来うるなら「暫定」、もう来ないなら「欠け」と note に書く。7日とも無ければ行を作らない。
+ *   Apple の資料では、processingDate が P のレポートは P-1 〜 P-completeDays の日を持ち、日 d の値は P = d+completeDays で確定する。
+ *   週の7日それぞれについて、確定のレポート（または、それより新しいレポートにその日の行）があるかを見る。
+ *   無い日があれば、まだ来うるなら「暫定」、もう来ないなら「欠け」と note に書く。疑わしい日は欠けの側に倒す。
+ *   その週の日を持つレポートが1つも無ければ行を作らない。
  * 週次のレポート：その週の物が無ければ行を作らない。
  * 行を作らなかった種類は warnings に入れる — 0 と「測れていない」を混ぜないため。
  */
@@ -464,28 +490,34 @@ export async function collectWeek(api, appId, week, { today = ymd(new Date()) } 
           continue;
         }
       } else {
-        const window = spec.completeDays + 1; // その日のぶんが入りうるのは、翌日からこの日数の間に作られたレポート
-        const instances = all.filter((i) => i.attributes.processingDate > range.start && i.attributes.processingDate <= addDays(range.end, window));
-        const dates = instances.map((i) => i.attributes.processingDate);
-        const covered = (d) => dates.some((p) => p > d && p <= addDays(d, window));
-        const uncovered = range.days.filter((d) => !covered(d));
-        const pending = uncovered.filter((d) => today <= addDays(d, window)); // まだ来うる
-        const lost = uncovered.filter((d) => today > addDays(d, window)); // もう来ない
-        if (uncovered.length === 7) {
-          warnings.push(`${kind}: ${week} のレポートが${lost.length === 7 ? '無い' : 'まだ無い'}（未公開・作成待ち・依頼を入れる前の週のどれか）`);
+        const c = spec.completeDays;
+        const finalFrom = addDays(range.end, c);
+        const instances = all.filter((i) => i.attributes.processingDate > range.start && i.attributes.processingDate <= finalFrom);
+        const dates = new Set(instances.map((i) => i.attributes.processingDate));
+        const holds = (d) => [...dates].some((p) => p > d && p <= addDays(d, c)); // その日を持つはずのレポートがある
+        if (!range.days.some(holds)) {
+          const waiting = today <= addDays(finalFrom, 1);
+          warnings.push(`${kind}: ${week} のレポートが${waiting ? 'まだ無い' : '無い'}（未公開・作成待ち・依頼を入れる前の週・35日たって消えた、のどれか）`);
           continue;
         }
         const byDate = new Map(); // 日付 → その日付を含む一番新しい instance の行
+        const newest = new Map(); // 日付 → その日付の行があった一番新しい processingDate
         for (const inst of instances) {
           const got = await instanceRows(api, inst, spec);
-          for (const d of new Set(got.map((r) => r.date))) byDate.set(d, got.filter((r) => r.date === d));
+          const P = inst.attributes.processingDate;
+          const own = Array.from({ length: c }, (_, i) => addDays(P, -1 - i)); // このレポートが持つはずの日。行が無ければ、その日は 0 に直った
+          for (const d of new Set([...own, ...got.map((r) => r.date)])) byDate.set(d, got.filter((r) => r.date === d));
+          for (const d of new Set(got.map((r) => r.date))) newest.set(d, P);
         }
         rows = range.days.flatMap((d) => byDate.get(d) || []);
-        const finalFrom = addDays(range.end, spec.completeDays);
+        // 確定した日：確定のレポートがある（行が無ければその日は本当に 0）か、それより新しいレポートにその日の行がある
+        const settled = (d) => dates.has(addDays(d, c)) || (newest.get(d) || '') > addDays(d, c);
+        const open = range.days.filter((d) => !settled(d));
+        const lost = open.filter((d) => today > addDays(d, c + 1)); // 確定のレポートは、できる日の翌日まで待つ。それを過ぎたらもう来ない
         if (lost.length) {
-          note = `欠け（${lost.length}日ぶんのレポートが無い: ${lost.join(' ')}）`;
-          warnings.push(`${kind}: ${note} — 値は実際より小さい。ASC の画面と比べる`);
-        } else if (pending.length || !dates.some((p) => p >= finalFrom)) note = `暫定（${finalFrom} 以降のレポートで確定）`;
+          note = `欠け（${lost.length}日ぶんの確定したレポートが無い: ${lost.join(' ')}）`;
+          warnings.push(`${kind}: ${note} — 値は実際より小さいことがある。ASC の画面と比べる`);
+        } else if (open.length) note = `暫定（${finalFrom} 以降のレポートで確定）`;
       }
       for (const [metric, value] of Object.entries(aggregate(kind, rows))) metrics.push({ metric, value, note });
     } catch (e) {
@@ -562,16 +594,23 @@ export async function main(argv, { api, today = ymd(new Date()), print = console
     if (opts.csv && opts.csv !== true) {
       const file = String(opts.csv);
       const rows = got.metrics.map((m) => ({ week, metric: m.metric, value: m.value, source: 'asc-api', read_on: today, note: m.note }));
-      // 前に読んだときにあった内訳が今回は無い（確定で消えた）なら、0 の行で上書きする。古い内訳が正のまま残らないように
+      // 前に読んだときにあった内訳が今回は無い（確定で消えた）なら、0 の行で上書きする。古い内訳が正のまま残らないように。
+      // 内訳は全部出しているので、合計があって内訳が無ければ、この読みではその内訳は 0
       const base = (name) => name.replace(/\[.*$/, '');
       const now = new Map(got.metrics.map((m) => [m.metric, m]));
-      for (const old of latest(readMetrics(file)).values()) {
+      const current = latest(readMetrics(file));
+      for (const old of current.values()) {
         const total = now.get(base(old.metric));
         if (old.week === week && old.source === 'asc-api' && old.metric.includes('[') && total && !now.has(old.metric) && old.value !== 0) {
           rows.push({ week, metric: old.metric, value: 0, source: 'asc-api', read_on: today, note: total.note });
         }
       }
-      print(`${appendRows(file, rows)} 行を ${file} に足した`);
+      // 確定した値（ASC の画面から add で足した値も）を、暫定・欠けの読みで上書きしない。
+      // 欠けは読み直しても欠けのままで、35日たつと確定していた週も欠けて読めるため
+      const settledBefore = (r) => current.has(`${r.week}|${r.metric}`) && state(current.get(`${r.week}|${r.metric}`)) === 'final';
+      const keep = rows.filter((r) => state(r) === 'final' || !settledBefore(r));
+      const held = rows.length - keep.length;
+      print(`${appendRows(file, keep)} 行を ${file} に足した${held ? `（${held} 行は、確定した値が既にあるので足していない）` : ''}`);
     }
     return undefined;
   }

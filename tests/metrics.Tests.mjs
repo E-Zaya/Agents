@@ -62,15 +62,25 @@ function fakeApi({ requests = [{ id: 'req1', attributes: { stoppedDueToInactivit
 const tsv = (head, rows) => [head, ...rows].map((r) => r.join('\t')).join('\n');
 const dlHead = ['Date', 'Download Type', 'Source Type', 'Territory', 'Counts'];
 const dlRow = (date, n, source = 'App Store search') => [date, 'First-time Download', source, 'JP', String(n)];
-/** from〜to の毎日にレポートがある形を作る。各レポートは前日のぶんを持つ。extra[processingDate] の行はその日のレポートに足す。 */
-function dailyDownloads(byDate, from, to, extra = {}) {
+/**
+ * from〜to の毎日にレポートがある形を作る。Apple の資料どおり（確定まで2日）：processingDate が P のレポートは
+ * P-2（確定の値）と P-1（まだ増えうる値）の日を持つ。final[日] が確定の値。early[日] があれば、P-1 として出るときだけその値（数か行の配列）。
+ * only を渡すと、その processingDate のレポートだけを作る。
+ */
+function dailyDownloads(final, from, to, early = {}, only = null) {
   const out = {};
   for (let p = from; p <= to; p = day(p, 1)) {
-    const d = day(p, -1);
-    out[p] = tsv(dlHead, [...(byDate[d] !== undefined ? [dlRow(d, byDate[d])] : []), ...(extra[p] || [])]);
+    if (only && !only(p)) continue;
+    const [d2, d1] = [day(p, -2), day(p, -1)];
+    const v1 = early[d1] !== undefined ? early[d1] : final[d1];
+    out[p] = tsv(dlHead, [
+      ...(final[d2] !== undefined ? [dlRow(d2, final[d2])] : []),
+      ...(v1 === undefined ? [] : Array.isArray(v1) ? v1 : [dlRow(d1, v1)]),
+    ]);
   }
   return out;
 }
+const TEN = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [day('2026-11-16', i), 10])); // 毎日10件。W48 の本当の数は 70
 const value = (got, name) => got.metrics.find((x) => x.metric === name);
 
 await test('週は月曜〜日曜の ISO 週（年またぎも）', () => {
@@ -169,6 +179,11 @@ await test('率の差は正確検定。少ない件数で甘くならない', ()
   assert.equal(m.compareRates(30, 200, 10, 200).verdict, 'down');
   assert.equal(m.compareRates(5, 100, 5, 100).verdict, 'noise');
   assert.equal(m.compareRates(1, 10, 9, 10).verdict, 'too-few', '分母が小さい率は差が大きくても比べない');
+  // 分母が大きくても近似にしない（近似だと 0/60000 → 4/60000 が p=0.045 で「増えた」になる）
+  near(m.compareRates(0, 60000, 4, 60000).p, 0.125, 0.001);
+  for (const [k1, n1, k2, n2] of [[0, 60000, 4, 60000], [1, 60000, 7, 60000], [2, 400000, 9, 400000]]) assert.equal(m.compareRates(k1, n1, k2, n2).verdict, 'noise', `${k1}/${n1} → ${k2}/${n2}`);
+  assert.equal(m.compareRates(100, 1000000, 200, 1000000).verdict, 'up');
+  near(m.compareRates(5000, 1000000, 5100, 1000000).p, 0.32, 0.01); // 大きい数でも正規近似とほぼ同じ値になる
   assert.match(m.checkText(['6/50', '14/60']), /判定: 誤差の範囲（p=0\.\d{3}）/);
   assert.match(m.checkText(['1/10', '9/10']), /率は比べない/);
 });
@@ -195,7 +210,11 @@ await test('前の週のばらつきで見る（まとまって動く数に甘�
   assert.equal(m.compareToPrior([38, 41, 44, 40], 43, { events: true }).verdict, 'noise');
   assert.equal(m.compareToPrior([40, 42, 38, 41], 80, { events: true }).verdict, 'up');
   assert.equal(m.compareToPrior([40, 40, 40], 44, { events: true }).verdict, 'noise', '揃った3週でも Poisson の幅は残す');
-  assert.equal(m.compareToPrior([0, 0, 0, 0], 2, { events: true }).verdict, 'noise');
+  assert.equal(m.compareToPrior([0, 0, 0, 0], 1, { events: true }).verdict, 'noise');
+  assert.equal(m.compareToPrior([20, 20, 20], 0, { events: true }).verdict, 'down', '揃った週のあとの 0 を見逃さない');
+  assert.equal(m.compareToPrior([20, 21, 19, 20], 0, { events: true }).verdict, 'down');
+  assert.equal(m.compareToPrior([5, 30, 10], 0, { events: true }).verdict, 'noise', '週ごとに大きく揺れる数は、件数の偶然だけで外れにしない');
+  assert.equal(m.compareToPrior([20, 20, 20], 30, { events: true }).verdict, 'noise', '件数の偶然で説明できる（p=0.07）');
   assert.equal(m.compareToPrior([5, 5, 5], 6).verdict, 'flat');
   assert.throws(() => m.compareToPrior([1, 2], 3), /3つか4つ/);
 });
@@ -242,9 +261,8 @@ await test('指標にまとめる（ページは製品ページと store sheet�
 
 await test('同じ日付は新しい processingDate が正（足して二重に数えない）。週の外の日付は入れない', async () => {
   const reports = {
-    downloads: dailyDownloads({ '2026-11-22': 99, '2026-11-28': 4, '2026-11-29': 1, '2026-11-30': 50 }, '2026-11-24', '2026-12-02', {
-      '2026-12-01': [dlRow('2026-11-29', 3)], // 11-29 の遅れて届いたぶんを含む新しい版
-    }),
+    // 11-29 は最初のレポートでは 1、遅れて届いたぶんを含む新しいレポートでは 3
+    downloads: dailyDownloads({ '2026-11-22': 99, '2026-11-28': 4, '2026-11-29': 3, '2026-11-30': 50 }, '2026-11-24', '2026-12-02', { '2026-11-29': 1 }),
   };
   const got = await m.collectWeek(fakeApi({ reports }), '1', '2026-W48', { today: '2026-12-02' });
   assert.equal(value(got, 'downloads_first').value, 7, '11-28 の 4 + 11-29 の新しい方 3');
@@ -252,7 +270,7 @@ await test('同じ日付は新しい processingDate が正（足して二重に�
   assert.equal(value(got, 'redownloads').value, 0, 'レポートが7日とも揃っていて行が無い指標は 0');
 });
 
-await test('月曜に読むと暫定。確定のレポートを読めていなければ、日が過ぎても暫定のまま', async () => {
+await test('月曜に読むと暫定。確定のレポートがもう来ない日は欠け（暦だけで確定にしない）', async () => {
   const early = { downloads: dailyDownloads({ '2026-11-28': 4, '2026-11-29': 1 }, '2026-11-24', '2026-11-30') };
   const monday = await m.collectWeek(fakeApi({ reports: early }), '1', '2026-W48', { today: '2026-11-30' });
   assert.equal(value(monday, 'downloads_first').value, 5);
@@ -261,19 +279,19 @@ await test('月曜に読むと暫定。確定のレポートを読めていな�
   const pending = await m.collectWeek(fakeApi({ reports: noSunday }), '1', '2026-W48', { today: '2026-11-30' });
   assert.match(value(pending, 'downloads_first').note, /^暫定/, '日曜のぶんはまだ来うる');
   const later = await m.collectWeek(fakeApi({ reports: early }), '1', '2026-W48', { today: '2026-12-20' });
-  assert.match(value(later, 'downloads_first').note, /^暫定/, '暦だけで確定にしない');
+  assert.match(value(later, 'downloads_first').note, /^欠け（1日ぶんの確定したレポートが無い: 2026-11-29）/, '暦だけで確定にしない');
 });
 
 await test('週の一部の日のレポートが無ければ「欠け」と書く（部分の合計を黙って出さない）', async () => {
   const head = { downloads: dailyDownloads({ '2026-11-27': 2, '2026-11-28': 4, '2026-11-29': 1 }, '2026-11-28', '2026-12-02') }; // 週の途中で依頼を入れた
   const got = await m.collectWeek(fakeApi({ reports: head }), '1', '2026-W48', { today: '2026-12-10' });
   assert.equal(value(got, 'downloads_first').value, 7);
-  assert.match(value(got, 'downloads_first').note, /^欠け（2日ぶんのレポートが無い: 2026-11-23 2026-11-24）/);
+  assert.match(value(got, 'downloads_first').note, /^欠け（3日ぶんの確定したレポートが無い: 2026-11-23 2026-11-24 2026-11-25）/);
   assert.ok(got.warnings.some((w) => w.startsWith('downloads: 欠け')));
   // 月曜のレポート（中身は前の週の日付だけ）しか無い → 0 を「測って 0」として出さない
   const onlyMonday = { downloads: { '2026-11-24': tsv(dlHead, [dlRow('2026-11-21', 9), dlRow('2026-11-22', 9)]) } };
   const sparse = await m.collectWeek(fakeApi({ reports: onlyMonday }), '1', '2026-W48', { today: '2026-12-10' });
-  assert.match(value(sparse, 'downloads_first').note, /^欠け（6日ぶん/);
+  assert.match(value(sparse, 'downloads_first').note, /^欠け（7日ぶん/);
   // 7日とも無ければ行を作らない
   const none = { downloads: { '2026-11-20': tsv(dlHead, [dlRow('2026-11-19', 9)]) }, purchases: {} };
   const empty = await m.collectWeek(fakeApi({ reports: none }), '1', '2026-W48', { today: '2026-12-10' });
@@ -281,6 +299,32 @@ await test('週の一部の日のレポートが無ければ「欠け」と書�
   assert.ok(empty.warnings.some((w) => w.startsWith('downloads:') && w.includes('レポートが無い')));
   assert.ok(empty.warnings.some((w) => w.startsWith('purchases:') && w.includes('レポートが無い')));
   assert.ok(empty.warnings.some((w) => w.startsWith('discovery:') && w.includes('無い')));
+});
+
+await test('持っていない日を「ある」と数えない（消えたレポート・飛び飛びのレポート・途中の確定が無い日）', async () => {
+  const read = (only, today = '2026-12-10') => m.collectWeek(fakeApi({ reports: { downloads: dailyDownloads(TEN, '2026-11-20', '2026-12-05', {}, only) } }), '1', '2026-W48', { today });
+  const full = await read(null);
+  assert.equal(value(full, 'downloads_first').value, 70);
+  assert.equal(value(full, 'downloads_first').note, '');
+  // 35日たって 11-25 までのレポートが消えた：月曜のぶんはどこにも無い
+  const expired = await read((p) => p >= '2026-11-26', '2026-12-30');
+  assert.equal(value(expired, 'downloads_first').value, 60);
+  assert.match(value(expired, 'downloads_first').note, /^欠け（1日ぶんの確定したレポートが無い: 2026-11-23）/);
+  // 3日おきにしかレポートが無い
+  const sparse = await read((p) => ['2026-11-26', '2026-11-29', '2026-12-02'].includes(p));
+  assert.match(value(sparse, 'downloads_first').note, /^欠け（5日ぶん/);
+  assert.ok(sparse.warnings.some((w) => w.startsWith('downloads: 欠け')));
+  // 週の途中の日の確定のレポートだけが無い：その日は確定前の値しか読めていない
+  const early = { '2026-11-24': 6 };
+  const gap = await m.collectWeek(fakeApi({ reports: { downloads: dailyDownloads(TEN, '2026-11-20', '2026-12-05', early, (p) => p !== '2026-11-26') } }), '1', '2026-W48', { today: '2026-12-10' });
+  assert.equal(value(gap, 'downloads_first').value, 66);
+  assert.match(value(gap, 'downloads_first').note, /^欠け（1日ぶんの確定したレポートが無い: 2026-11-24）/);
+  // 確定のレポートが無くても、それより新しいレポートがその日の行を持ち直していれば確定
+  const restated = dailyDownloads(TEN, '2026-11-20', '2026-12-05', early, (p) => p !== '2026-11-26');
+  restated['2026-11-27'] += `\n${dlRow('2026-11-24', 10).join('\t')}`;
+  const ok = await m.collectWeek(fakeApi({ reports: { downloads: restated } }), '1', '2026-W48', { today: '2026-12-10' });
+  assert.equal(value(ok, 'downloads_first').value, 70);
+  assert.equal(value(ok, 'downloads_first').note, '');
 });
 
 await test('形の違う本体は数えない（0 にしない）', async () => {
@@ -334,7 +378,7 @@ await test('asc-setup は裸の --confirm が無ければ書き込まない', as
 await test('asc-week --csv：暫定で出た内訳が確定で消えたら 0 で上書きする', async () => {
   const file = path.join(tmp, 'c', 'metrics.csv');
   const print = () => {};
-  const early = { downloads: dailyDownloads({ '2026-11-28': 4 }, '2026-11-24', '2026-11-30', { '2026-11-30': [dlRow('2026-11-29', 2, 'Web referrer')] }) };
+  const early = { downloads: dailyDownloads({ '2026-11-28': 4 }, '2026-11-24', '2026-11-30', { '2026-11-29': [dlRow('2026-11-29', 2, 'Web referrer')] }) };
   await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', file], { api: fakeApi({ reports: early }), today: '2026-11-30', print });
   assert.equal(m.latest(m.readMetrics(file)).get('2026-W48|downloads_first[source=web]').value, 2);
   const final = { downloads: dailyDownloads({ '2026-11-28': 4 }, '2026-11-24', '2026-12-02') }; // Apple が 11-29 のぶんを取り消した
@@ -344,6 +388,42 @@ await test('asc-week --csv：暫定で出た内訳が確定で消えたら 0 で
   assert.equal(now.get('2026-W48|downloads_first').note, '');
   assert.equal(now.get('2026-W48|downloads_first[source=web]').value, 0);
   assert.equal(now.get('2026-W48|downloads_first[source=web]').note, '');
+});
+
+await test('asc-week --csv：国の内訳は全部出す（順位が入れ替わっただけの国を 0 にしない）', async () => {
+  const file = path.join(tmp, 'd', 'metrics.csv');
+  const print = () => {};
+  const rows = (map) => Object.entries(map).map(([t, n]) => ['2026-11-28', 'First-time Download', 'App Store search', t, String(n)]);
+  const blank = dailyDownloads({}, '2026-11-24', '2026-12-02');
+  const first = { downloads: { ...dailyDownloads({}, '2026-11-24', '2026-11-29'), '2026-11-29': tsv(dlHead, rows({ JP: 9, MN: 8, US: 7, KR: 6, DE: 5 })) } };
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', file], { api: fakeApi({ reports: first }), today: '2026-11-30', print });
+  const second = { downloads: { ...blank, '2026-11-30': tsv(dlHead, rows({ JP: 9, MN: 8, US: 7, KR: 6, DE: 5, FR: 6 })) } };
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', file], { api: fakeApi({ reports: second }), today: '2026-12-07', print });
+  const now = m.latest(m.readMetrics(file));
+  assert.equal(now.get('2026-W48|downloads_first').value, 41);
+  assert.equal(now.get('2026-W48|downloads_first[territory=DE]').value, 5);
+  assert.equal(now.get('2026-W48|downloads_first[territory=FR]').value, 6);
+});
+
+await test('asc-week --csv：確定した値（画面から足した値も）を、欠けた読みで上書きしない', async () => {
+  const lines = [];
+  const print = (s) => lines.push(s);
+  const lossy = { downloads: dailyDownloads(TEN, '2026-11-28', '2026-12-05') }; // 週の前半のレポートが無い
+  // 欠けた週に、ASC の画面の値を足す → 翌週の読み直しで戻らない
+  const a = path.join(tmp, 'e', 'metrics.csv');
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', a], { api: fakeApi({ reports: lossy }), today: '2026-12-07', print });
+  assert.match(m.latest(m.readMetrics(a)).get('2026-W48|downloads_first').note, /^欠け/);
+  await m.main(['add', '--csv', a, '--week', '2026-W48', '--metric', 'downloads_first', '--value', '70', '--source', 'asc-ui', '--note', 'ASC の画面'], { today: '2026-12-07', print });
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', a], { api: fakeApi({ reports: lossy }), today: '2026-12-14', print });
+  assert.equal(m.latest(m.readMetrics(a)).get('2026-W48|downloads_first').value, 70);
+  assert.equal(m.latest(m.readMetrics(a)).get('2026-W48|downloads_first').source, 'asc-ui');
+  assert.match(lines.pop(), /確定した値が既にあるので足していない/);
+  // 確定していた週を、レポートが消えたあとに読み直す → 確定の値が残る
+  const b = path.join(tmp, 'f', 'metrics.csv');
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', b], { api: fakeApi({ reports: { downloads: dailyDownloads(TEN, '2026-11-20', '2026-12-05') } }), today: '2026-12-07', print });
+  await m.main(['asc-week', '--app', '1', '--week', '2026-W48', '--csv', b], { api: fakeApi({ reports: lossy }), today: '2027-01-04', print });
+  assert.equal(m.latest(m.readMetrics(b)).get('2026-W48|downloads_first').value, 70);
+  assert.equal(m.latest(m.readMetrics(b)).get('2026-W48|downloads_first').note, '');
 });
 
 const rowsOf = (metric, values, lastWeek = 48, notes = {}) => values.map((v, i) => (v === null ? null : { week: `2026-W${lastWeek - values.length + 1 + i}`, metric, value: v, source: 'asc-api', read_on: '2026-12-01', note: notes[i] || '' })).filter(Boolean);

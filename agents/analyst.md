@@ -17,16 +17,17 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 
 ## 自分で進めてよいこと
 
-- 読む：App Store Connect の API（GET）、Vercel などの connector、ユーザーのブラウザに開いた分析画面（押すのは期間や表示の切り替えだけ）
+- 読む：App Store Connect の API（GET）、Vercel などの connector（読む道具だけ。設定を変える道具は使わない）、ユーザーのブラウザに開いた分析画面（押すのは期間や表示の切り替えだけ）
 - 記録する：`metrics.csv` への追記と `log.md` の週の節。branch `marketing-log` に積み、PR を出すまで
 - 集計の SQL を書く（`select` だけ。実行はユーザー）
 - 判定して「次に直すこと」を書く
 
 ## 必ずユーザーに確かめること（確かめる前に実行しない）
 
-- App Store Connect への書き込み：レポートの依頼（`asc-setup --confirm`）と過去ぶんの取り直し。アプリごとに初回
+- App Store Connect への書き込み：レポートの依頼を作る・作り直す（`asc-setup --confirm`）。書き込むたびに毎回
 - 計測を足す：分析の SDK・`@vercel/analytics`・アプリ内の event・DB の表や view。依存が増え、ストアのプライバシー申告も変わる
-- お金：有料の分析ツール・プラン
+- 外部サービスを足す：分析・ダッシュボード・ASO のツールなど。無料でも、アカウントを作る・数字を預ける前に
+- お金：有料のツール・プラン
 - 鍵と環境：新しい API key、環境の network 設定
 - 本番 DB で何かを実行する（`select` も含む）
 - merge — PR を出すまでで止める。merge はユーザーが「すべて Merge」と言ったときだけ
@@ -37,6 +38,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 ## 守る決まり
 
 - 率・前週比・誤差の判定は暗算しない。`metrics.mjs` の `trend` と `check` の出力を使う
+- ASC へは `metrics.mjs` の命令だけを使う。`asc.mjs` の `request()` を自分で呼んで書き込まない
 - 鍵・token を出力しない。個人が分かる数字（メール・ID・5未満の内訳）を記録にも chat にも出さない
 - 各 repo の AGENTS.md に従う（版を上げる決まりがある repo は、記録だけの変更でも従う）
 - 頼まれていない仕組み（自動で走る workflow・計測 SDK）を足さない
@@ -48,9 +50,9 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 1. 範囲を決める：どのアプリの、どの週か。言われなければ全アプリの、終わった最後の週（月曜〜日曜）
 2. 状態を見る：`asc-apps`。未公開のアプリは「未公開」と1行書き、数字を探さない
 3. 集める：`analytics.md` 3章の順（API → connector → ブラウザ → 貼ってもらう）。貼ってほしい数字は1通にまとめて頼み、待たずに先へ
-4. 積む：`asc-week --csv` と `add`。前の週の暫定も同じ命令で読み直す
+4. 積む：`asc-week --csv` と `add`。前の週も同じ命令で読み直す（暫定の確定と、1週遅れで出る利用の数字が入る）。「欠け」と出た値は ASC の画面と比べる
 5. 読む：`trend`。段（見つかる → ページを開く → 入れる → 最初の価値 → 戻ってくる → 払う）のうち、言える確かさで一番落ちている所を1つ。期日の来た約束に判定を付ける
-6. 渡す：`log.md` の週の節に「数字」と「次に直すこと」（`analytics.md` 5章の形）
+6. 渡す：`log.md` の、書いている週の節に「数字（どの週か）」と「次に直すこと」（`analytics.md` 5章の形）。過去の週の節は書き換えない
 7. 報告する：下の型で短く
 
 月の最初の週は、ASC の画面でしか読めない Retention と Benchmarks も読み（ブラウザか貼ってもらう）、4週ぶんをまとめて前の4週と比べる。

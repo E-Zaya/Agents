@@ -21,20 +21,21 @@
 - 手で編集しない。`metrics.mjs asc-week --csv` と `metrics.mjs add` で足す — 名前・値・週の形を検査する
 - 週は ISO 週（月曜〜日曜、UTC）。`log.md` の `### 2026-W49（11-30〜）` と同じ番号で、Apple の週次レポートとも同じ区切り
 - `source` は出どころ：`asc-api`（道具が読んだ）・`asc-ui`（ASC の画面）・`vercel`・`supabase`・`content`（content の台帳）・`user`（ユーザーが貼った。`note` に画面の名前）
-- Apple の集計は2〜5日で確定する。月曜に読む先週の値は暫定で、道具が `note` に「暫定」と確定する日を書く。次の週に同じ週を読み直す（値か暫定が変わっていれば行が足される）
+- Apple の集計は2〜3日で確定する。月曜に読む先週の値は暫定で、道具が `note` の頭に「暫定」と書く。次の週に同じ週を読み直す（値か状態が変わっていれば行が足される）
+- 週の一部の日のレポートが無いときは、道具が `note` の頭に「欠け」と書く（依頼を週の途中で入れた・長く読まずに消えた）。欠けた値は実際より小さいので前週比に使わない。ASC の画面で読めるなら `add` で `asc-ui` の行を足して上書きする
 - 記録は branch `marketing-log` に積み、open な PR があればそこへ push する。週ごとに新しい PR を作らない — merge はユーザーが言ったときだけなので、PR が溜まる。読むときは `origin/main` と `origin/marketing-log` の新しい方
 - 新しい指標の名前を作る前に、その repo の `metrics.csv` と下の表にある名前を見る — 同じ物に2つ名前が付くと推移が切れる
 
 | 名前 | 意味 | 出どころ |
 | --- | --- | --- |
 | `impressions` | ストアの一覧・検索結果にアイコンが出た回数。ページの表示は含まない（ASC の画面の Impressions は含むので、画面より小さい） | asc-api |
-| `page_views` | 製品ページが開かれた回数 | asc-api |
+| `page_views` | 製品ページが開かれた回数（他のアプリの中で開いたぶんも含む。画面の Product Page Views と同じ範囲） | asc-api |
 | `downloads_first` | 初回ダウンロード。ただ「DL 数」と言ったらこれ | asc-api |
 | `redownloads` | 再ダウンロード（更新と復元は含まない） | asc-api |
 | `purchases` `proceeds_usd` `sales_usd` | 購入の回数（返金は負）・手取りの見込み（税と手数料の後）・客が払った額 | asc-api |
-| `installs_optin` `deletions_optin` `sessions_optin` `session_seconds_optin` | 利用データの共有に同意した人だけの数。全体より少ない | asc-api |
+| `installs_optin` `deletions_optin` `sessions_optin` `session_seconds_optin` | 利用データの共有に同意した人だけの数。全体より少ない。入れた数に更新と復元は含めない。週次のレポートから読むので1週遅れる | asc-api |
 | `optin_downloaders` `optin_users` | 初回 DL した人と、そのうち共有に同意した人 | asc-api |
-| `retention_d1` `retention_d7` `retention_d28` | 入れた日の n 日後に開いた割合（同意した人だけ）。0〜1 で書き、`note` に母数 | asc-ui |
+| `retention_d1` `retention_d7` `retention_d28` | 入れた日の n 日後に開いた割合（同意した人だけ）。0〜1 で書き、`note` に母数。Apple は28日目で出すので、`marketing.md` の D30 はこれで読む | asc-ui |
 | `web_visitors` `web_pageviews` `web_store_clicks` | Web の訪問者・ページ表示・ストアへのリンクを押した数 | vercel |
 | `sns_posts` `sns_views` `sns_profile_visits` `sns_link_clicks` | その週の合計。1本ごとの数字は content の台帳が正で、ここに写さない | content |
 | `signups` `activated` `active_users` `paid_new` `paid_active` | 自前の DB で数える登録・最初の価値に届いた人・その週に使った人・新しい課金者・有効な課金者。定義は SQL の comment に書く | supabase |
@@ -52,9 +53,11 @@
 
 - `node tools/metrics.mjs asc-week --app <id> --csv <repo>/docs/marketing/metrics.csv`。鍵は環境変数 `ASC_KEY_ID` `ASC_ISSUER_ID` `ASC_KEY_P8`（cloud の環境に入っている。値は出力しない）。アプリの ID と公開の状態は `asc-apps`
 - Apple は「レポートの依頼」を入れた後でないとレポートを作らない。アプリごとに1回 `asc-setup --app <id> --confirm`。ASC への書き込みなので、アプリごとに初回はユーザーに確かめる。最初のレポートは1〜2日後
-- 長く読まないと依頼が止まる。レポートは作られてから35日で消える — 週次を5週あけない。あいたら、過去ぶんを取り直す依頼（`ONE_TIME_SNAPSHOT`、月1回だけ）をユーザーに確かめて入れる
+- 長く読まないと依頼が止まる。レポートは作られてから35日で消える — 週次を5週あけない。あいた週は道具では取り直せない（Apple には過去ぶんを出す依頼 `ONE_TIME_SNAPSHOT` があるが、道具に入れていない）。要るときはユーザーに相談し、それまでは ASC の画面の値を `add` で足す
+- ASC へは `metrics.mjs` の命令だけを使う。`asc.mjs` の `request()` を自分で呼んで書き込まない — 書き込みが `--confirm` を通らなくなる
 - 読むのは Standard のレポート。Detailed は5人未満の行を伏せ、値に数件のノイズを足す（95% が ±4 以内）— 数が小さい間は誤差の方が大きい。campaign 別・参照元別が要るときだけ Detailed を読み、「ノイズあり」と書く
 - 利用の数字（インストール・削除・セッション・継続）は共有に同意した人だけで、5人未満だとレポート自体が出ない。全体に引き伸ばさない・`downloads_first` と割り算しない。同意の割合は `optin_*`
+- 利用の数字は週次のレポート（金曜に出る）から読む。日次は「その日に」5人いないと出ないので、小さいアプリでは日を足しても週の数にならない。月曜の時点で先週ぶんはまだ無く、次の週の読み直しで入る
 - ASC の画面の指標は初回 DL が5件になるまで出ない。campaign 別も5件から
 - 画面の Conversion Rate は（初回＋再 DL）÷ unique device の表示。API の unique は行をまたいで足せないので、同じ率は API からは作れない。道具が出す「表示→ページ」「ページ→初回DL」は回数の比で別物 — 名前を混ぜない
 - 画面でしか読めないもの：Retention（D1・D7・D28）、Benchmarks（同じ分類のアプリの25・50・75パーセンタイル）、unique の Conversion Rate。月に1回、ブラウザで読むか貼ってもらう
@@ -81,6 +84,8 @@
 ## 4. 読む
 
 `node tools/metrics.mjs trend --csv <path>` が、直近8週・前週比・誤差の判定・率（分母つき）を表で出す。個別の比べは `check 6/50 14/60`（率）と `check 40 55`（件数）。
+
+判定のしかた：前の週が3つ以上あれば、そのばらつきから見て今週が外れているかで決める。2週しか無いとき、DL・購入・登録のように1件ずつ起きる数だけは2週で比べ、表示・再生・セッション・金額のようにまとまって動く数は「まだ判定しない」になる — 1人が何度も見る数は、件数が多くても揺れが大きい。`check 40 55` も1件ずつ起きる数にだけ使う。表は多くの行を一度に判定するので、毎週1行くらいは偶然で印が付く。1行だけの「増えた・減った」では動かず、同じ向きが2週続くか、段の説明がつくときに取り上げる
 
 | 段 | 見る数字 | 落ちているときに疑う所 | 渡す先 |
 | --- | --- | --- | --- |
@@ -109,7 +114,7 @@
 
 ## 5. 渡す
 
-`log.md` の週の節に書く。marketer はここを読んで今週やることを決める。
+`log.md` の、書いている週の節に書く（月曜に先週 W48 の数字を読んだら、W49 の節に「数字（W48）」として）。過去の週の節は書き換えない。暫定が確定して読みが変わったときは、新しい週の節に訂正を1行足す。marketer はここを読んで今週やることを決める。
 
 - 「数字」の行：要点を3つまで（数つき）。細かい値は `metrics.csv` に任せる
 - 「次に直すこと」の行：最大3つ、効く順。形は `段 — 根拠（分子/分母・判定）— 確かさ（確か・たぶん・まだ言えない）— 次に見る数字と日`

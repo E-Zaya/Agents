@@ -9,7 +9,7 @@
 //   node tools/metrics.mjs add --csv <path> --week 2026-W48 --metric web_visitors --value 120 --source vercel [--note "..."]
 //   node tools/metrics.mjs trend --csv <path> [--weeks 8]
 //   node tools/metrics.mjs check 6/50 14/60      率（1つなら幅、2つなら差）
-//   node tools/metrics.mjs check 40 55           件数の前後
+//   node tools/metrics.mjs check 40 55           件数の前後（DL・購入・登録のように1件ずつ起きる数だけ）
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url';
 const DAY = 86400000;
 const ymd = (d) => d.toISOString().slice(0, 10);
 const utc = (s) => new Date(`${s}T00:00:00Z`);
+const addDays = (s, n) => ymd(new Date(utc(s).getTime() + n * DAY));
 
 export function isoWeek(date) {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -42,13 +43,16 @@ export function weekRange(week) {
 
 /** today（YYYY-MM-DD）より前に終わった最後の週。 */
 export function lastCompleteWeek(today) {
-  return isoWeek(new Date(utc(today).getTime() - ((utc(today).getUTCDay() || 7)) * DAY));
+  return isoWeek(new Date(utc(today).getTime() - (utc(today).getUTCDay() || 7) * DAY));
 }
+
+const shiftWeek = (week, n) => isoWeek(utc(addDays(weekRange(week).start, n * 7)));
 
 // ───────── metrics.csv（縦持ち・追記のみ。同じ week+metric は後の行が正）─────────
 
 export const HEADER = ['week', 'metric', 'value', 'source', 'read_on', 'note'];
-const METRIC_RE = /^[a-z][a-z0-9_]*(\[[a-z_]+=[^\[\],"]+\])?$/;
+const METRIC_RE = /^[a-z][a-z0-9_]*(\[[a-z_]+=[^\[\],"|\s]+( [^\[\],"|\s]+)*\])?$/;
+const NUMBER_RE = /^-?\d+(\.\d+)?$/;
 
 export function parseCsv(text) {
   const rows = [];
@@ -84,6 +88,12 @@ export function parseCsv(text) {
 const csvCell = (v) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 export const toCsvLine = (r) => HEADER.map((k) => csvCell(r[k] ?? '')).join(',');
 
+/** 文字で来た値を数にする。空・空白・16進などは数として受けない（'' が 0 になるのを防ぐ）。 */
+export function toNumber(text, what = '値') {
+  if (!NUMBER_RE.test(String(text))) throw new Error(`${what}が数でない: 「${text}」`);
+  return Number(text);
+}
+
 export function validateRow(r) {
   weekRange(r.week);
   if (!METRIC_RE.test(r.metric)) throw new Error(`指標の名前が違う（英小文字・数字・_、内訳は name[dim=value]）: ${r.metric}`);
@@ -99,29 +109,26 @@ export function readMetrics(file) {
   if (!head || HEADER.some((k, i) => head[i] !== k)) throw new Error(`${file}: 1行目は ${HEADER.join(',')}`);
   return body.map((cells) => {
     const r = Object.fromEntries(HEADER.map((k, i) => [k, cells[i] ?? '']));
-    return validateRow({ ...r, value: Number(r.value) });
+    return validateRow({ ...r, value: toNumber(r.value, `${r.week} ${r.metric} の値`) });
   });
 }
 
-/** 同じ week+metric は、読んだ日が新しい行（同じ日なら後の行）が正。 */
+/** 同じ week+metric は、ファイルの後ろにある行が正。 */
 export function latest(rows) {
   const map = new Map();
-  for (const r of rows) {
-    const key = `${r.week}|${r.metric}`;
-    const cur = map.get(key);
-    if (!cur || r.read_on >= cur.read_on) map.set(key, r);
-  }
+  for (const r of rows) map.set(`${r.week}|${r.metric}`, r);
   return map;
 }
 
-const isProvisional = (r) => (r.note || '').includes('暫定');
+// note の頭で状態を表す。暫定＝Apple の集計が確定する前の値。欠け＝週の一部の日のレポートが無い値
+const state = (r) => (/^欠け/.test(r?.note || '') ? 'partial' : /^暫定/.test(r?.note || '') ? 'provisional' : 'final');
 
-/** 追記する。今の正の行と値も暫定かどうかも同じなら足さない。過去の行は書き換えない。 */
+/** 追記する。今の正の行と値も状態も同じなら足さない。過去の行は書き換えない。 */
 export function appendRows(file, rows) {
   const current = latest(readMetrics(file));
   const fresh = rows.map(validateRow).filter((r) => {
     const cur = current.get(`${r.week}|${r.metric}`);
-    return !cur || cur.value !== r.value || isProvisional(cur) !== isProvisional(r);
+    return !cur || cur.value !== r.value || state(cur) !== state(r);
   });
   if (!fresh.length) return 0;
   const exists = fs.existsSync(file);
@@ -134,7 +141,16 @@ export function appendRows(file, rows) {
 // ───────── 誤差かどうか ─────────
 
 const Z = 1.96; // 95%
+const ALPHA = 0.05;
 export const MIN_N = 30; // これ未満の分母では率を出さない
+const EXACT_MAX = 100000; // これを超える合計は正規近似（十分に大きいので差が出ない）
+
+const LN_FACT = [0];
+function lnFact(n) {
+  for (let i = LN_FACT.length; i <= n; i += 1) LN_FACT[i] = LN_FACT[i - 1] + Math.log(i);
+  return LN_FACT[n];
+}
+const lnChoose = (n, k) => lnFact(n) - lnFact(k) - lnFact(n - k);
 
 /** 率の 95% の幅（Wilson）。 */
 export function wilson(k, n) {
@@ -146,45 +162,94 @@ export function wilson(k, n) {
   return { p, low: Math.max(0, center - half), high: Math.min(1, center + half) };
 }
 
-/** 2つの率の差。分母が MIN_N 未満なら比べない。 */
+/** 2つの率の差（Fisher の正確検定、両側）。分母が MIN_N 未満なら比べない。件数が少ない課金率でも甘くならない。 */
 export function compareRates(k1, n1, k2, n2) {
   const a = wilson(k1, n1);
   const b = wilson(k2, n2);
-  if (Math.min(n1, n2) < MIN_N) return { a, b, z: null, verdict: 'too-few' };
-  const pooled = (k1 + k2) / (n1 + n2);
-  const se = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2));
-  const z = se === 0 ? 0 : (b.p - a.p) / se;
-  return { a, b, z, verdict: Math.abs(z) >= Z ? (z > 0 ? 'up' : 'down') : 'noise' };
+  if (Math.min(n1, n2) < MIN_N) return { a, b, p: null, verdict: 'too-few' };
+  let p;
+  if (n1 + n2 <= EXACT_MAX) {
+    const K = k1 + k2;
+    const N = n1 + n2;
+    const pmf = (x) => Math.exp(lnChoose(n1, x) + lnChoose(n2, K - x) - lnChoose(N, K));
+    const observed = pmf(k1);
+    p = 0;
+    for (let x = Math.max(0, K - n2); x <= Math.min(K, n1); x += 1) if (pmf(x) <= observed * (1 + 1e-9)) p += pmf(x);
+  } else {
+    const pooled = (k1 + k2) / (n1 + n2);
+    const se = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2));
+    p = se === 0 ? 1 : 2 * (1 - normalCdf(Math.abs((b.p - a.p) / se)));
+  }
+  p = Math.min(1, p);
+  return { a, b, p, verdict: p < ALPHA && b.p !== a.p ? (b.p > a.p ? 'up' : 'down') : 'noise' };
 }
 
-/** 2つの件数の差（件数は平方根ぶん揺れる、という見立て）。 */
+function normalCdf(z) {
+  // Abramowitz & Stegun 26.2.17（誤差 7.5e-8）
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const tail = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z >= 0 ? 1 - tail : tail;
+}
+
+/**
+ * 2つの件数の差（正確な二項検定、両側）。1件ずつ独立に起きる数（DL・購入・登録）向け。
+ * 表示・再生・セッションのように、まとまって動く数には甘すぎるので使わない（trend は前の週の実際のばらつきで見る）。
+ */
 export function compareCounts(a, b) {
-  if (a < 0 || b < 0) throw new Error('件数が負');
-  const z = a + b === 0 ? 0 : (b - a) / Math.sqrt(a + b);
-  return { z, verdict: Math.abs(z) >= 2 ? (z > 0 ? 'up' : 'down') : 'noise' };
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) throw new Error(`件数は0以上の整数: ${a}, ${b}`);
+  const n = a + b;
+  let p = 1;
+  if (n > 0 && n <= EXACT_MAX) {
+    const pmf = (k) => Math.exp(lnChoose(n, k) - n * Math.LN2);
+    const observed = pmf(b);
+    p = 0;
+    for (let k = 0; k <= n; k += 1) if (pmf(k) <= observed * (1 + 1e-9)) p += pmf(k);
+  } else if (n > EXACT_MAX) p = 2 * (1 - normalCdf(Math.abs(b - a) / Math.sqrt(n)));
+  p = Math.min(1, p);
+  return { p, verdict: p < ALPHA && a !== b ? (b > a ? 'up' : 'down') : 'noise' };
+}
+
+// 自由度 k-1 の t の 97.5% 点（k = 前の週の数）
+const T_975 = { 3: 4.303, 4: 3.182 };
+
+/**
+ * 今週の値が、前の3〜4週のばらつきから見て外れているか（次の1点の予測の幅）。
+ * 分散は実測を使う。1件ずつ起きる数は Poisson の分散（＝平均）を下限にする — たまたま揃った3週で幅が狭くなりすぎないため。
+ */
+export function compareToPrior(prior, value, { events = false } = {}) {
+  const k = prior.length;
+  if (!T_975[k]) throw new Error('前の週は3つか4つ');
+  const mean = prior.reduce((s, v) => s + v, 0) / k;
+  const sample = prior.reduce((s, v) => s + (v - mean) ** 2, 0) / (k - 1);
+  const variance = events ? Math.max(sample, mean, 1) : sample;
+  if (variance === 0) return { mean, verdict: value === mean ? 'noise' : 'flat' };
+  const t = (value - mean) / Math.sqrt(variance * (1 + 1 / k));
+  return { mean, t, verdict: Math.abs(t) > T_975[k] ? (t > 0 ? 'up' : 'down') : 'noise' };
 }
 
 const VERDICT = { up: '増えた', down: '減った', noise: '誤差の範囲', 'too-few': `分母が${MIN_N}未満 — 率は比べない` };
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const pText = (p) => (p < 0.001 ? 'p<0.001' : `p=${p.toFixed(3)}`);
 
 export function checkText(args) {
   const rates = args.map((a) => /^(\d+)\/(\d+)$/.exec(a));
   if (rates.every(Boolean) && rates.length === 1) {
     const [k, n] = [Number(rates[0][1]), Number(rates[0][2])];
     const w = wilson(k, n);
-    const small = n < MIN_N ? `（${VERDICT['too-few'].replace('比べない', '出さず、数だけ書く')}）` : '';
+    const small = n < MIN_N ? `（分母が${MIN_N}未満 — 率は出さず、数だけ書く）` : '';
     return `${k}/${n} = ${pct(w.p)}、95% の幅 ${pct(w.low)}〜${pct(w.high)}${small}`;
   }
   if (rates.every(Boolean) && rates.length === 2) {
     const [k1, n1, k2, n2] = [rates[0][1], rates[0][2], rates[1][1], rates[1][2]].map(Number);
     const r = compareRates(k1, n1, k2, n2);
     const line = (w, k, n) => `${k}/${n} = ${pct(w.p)}（${pct(w.low)}〜${pct(w.high)}）`;
-    return `前: ${line(r.a, k1, n1)}\n後: ${line(r.b, k2, n2)}\n判定: ${VERDICT[r.verdict]}${r.z === null ? '' : `（z=${r.z.toFixed(2)}）`}`;
+    return `前: ${line(r.a, k1, n1)}\n後: ${line(r.b, k2, n2)}\n判定: ${VERDICT[r.verdict]}${r.p === null ? '' : `（${pText(r.p)}）`}`;
   }
-  if (args.length === 2 && args.every((a) => /^\d+(\.\d+)?$/.test(a))) {
+  if (args.length === 2 && args.every((a) => /^\d+$/.test(a))) {
     const [a, b] = args.map(Number);
     const r = compareCounts(a, b);
-    return `前: ${a} 後: ${b}\n判定: ${VERDICT[r.verdict]}（z=${r.z.toFixed(2)}）`;
+    return `前: ${a} 後: ${b}\n判定: ${VERDICT[r.verdict]}（${pText(r.p)}。1件ずつ起きる数として）`;
   }
   throw new Error('使い方: check 6/50 | check 6/50 14/60 | check 40 55');
 }
@@ -199,39 +264,47 @@ export const RATIOS = [
   ['optin_users', 'optin_downloaders', '利用データの共有に同意した割合'],
 ];
 
-const isCount = (m, values) => !/_(usd|mnt|jpy|eur)$|_rate$|_seconds/.test(m.replace(/\[.*$/, '')) && values.every((v) => v === undefined || Number.isInteger(v));
+// 1件ずつ独立に起きる数。ここに無い指標は、前の週が3つたまるまで判定しない
+const EVENT_RE = /^(downloads_first|redownloads|purchases|signups|activated|paid_new|web_store_clicks|optin_downloaders|optin_users)(\[|$)/;
 const fmt = (v) => (v === undefined ? '' : Number.isInteger(v) ? String(v) : v.toFixed(2));
+const signed = (v) => `${v >= 0 ? '+' : ''}${fmt(v)}`;
 
 export function trend(rows, { weeks = 8 } = {}) {
+  if (!rows.length) return '数字がまだ無い';
   const map = latest(rows);
-  const allWeeks = [...new Set(rows.map((r) => r.week))].sort();
-  const shown = allWeeks.slice(-weeks);
-  if (!shown.length) return '数字がまだ無い';
+  const sorted = [...new Set(rows.map((r) => r.week))].sort();
+  const last = sorted[sorted.length - 1];
+  const shown = []; // 抜けた週も列にする（隣の列が本当の前週になるように）
+  for (let w = last; shown.length < weeks && w >= sorted[0]; w = shiftWeek(w, -1)) shown.unshift(w);
   const metrics = [...new Set(rows.map((r) => r.metric))].sort();
-  const val = (w, m) => map.get(`${w}|${m}`)?.value;
-  const mark = (w, m) => (map.get(`${w}|${m}`) && isProvisional(map.get(`${w}|${m}`)) ? '*' : '');
-  const last = shown[shown.length - 1];
-  const prev = shown[shown.length - 2];
+  const row = (w, m) => map.get(`${w}|${m}`);
+  const val = (w, m) => row(w, m)?.value;
+  const mark = (w, m) => ({ partial: '?', provisional: '*', final: '' })[state(row(w, m))];
   const out = [`| 指標 | ${shown.join(' | ')} | 前週比 |`, `|---|${shown.map(() => '---:').join('|')}|---|`];
   for (const m of metrics) {
-    const values = shown.map((w) => val(w, m));
+    const b = val(last, m);
+    const a = val(shiftWeek(last, -1), m);
     let judge = '—';
-    const [a, b] = [prev && val(prev, m), val(last, m)];
-    if (a !== undefined && b !== undefined) {
-      if (isCount(m, values)) {
-        const r = compareCounts(a, b);
-        const prior = shown.slice(0, -1).slice(-4).map((w) => val(w, m)).filter((v) => v !== undefined);
-        let vsMean = '';
-        if (prior.length >= 3) {
-          const mean = prior.reduce((s, v) => s + v, 0) / prior.length;
-          const lambda = (prior.reduce((s, v) => s + v, 0) + b) / (prior.length + 1);
-          const z = lambda === 0 ? 0 : (b - mean) / Math.sqrt(lambda * (1 + 1 / prior.length));
-          vsMean = `、前${prior.length}週の平均 ${mean.toFixed(1)} と比べて${Math.abs(z) >= 2 ? (z > 0 ? '増えた' : '減った') : '誤差の範囲'}`;
-        }
-        judge = `${b - a >= 0 ? '+' : ''}${b - a}（${VERDICT[r.verdict]}${vsMean}）`;
-      } else judge = `${b - a >= 0 ? '+' : ''}${fmt(b - a)}（件数でないので判定しない）`;
+    if (b !== undefined && a !== undefined) {
+      const priorWeeks = [1, 2, 3, 4].map((n) => shiftWeek(last, -n));
+      const prior = [];
+      for (const w of priorWeeks) {
+        if (val(w, m) === undefined || state(row(w, m)) === 'partial') break; // 途中に抜けがあれば、そこまで
+        prior.push(val(w, m));
+      }
+      const events = EVENT_RE.test(m) && [a, b, ...prior].every((v) => Number.isInteger(v) && v >= 0);
+      let why;
+      if (state(row(last, m)) === 'partial' || state(row(shiftWeek(last, -1), m)) === 'partial') why = '欠けた日があるので比べない';
+      else if (prior.length >= 3) {
+        const r = compareToPrior(prior, b, { events });
+        why = r.verdict === 'flat'
+          ? `前${prior.length}週は全部 ${fmt(r.mean)} — ばらつきが無いので判定しない`
+          : `${VERDICT[r.verdict]}。前${prior.length}週の平均 ${r.mean.toFixed(1)} とばらつきから`;
+      } else if (events) why = `${VERDICT[compareCounts(a, b).verdict]}。2週だけの比べ`;
+      else why = 'まだ判定しない。前の週が3つたまってから';
+      judge = `${signed(b - a)}（${why}）`;
     }
-    out.push(`| ${m} | ${shown.map((w, i) => `${fmt(values[i])}${mark(w, m)}`).join(' | ')} | ${judge} |`);
+    out.push(`| ${m} | ${shown.map((w) => `${fmt(val(w, m))}${val(w, m) === undefined ? '' : mark(w, m)}`).join(' | ')} | ${judge} |`);
   }
   const ratioLines = [];
   for (const [num, den, label] of RATIOS) {
@@ -245,24 +318,27 @@ export function trend(rows, { weeks = 8 } = {}) {
     const four = one(shown.slice(-4));
     ratioLines.push(`- ${label}: ${last} ${show(cur)}${four && shown.length > 1 ? `、直近${Math.min(4, shown.length)}週の合計 ${show(four)}` : ''}`);
   }
-  const provisional = shown.some((w) => metrics.some((m) => mark(w, m)));
+  const has = (s) => shown.some((w) => metrics.some((m) => row(w, m) && state(row(w, m)) === s));
   return [
     ...out,
-    ...(provisional ? ['', '`*` は暫定（Apple の集計が確定する前に読んだ値。次の週に読み直す）'] : []),
+    ...(has('provisional') ? ['', '`*` は暫定（Apple の集計が確定する前に読んだ値。次の週に読み直す）'] : []),
+    ...(has('partial') ? ['', '`?` は欠け（週の一部の日のレポートが無い値。実際より小さい。ASC の画面と比べる）'] : []),
     ...(ratioLines.length ? ['', ...ratioLines] : []),
   ].join('\n');
 }
 
 // ───────── App Store Connect の Analytics Reports ─────────
 
-// 名前は Standard を読む。Detailed は少数を伏せ、値にノイズが足されるので、数が小さい間は使わない
+// 読むのは Standard。Detailed は少数を伏せ、値にノイズが足されるので、数が小さい間は使わない。
+// 利用の数字（installs・sessions）は週次のレポートを読む：日次は「その日に同意した人が5人未満だと作られない」ので、
+// 小さいアプリでは日を足しても週の数にならない。週次は金曜に出るので、月曜の時点では1週遅れる。
 export const REPORTS = {
-  discovery: { label: 'App Store Discovery and Engagement Standard', match: (n) => /discovery and engagement/.test(n) && /standard/.test(n), completeDays: 3 },
-  downloads: { label: 'App Downloads Standard', match: (n) => /download/.test(n) && /standard/.test(n) && !/pre-?order/.test(n), completeDays: 2 },
-  purchases: { label: 'App Store Purchases Standard', match: (n) => /purchase/.test(n) && /standard/.test(n), completeDays: 2 },
-  installs: { label: 'App Store Installation and Deletion Standard', match: (n) => /installation/.test(n) && /deletion/.test(n) && /standard/.test(n), completeDays: 5 },
-  sessions: { label: 'App Sessions Standard', match: (n) => /^app sessions standard/.test(n), completeDays: 5 },
-  optin: { label: 'App Opt In', match: (n) => /opt.?in/.test(n), completeDays: 3 },
+  discovery: { label: 'App Store Discovery and Engagement Standard', match: (n) => /discovery and engagement/.test(n) && /standard/.test(n), granularity: 'DAILY', completeDays: 3, columns: ['date', 'event', 'page type', 'counts'] },
+  downloads: { label: 'App Downloads Standard', match: (n) => /download/.test(n) && /standard/.test(n) && !/pre-?order/.test(n), granularity: 'DAILY', completeDays: 2, columns: ['date', 'download type', 'counts'] },
+  purchases: { label: 'App Store Purchases Standard', match: (n) => /purchase/.test(n) && /standard/.test(n), granularity: 'DAILY', completeDays: 2, columns: ['date', 'purchases', 'proceeds in usd'] },
+  optin: { label: 'App Opt In', match: (n) => /opt.?in/.test(n), granularity: 'DAILY', completeDays: 3, columns: ['date', 'downloading users', 'users opting-in'] },
+  installs: { label: 'App Store Installation and Deletion Standard', match: (n) => /installation/.test(n) && /deletion/.test(n) && /standard/.test(n), granularity: 'WEEKLY', columns: ['date', 'event', 'counts'] },
+  sessions: { label: 'App Sessions Standard', match: (n) => /^app sessions standard/.test(n), granularity: 'WEEKLY', columns: ['date', 'sessions'] },
 };
 
 const SOURCES = { 'app store search': 'search', 'app store browse': 'browse', 'web referrer': 'web', 'app referrer': 'app' };
@@ -274,15 +350,16 @@ export function parseReport(text) {
   const table = firstLine.includes('\t')
     ? src.split(/\r?\n/).filter(Boolean).map((l) => l.split('\t'))
     : parseCsv(src);
-  const [head, ...body] = table;
-  if (!head) return [];
+  const [head = [], ...body] = table;
   const keys = head.map((h) => h.trim().toLowerCase());
-  return body.map((cells) => Object.fromEntries(keys.map((k, i) => [k, (cells[i] ?? '').trim()])));
+  const rows = body.map((cells) => Object.fromEntries(keys.map((k, i) => [k, (cells[i] ?? '').trim()])));
+  Object.defineProperty(rows, 'columns', { value: keys }); // 行が0でも列を確かめられるように
+  return rows;
 }
 
 const num = (v) => (v === '' || v === undefined ? 0 : Number(v));
 const eq = (v, s) => (v || '').toLowerCase() === s;
-const clean = (v) => (v || 'unknown').replace(/[\[\],"=]/g, ' ').trim();
+const clean = (v) => (v || 'unknown').replace(/[\[\],"=|]/g, ' ').replace(/\s+/g, ' ').trim() || 'unknown';
 
 function split(out, name, dim, rows, keyOf, valueOf, top = Infinity) {
   const sums = new Map();
@@ -298,7 +375,8 @@ export function aggregate(kind, rows) {
   const source = (r) => SOURCES[(r['source type'] || '').toLowerCase()] || 'other';
   if (kind === 'discovery') {
     const imp = rows.filter((r) => eq(r.event, 'impression'));
-    const pv = rows.filter((r) => eq(r.event, 'page view') && eq(r['page type'], 'product page'));
+    // 画面の Product Page Views と同じく、他のアプリの中で開いた製品ページ（store sheet）も数える
+    const pv = rows.filter((r) => eq(r.event, 'page view') && (eq(r['page type'], 'product page') || eq(r['page type'], 'store sheet')));
     out.impressions = sum(imp, 'counts');
     out.page_views = sum(pv, 'counts');
     split(out, 'page_views', 'source', pv, source, (r) => num(r.counts));
@@ -313,7 +391,9 @@ export function aggregate(kind, rows) {
     out.proceeds_usd = Math.round(sum(rows, 'proceeds in usd') * 100) / 100;
     out.sales_usd = Math.round(sum(rows, 'sales in usd') * 100) / 100;
   } else if (kind === 'installs') {
-    out.installs_optin = sum(rows.filter((r) => eq(r.event, 'install')), 'counts');
+    // 更新と復元は「新しく入れた」ではないので除く
+    const fresh = (r) => !['manual update', 'auto-update', 'restore'].includes((r['download type'] || '').toLowerCase());
+    out.installs_optin = sum(rows.filter((r) => eq(r.event, 'install') && fresh(r)), 'counts');
     out.deletions_optin = sum(rows.filter((r) => eq(r.event, 'delete')), 'counts');
   } else if (kind === 'sessions') {
     out.sessions_optin = sum(rows, 'sessions');
@@ -332,9 +412,27 @@ async function ongoingRequest(api, appId) {
 
 const NO_REQUEST = 'レポートの依頼が無い（または止まっている）。Apple は依頼の後でないとレポートを作らない。ユーザーに確かめてから asc-setup --confirm';
 
+/** 1つの instance の中身を読む。列が足りない・日付の形が違う本体は、数えずに止める（黙って 0 にしない）。 */
+async function instanceRows(api, inst, spec) {
+  const rows = [];
+  for (const seg of await api.getAll(`/v1/analyticsReportInstances/${inst.id}/segments`)) {
+    const parsed = parseReport((await api.download(seg.attributes.url)).toString('utf8'));
+    const missing = spec.columns.filter((c) => !parsed.columns.includes(c));
+    if (missing.length) throw new Error(`本体に列が無い（${missing.join('・')}）。レポートの形が変わったか、レポートでない物が返った`);
+    const bad = parsed.find((r) => !/^\d{4}-\d{2}-\d{2}$/.test(r.date));
+    if (bad) throw new Error(`日付の形が違う（「${bad.date}」）`);
+    rows.push(...parsed);
+  }
+  return rows;
+}
+
 /**
- * 1週ぶんを ASC から読む。日次のレポートを使い、同じ日付は新しい processingDate の中身を正にする（Apple の決まり。足し合わせると二重に数える）。
- * レポートが1つも無い種類は 0 と書かず、warnings に入れて行を作らない（未公開・同意した人が5人未満・まだ作られていない、の区別がつかないため）。
+ * 1週ぶんを ASC から読む。
+ * 日次のレポート：同じ日付は新しい processingDate の中身を正にする（Apple の決まり。足すと二重に数える）。
+ *   週の7日それぞれについて、その日を含みうるレポート（その日の翌日〜確定までに作られた物）があるかを見る。
+ *   無い日があれば、まだ来うるなら「暫定」、もう来ないなら「欠け」と note に書く。7日とも無ければ行を作らない。
+ * 週次のレポート：その週の物が無ければ行を作らない。
+ * 行を作らなかった種類は warnings に入れる — 0 と「測れていない」を混ぜないため。
  */
 export async function collectWeek(api, appId, week, { today = ymd(new Date()) } = {}) {
   const range = weekRange(week);
@@ -344,35 +442,56 @@ export async function collectWeek(api, appId, week, { today = ymd(new Date()) } 
   const reports = await api.getAll(`/v1/analyticsReportRequests/${active.id}/reports?limit=200`);
   const metrics = [];
   const warnings = [];
-  const lastUseful = ymd(new Date(utc(range.end).getTime() + 10 * DAY));
   for (const [kind, spec] of Object.entries(REPORTS)) {
-    const found = reports.filter((r) => spec.match((r.attributes?.name || '').toLowerCase()));
-    if (found.length !== 1) {
-      warnings.push(`${kind}: 「${spec.label}」に当たるレポートが${found.length ? '複数ある' : '無い'}（asc-reports で名前を見る）`);
-      continue;
+    try {
+      const found = reports.filter((r) => spec.match((r.attributes?.name || '').toLowerCase()));
+      if (found.length !== 1) {
+        warnings.push(`${kind}: 「${spec.label}」に当たるレポートが${found.length ? '複数ある' : '無い'}（asc-reports で名前を見る）`);
+        continue;
+      }
+      const all = (await api.getAll(`/v1/analyticsReports/${found[0].id}/instances?filter[granularity]=${spec.granularity}&limit=200`))
+        .sort((a, b) => a.attributes.processingDate.localeCompare(b.attributes.processingDate));
+      let rows;
+      let note = '';
+      if (spec.granularity === 'WEEKLY') {
+        rows = null;
+        for (const inst of all.filter((i) => i.attributes.processingDate > range.end)) {
+          const mine = (await instanceRows(api, inst, spec)).filter((r) => r.date === range.start);
+          if (mine.length) rows = mine; // 新しい方で上書き
+        }
+        if (!rows) {
+          warnings.push(`${kind}: ${week} の週次レポートがまだ無い（金曜に出る。利用データに同意した人が5人未満の週と、未公開の間は出ない）`);
+          continue;
+        }
+      } else {
+        const window = spec.completeDays + 1; // その日のぶんが入りうるのは、翌日からこの日数の間に作られたレポート
+        const instances = all.filter((i) => i.attributes.processingDate > range.start && i.attributes.processingDate <= addDays(range.end, window));
+        const dates = instances.map((i) => i.attributes.processingDate);
+        const covered = (d) => dates.some((p) => p > d && p <= addDays(d, window));
+        const uncovered = range.days.filter((d) => !covered(d));
+        const pending = uncovered.filter((d) => today <= addDays(d, window)); // まだ来うる
+        const lost = uncovered.filter((d) => today > addDays(d, window)); // もう来ない
+        if (uncovered.length === 7) {
+          warnings.push(`${kind}: ${week} のレポートが${lost.length === 7 ? '無い' : 'まだ無い'}（未公開・作成待ち・依頼を入れる前の週のどれか）`);
+          continue;
+        }
+        const byDate = new Map(); // 日付 → その日付を含む一番新しい instance の行
+        for (const inst of instances) {
+          const got = await instanceRows(api, inst, spec);
+          for (const d of new Set(got.map((r) => r.date))) byDate.set(d, got.filter((r) => r.date === d));
+        }
+        rows = range.days.flatMap((d) => byDate.get(d) || []);
+        const finalFrom = addDays(range.end, spec.completeDays);
+        if (lost.length) {
+          note = `欠け（${lost.length}日ぶんのレポートが無い: ${lost.join(' ')}）`;
+          warnings.push(`${kind}: ${note} — 値は実際より小さい。ASC の画面と比べる`);
+        } else if (pending.length || !dates.some((p) => p >= finalFrom)) note = `暫定（${finalFrom} 以降のレポートで確定）`;
+      }
+      for (const [metric, value] of Object.entries(aggregate(kind, rows))) metrics.push({ metric, value, note });
+    } catch (e) {
+      if (e.status) throw e; // API の失敗は全体を止める
+      warnings.push(`${kind}: ${e.message} — この種類は記録しない`);
     }
-    const instances = (await api.getAll(`/v1/analyticsReports/${found[0].id}/instances?filter[granularity]=DAILY&limit=200`))
-      .filter((i) => i.attributes.processingDate >= range.start && i.attributes.processingDate <= lastUseful)
-      .sort((a, b) => a.attributes.processingDate.localeCompare(b.attributes.processingDate));
-    if (!instances.length) {
-      warnings.push(`${kind}: ${week} のレポートがまだ無い（未公開・利用データに同意した人が5人未満・作成待ちのどれか）`);
-      continue;
-    }
-    const firstExpected = ymd(new Date(utc(range.start).getTime() + 2 * DAY));
-    if (instances[0].attributes.processingDate > firstExpected) {
-      warnings.push(`${kind}: 一番古いレポートが ${instances[0].attributes.processingDate} — 週の初めの日が入っていないかもしれない（依頼を週の途中で入れた週は ASC の画面と比べる）`);
-    }
-    const byDate = new Map(); // 日付 → その日付を含む一番新しい instance の行
-    for (const inst of instances) {
-      const segments = await api.getAll(`/v1/analyticsReportInstances/${inst.id}/segments`);
-      const rows = [];
-      for (const seg of segments) rows.push(...parseReport((await api.download(seg.attributes.url)).toString('utf8')));
-      for (const d of new Set(rows.map((r) => r.date))) byDate.set(d, rows.filter((r) => r.date === d));
-    }
-    const rows = range.days.flatMap((d) => byDate.get(d) || []);
-    const finalOn = ymd(new Date(utc(range.end).getTime() + (spec.completeDays + 1) * DAY));
-    const note = today < finalOn ? `暫定（${finalOn} 以降に確定）` : '';
-    for (const [metric, value] of Object.entries(aggregate(kind, rows))) metrics.push({ metric, value, note });
   }
   return { week, range, metrics, warnings };
 }
@@ -380,12 +499,12 @@ export async function collectWeek(api, appId, week, { today = ymd(new Date()) } 
 async function ascSetup(api, appId, confirm) {
   const { all, active } = await ongoingRequest(api, appId);
   if (active) return `依頼あり（${active.id}）。何もしない`;
-  const state = all.length ? '依頼はあるが止まっている（長く読まなかったため）' : '依頼が無い';
-  if (!confirm) return `${state}。作るには --confirm（ASC への書き込み。先にユーザーに確かめる）`;
+  const stateText = all.length ? '依頼はあるが止まっている（長く読まなかったため）' : '依頼が無い';
+  if (!confirm) return `${stateText}。作るには --confirm（ASC への書き込み。先にユーザーに確かめる）`;
   const made = await api.request('POST', '/v1/analyticsReportRequests', {
     body: { data: { type: 'analyticsReportRequests', attributes: { accessType: 'ONGOING' }, relationships: { app: { data: { type: 'apps', id: appId } } } } },
   });
-  return `${state} → 作った（${made.data.id}）。最初のレポートは1〜2日後`;
+  return `${stateText} → 作った（${made.data.id}）。最初のレポートは1〜2日後`;
 }
 
 // ───────── CLI ─────────
@@ -412,9 +531,11 @@ export async function main(argv, { api, today = ymd(new Date()), print = console
   const opts = options(rest);
   const asc = async () => api || import('./asc.mjs');
   if (cmd === 'check') return print(checkText(opts._));
-  if (cmd === 'trend') return print(trend(readMetrics(need(opts, 'csv')), { weeks: Number(opts.weeks || 8) }));
+  if (cmd === 'trend') return print(trend(readMetrics(need(opts, 'csv')), { weeks: toNumber(opts.weeks ?? 8, '--weeks ') }));
   if (cmd === 'add') {
-    const row = { week: need(opts, 'week'), metric: need(opts, 'metric'), value: Number(need(opts, 'value')), source: need(opts, 'source'), read_on: today, note: opts.note && opts.note !== true ? String(opts.note) : '' };
+    const week = need(opts, 'week');
+    if (today <= weekRange(week).end) throw new Error(`${week} はまだ終わっていない（${weekRange(week).end} まで）— 終わった週だけ記録する`);
+    const row = { week, metric: need(opts, 'metric'), value: toNumber(need(opts, 'value'), '--value '), source: need(opts, 'source'), read_on: today, note: opts.note && opts.note !== true ? String(opts.note) : '' };
     return print(`${appendRows(need(opts, 'csv'), [row])} 行を足した`);
   }
   if (cmd === 'asc-apps') {
@@ -439,8 +560,18 @@ export async function main(argv, { api, today = ymd(new Date()), print = console
     for (const m of got.metrics) print(`${week}\t${m.metric}\t${m.value}${m.note ? `\t${m.note}` : ''}`);
     for (const w of got.warnings) print(`注意: ${w}`);
     if (opts.csv && opts.csv !== true) {
-      const added = appendRows(String(opts.csv), got.metrics.map((m) => ({ week, metric: m.metric, value: m.value, source: 'asc-api', read_on: today, note: m.note })));
-      print(`${added} 行を ${opts.csv} に足した`);
+      const file = String(opts.csv);
+      const rows = got.metrics.map((m) => ({ week, metric: m.metric, value: m.value, source: 'asc-api', read_on: today, note: m.note }));
+      // 前に読んだときにあった内訳が今回は無い（確定で消えた）なら、0 の行で上書きする。古い内訳が正のまま残らないように
+      const base = (name) => name.replace(/\[.*$/, '');
+      const now = new Map(got.metrics.map((m) => [m.metric, m]));
+      for (const old of latest(readMetrics(file)).values()) {
+        const total = now.get(base(old.metric));
+        if (old.week === week && old.source === 'asc-api' && old.metric.includes('[') && total && !now.has(old.metric) && old.value !== 0) {
+          rows.push({ week, metric: old.metric, value: 0, source: 'asc-api', read_on: today, note: total.note });
+        }
+      }
+      print(`${appendRows(file, rows)} 行を ${file} に足した`);
     }
     return undefined;
   }

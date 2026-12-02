@@ -168,6 +168,7 @@ AI（Codex・Claude）に「気持ちよく動かして」「いい感じに」�
 ## 8. 流れと配置
 
 - 見出し・本文・ボタンで同じ情報を繰り返さず、本文にはタイトルから分からない判断材料だけを置く — 短くしても、押す前に必要な情報が残るため。[Apple UX Writing](https://developer.apple.com/videos/play/wwdc2025/404/)
+- 下のタブ（nav bar）と同じ名前の見出しをページの上に重ねない — 同じ文字が2度出て、画面がうるさくなるだけ（2026-12-01 ユーザー指示、TypeMon の Нүүр・Загвар・Тохиргоо）
 - 価格・件数・語尾を含む UI 文は文全体を翻訳キーにして、値を placeholder で渡す — 断片を連結すると語順・格・単複を言語ごとに直せないため。[Flutter Internationalization](https://docs.flutter.dev/ui/internationalization)
 
 - 描く前に画面の流れを箱で書き、抜けやすいもの（戻る導線・空／読み込み中／エラーの状態・押したときの反応）を洗い出す

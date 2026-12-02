@@ -25,6 +25,7 @@ zaya/
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
     release.md           ← App Store に出す流れ・誰が何を押すか・App Store Connect の事実・版番号・申告・審査対応（release の知識）
+    automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
   skills/
     ln/ digest/ zplan/ zverify/

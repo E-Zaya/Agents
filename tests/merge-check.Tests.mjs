@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const mc = await import(path.join(root, 'tools', 'merge-check.mjs'));
+// Windows では import() に D:\\… の path を渡せない（ERR_UNSUPPORTED_ESM_URL_SCHEME）。file: の URL にして渡す。
+const mc = await import(pathToFileURL(path.join(root, 'tools', 'merge-check.mjs')).href);
 const words = mc.loadWords();
 let passed = 0;
 let failed = 0;

@@ -32,7 +32,8 @@ zaya/
     vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
-    pre-tool-guard.sh    ← AI 署名・AI の作者名・.github/workflows/ への書き込みをツール実行前に止める
+    pre-tool-guard.sh    ← AI 署名・AI の作者名・AI の名前で始まる branch の push・.github/workflows/ への書き込みをツール実行前に止める
+    signature-words.sh   ← 署名の判定に使う語の一覧。2つのフックがここだけを読む
   agents/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
     marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
@@ -140,7 +141,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
    - `git commit`・`merge`・`tag`・`gh pr` のコマンドに署名が書かれている
    - `git commit`・`merge` のとき、作者・コミッター名が AI（`git config user.name` が `Claude` のまま、`--author=Claude` など）。クラウドの環境は初期値が `Claude <noreply@anthropic.com>` なので、先に本人の名前にする
    - `git push` のとき、どのリモートにも無いコミット（最大50件）に署名か AI の作者名がある
-   - GitHub MCP の PR 本文・タイトル・コミットメッセージ（`body` `title` `message` `commit_message` `commit_title`）に署名がある
+   - `git push` の行き先の branch 名が AI・ツールの名前で始まる（`claude/fix-x`、`HEAD:codex/x`、今いる branch が `claude/…` のままの `git push`）。削除（`--delete`、`:name`）と、名前の途中に語があるだけのもの（`fix-claude-timeout`、`feat/claude-api`）は止めない
+   - GitHub MCP の PR 本文・タイトル・コミットメッセージ（`body` `title` `message` `commit_message` `commit_title`）に署名がある。`branch` `head` が AI・ツールの名前で始まる
 3. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By:`・`Signed-off-by:`・`Assisted-by:` などのトレーラー行に AI ベンダー名が入っているもの、`Claude-Session:`、`Generated with …`、`🤖` で始まる行をコミット時に自動で削る
 
 ※ **列挙は2軸とも必ず漏れる。** ベンダー名（実測で `Co-Authored-By: Anthropic` や `Assisted-by: Claude` が初版を素通りした）だけでなく、トレーラー名も漏れる（`Reviewed-by:` を足せば次は `Verified-by:` が来る）。フックは事故防止であって保証ではないので、push 前に `git log -1` を見る運用は残すこと。

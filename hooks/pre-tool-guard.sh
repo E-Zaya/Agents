@@ -6,6 +6,7 @@
 #  (a) AI 署名（Co-Authored-By: Claude / Claude-Session: / Generated with Claude Code / 🤖 …）が入った
 #      git commit・merge・tag、push 前のコミット、GitHub MCP の PR 本文・コミットメッセージ。
 #      作者・コミッター名が AI（git config user.name=Claude など）のままの commit・merge・push も止める。
+#      push 先の branch 名が AI・ツールの名前で始まるもの（claude/… など）も止める。branch の削除は止めない。
 #  (b) .github/workflows/ への書き込み（Write/Edit、GitHub MCP の push_files・create_or_update_file、
 #      workflow を足す・変える git commit・push）。削除は止めない。
 #
@@ -13,15 +14,18 @@
 # 1) 依存ゼロの bash + grep。Windows の Git Bash に jq は無い。入力 JSON は文字列のまま照合する。
 # 2) 壊れたら開く（exit 0）。git が無い・repo でない・入力が読めないときは止めない。
 #    これは事故防止であって保証ではない（README「AI 署名を止める」と同じ立場）。
-# 3) 署名・ベンダー語の列挙は git-hooks/commit-msg と揃える。片方だけ直さない。
+# 3) 署名・ベンダー語の列挙は hooks/signature-words.sh に1つだけ置く（git-hooks/commit-msg も同じファイルを読む）。
+#    そのファイルが読めないときは 2) と同じく開く。
 # 4) Bash は「git commit/merge/tag/push、gh pr/api」を含むコマンドだけ見る。それ以外の
 #    コマンドに署名の文字列が出てきても止めない（grep で探す・説明を書く、などを邪魔しない）。
 
 input="$(cat)" || exit 0
 [ -n "$input" ] || exit 0
 
-vendors='claude|anthropic|gpt|chatgpt|openai|codex|copilot|gemini|cursor|cowork|windsurf|devin|aider|cline|tabnine|sourcegraph|cody'
-trailers='co-authored-by|co-authored by|signed-off-by|assisted-by|authored-by|generated-by|created-by|written-by|reviewed-by|tested-by|helped-by|suggested-by|on-behalf-of'
+words="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/signature-words.sh"
+[ -r "$words" ] || exit 0
+. "$words"
+[ -n "${vendors:-}" ] && [ -n "${trailers:-}" ] || exit 0
 export LC_ALL=C   # locale に関係なく byte 単位で照合する（Windows の Shift_JIS 系では grep が 🤖 を binary 扱いして署名を見逃した）
 robot=$'\xf0\x9f\xa4\x96'   # 🤖 を UTF-8 で。JSON 側の 🤖 も別に見る
 
@@ -50,6 +54,12 @@ ai_ident() {
   printf '%s' "${1%%<*}" | grep -qiE "(${vendors})"
 }
 
+# branch 名（refs/heads/ は外して見る）が「ベンダー語/…」で始まれば真。claude/fix-x は真、fix-claude-timeout や feat/claude-api は偽。
+ai_branch() {
+  local name="${1#refs/heads/}"
+  [ -n "$name" ] && printf '%s' "$name" | grep -qiE "^(${vendors})/"
+}
+
 tool="$(json_str tool_name)"
 cwd="$(json_str cwd | sed 's/\\\\/\\/g')"
 [ -n "$cwd" ] && cd "$cwd" 2>/dev/null
@@ -73,6 +83,10 @@ case "$tool" in
         fi
         ;;
     esac
+    for field in branch head; do
+      value="$(json_str "$field")"
+      ai_branch "$value" && block "$tool の $field が AI・ツールの名前で始まる branch（$value）。変更内容だけの名前にすること（§0-5）。"
+    done
     for field in body message commit_message commit_title title; do
       value="$(json_str "$field")"
       [ -z "$value" ] && continue
@@ -119,6 +133,35 @@ if has 'git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+commit([^[:a
     changed="$(git diff --name-only --diff-filter=AMRC -- .github/workflows 2>/dev/null)"
   fi
   [ -n "$changed" ] && block ".github/workflows/ を足す・変えるコミットは作らない（自動で走る workflow を入れない決まり。削除はよい）: $(echo $changed)"
+fi
+
+# --- (a) push 先の branch 名。作るときでなく、GitHub に出る所で止める。
+# `git push [options] <remote> [<src>:<dst> | <name>]…` の <dst>（無ければ今の branch）を見る。
+# 削除（--delete / -d / `:name`）は止めない — AI の名前が付いた branch を片付けるのは正しい作業。
+# コマンドは JSON の文字列のままなので、\n と引用符を落としてから語に分ける。完全な shell の解釈はしない。
+if has "$pushing"; then
+  seg="$(printf '%s' "$cmd" | sed -E 's/.*git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+push//; s/\\n.*//; s/[;&|].*//; s/\\"//g' | tr -d "'")"
+  dests=''; remote_seen=0; deleting=0
+  set -f
+  for w in $seg; do
+    case "$w" in
+      --delete|-d) deleting=1 ;;
+      -*) ;;
+      *) if [ "$remote_seen" = 0 ]; then remote_seen=1; else dests="$dests ${w#+}"; fi ;;
+    esac
+  done
+  [ -z "$dests" ] && dests='HEAD'
+  if [ "$deleting" = 0 ]; then
+    for d in $dests; do
+      case "$d" in
+        :*) continue ;;
+        *:*) d="${d##*:}" ;;
+      esac
+      [ "$d" = HEAD ] && d="$(git symbolic-ref --short -q HEAD 2>/dev/null)"
+      ai_branch "$d" && { set +f; block "push 先の branch 名が AI・ツールの名前で始まっている（${d#refs/heads/}）。変更内容だけの名前に付け直してから push すること（例: git branch -m cta-solid-color。§0-5）。"; }
+    done
+  fi
+  set +f
 fi
 
 # --- (a)(b) push するコミット（どのリモートにも無いもの）を検査する

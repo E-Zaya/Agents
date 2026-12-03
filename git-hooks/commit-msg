@@ -18,8 +18,15 @@
 f="$1"
 tmp="$(mktemp)"
 
-vendors='claude|anthropic|gpt|chatgpt|openai|codex|copilot|gemini|cursor|cowork|windsurf|devin|aider|cline|tabnine|sourcegraph|cody'
-trailers='co-authored-by|co-authored by|signed-off-by|assisted-by|authored-by|generated-by|created-by|written-by|reviewed-by|tested-by|helped-by|suggested-by|on-behalf-of'
+# 語の列挙は hooks/signature-words.sh に1つだけ置く（hooks/pre-tool-guard.sh も同じファイルを読む）。
+# 読めないときは message に触らず通す。フックが壊れて commit できなくなる方が高くつく。
+words="$(cd "$(dirname "${BASH_SOURCE[0]}")/../hooks" 2>/dev/null && pwd)/signature-words.sh"
+if [ ! -r "$words" ]; then
+  echo "zaya commit-msg: hooks/signature-words.sh が読めないので、署名の除去をしていない。" >&2
+  rm -f "$tmp"
+  exit 0
+fi
+. "$words"
 
 grep -viE \
   -e "^[[:space:]]*(${trailers})[[:space:]]*:[^<]*(${vendors})" \

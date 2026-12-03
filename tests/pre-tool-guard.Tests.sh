@@ -127,6 +127,35 @@ run 0 'git push origin fix-claude-timeout' Bash "$(bash_cmd 'git push -u origin 
 run 0 'git push origin feat/claude-api' Bash "$(bash_cmd 'git push -u origin feat/claude-api')"
 run 0 'MCP create_pull_request head fix-login' mcp__github__create_pull_request '{"title":"Fix","body":"Why: 404.","head":"fix-login","base":"main"}'
 
+echo '--- (a) branch names: every push in the command, and only pushes that run'
+run 2 'first of two pushes (&&)' Bash "$(bash_cmd 'git push origin claude/x && git push origin main')"
+run 2 'first of two pushes (;)' Bash "$(bash_cmd 'git push origin claude/x; git push origin main')"
+run 2 'push on the third line' Bash "$(bash_cmd $'git add -A\ngit status\ngit push -u origin claude/x')"
+run 2 'git --no-pager push' Bash "$(bash_cmd 'git --no-pager push origin claude/x')"
+run 2 'tab between remote and branch' Bash "$(bash_cmd $'git push origin\tclaude/x')"
+run 2 'git push --repo=origin claude/x' Bash "$(bash_cmd 'git push --repo=origin claude/x')"
+run 0 'echo "git push origin claude/x"' Bash "$(bash_cmd 'echo "git push origin claude/x"')"
+run 0 'grep for the text' Bash "$(bash_cmd 'grep -r "git push origin claude/" docs')"
+run 0 'heredoc that mentions the push' Bash "$(bash_cmd $'cat > notes.md <<EOF\nDo not run:\ngit push origin claude/x\nEOF')"
+run 0 'commit message that mentions the push' Bash "$(bash_cmd 'git commit --allow-empty -m "Block git push to claude/ branches"')"
+git checkout -q -b claude/on-this-branch
+run 2 'push "$(git branch --show-current)" on a claude/ branch' Bash "$(bash_cmd 'git push -u origin "$(git branch --show-current)"')"
+run 2 'push $(git rev-parse --abbrev-ref HEAD) on a claude/ branch' Bash "$(bash_cmd 'git push -u origin $(git rev-parse --abbrev-ref HEAD)')"
+run 2 'git push origin @ on a claude/ branch' Bash "$(bash_cmd 'git push origin @')"
+run 0 'git push origin --tags on a claude/ branch (no branch is pushed)' Bash "$(bash_cmd 'git push origin --tags')"
+git checkout -q -
+git branch -q -D claude/on-this-branch
+# HEAD is read in the repo the command names (-C or a leading cd), not in the session's folder.
+git worktree add -q -b claude/other-wt "$work/other" 2>/dev/null
+run 2 'git -C <worktree on a claude/ branch> push' Bash "$(bash_cmd "git -C $work/other push")"
+run 2 'git -C <worktree on a claude/ branch> push origin HEAD' Bash "$(bash_cmd "git -C $work/other push origin HEAD")"
+run 2 'cd <worktree on a claude/ branch> && git push' Bash "$(bash_cmd "cd $work/other && git push")"
+run 0 'git -C <clean worktree> push, session folder on a claude/ branch' Bash "$(bash_cmd "git -C $work/repo push origin HEAD")" "$work/other"
+git worktree remove --force "$work/other"; git branch -q -D claude/other-wt
+run 2 'MCP create_pull_request head owner:claude/x' mcp__github__create_pull_request '{"title":"Fix","body":"Why: 404.","head":"E-Zaya:claude/x","base":"main"}'
+run 0 'MCP get_file_contents on a claude/ branch (read only)' mcp__github__get_file_contents '{"owner":"E-Zaya","repo":"Agents","path":"a.txt","branch":"claude/x"}'
+run 0 'MCP list_pull_requests head claude/x (read only)' mcp__github__list_pull_requests '{"owner":"E-Zaya","repo":"Agents","head":"claude/x"}'
+
 echo '--- the word list lives in one file'
 for f in "$repo_root/hooks/pre-tool-guard.sh" "$repo_root/git-hooks/commit-msg"; do
   if grep -qE "^(vendors|trailers)=" "$f"; then
@@ -143,6 +172,7 @@ done
 mkdir -p "$work/alone" && cp "$hook" "$work/alone/pre-tool-guard.sh"
 real_hook="$hook"; hook="$work/alone/pre-tool-guard.sh"
 run 0 'guard without signature-words.sh opens' Bash "$(bash_cmd $'git commit -m "x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"')"
+run 2 'guard without signature-words.sh still stops a workflow write' Write "{\"file_path\":\"$(printf '%s' "$work/repo/.github/workflows/ci.yml" | esc)\",\"content\":\"on: push\"}"
 hook="$real_hook"
 # commit-msg strips with the shared list, and leaves the message alone when the list is missing.
 printf 'Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nSigned-off-by: Bob Jones <bob@anthropic.com>\n' > "$work/m1"
@@ -151,6 +181,15 @@ if grep -q 'Co-Authored-By' "$work/m1" || ! grep -q 'Bob Jones' "$work/m1"; then
   echo '[FAIL] commit-msg with the shared list: AI trailer kept or human sign-off removed'; fail=1
 else
   echo '[PASS] commit-msg strips the AI trailer and keeps the human sign-off'
+fi
+# An empty list must not strip everything that looks like a trailer.
+mkdir -p "$work/cm2/git-hooks" "$work/cm2/hooks" && cp "$repo_root/git-hooks/commit-msg" "$work/cm2/git-hooks/commit-msg"
+printf "vendors=''\ntrailers=''\n" > "$work/cm2/hooks/signature-words.sh"
+printf 'Fix\n\nGenerated with care\nSigned-off-by: Bob Jones <bob@example.com>\n' > "$work/m3"; cp "$work/m3" "$work/m3.before"
+if bash "$work/cm2/git-hooks/commit-msg" "$work/m3" 2>/dev/null && cmp -s "$work/m3" "$work/m3.before"; then
+  echo '[PASS] commit-msg with an empty list leaves the message as it was'
+else
+  echo '[FAIL] commit-msg with an empty list changed the message'; fail=1
 fi
 mkdir -p "$work/cm/git-hooks" && cp "$repo_root/git-hooks/commit-msg" "$work/cm/git-hooks/commit-msg"
 printf 'Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' > "$work/m2"; cp "$work/m2" "$work/m2.before"

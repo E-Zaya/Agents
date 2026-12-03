@@ -27,6 +27,11 @@ if [ ! -r "$words" ]; then
   exit 0
 fi
 . "$words"
+if [ -z "${vendors:-}" ] || [ -z "${trailers:-}" ]; then
+  echo "zaya commit-msg: hooks/signature-words.sh に語の一覧が無いので、署名の除去をしていない。" >&2
+  rm -f "$tmp"
+  exit 0
+fi
 
 grep -viE \
   -e "^[[:space:]]*(${trailers})[[:space:]]*:[^<]*(${vendors})" \

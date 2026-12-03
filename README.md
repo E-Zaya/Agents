@@ -33,7 +33,7 @@ zaya/
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
     pre-tool-guard.sh    ← AI 署名・AI の作者名・AI の名前で始まる branch の push・.github/workflows/ への書き込みをツール実行前に止める
-    signature-words.sh   ← 署名の判定に使う語の一覧。2つのフックがここだけを読む
+    signature-words.sh   ← 署名の判定に使う語の一覧。2つのフックと tools/merge-check.mjs がここだけを読む
   agents/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
     marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
@@ -43,6 +43,7 @@ zaya/
     asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
     metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
     release.mjs          ← App Store Connect の今を読む・提出前の不足を出す・ストア文言を検査して下書きの版に入れる
+    merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う

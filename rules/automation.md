@@ -58,7 +58,7 @@ The project's own attribution line is part of this check. When project instructi
 
 ## 4. Settings that back sections 1 and 3 on a PC
 
-These live in the user-level `~/.claude/settings.json`, not in `settings/settings.example.json` (the deny count there is pinned by `tests/install.Tests.ps1`). Add them by hand on a new PC.
+These live in the user-level `~/.claude/settings.json`. Their single source is `settings/settings.automation.json`, kept apart from `settings/settings.example.json` because not every PC pushes and merges. `install.ps1 -Automation` merges that file in (it adds, and never removes a rule or a sentence already there), and `doctor.ps1` fails when only part of it is installed. Change a rule in that file, not by hand in `~/.claude/settings.json`. The list below describes what the file holds.
 
 - allow, `Bash` only: `git push *`, `gh pr view *`, `gh pr checks *`, `gh pr merge *--squash*`, `gh api repos/*/pulls/*/reviews*`, `gh api repos/*/pulls/*/comments*`, `gh api repos/*/issues/*/comments*`
 - ask (a push to `main` or `master` keeps the prompt): `git push * main`, `git push * master`, `git push * HEAD:main`, `git push * HEAD:master`, in `Bash` and `PowerShell` form

@@ -1,0 +1,27 @@
+# デザイン：iOS（SwiftUI／UIKit）
+
+[design.md](design.md) の続き。iOS の画面を作る・直す・レビューするときに、design.md の 0〜8章・10.1・10.5〜10.8・11章と合わせて読む — 環境ごとの節だけを分けて、関係ない環境の決まりを毎回読まずに済むようにした（2026-12-03）。
+節の番号は design.md と同じ（9章＝確認手順、10章＝環境別の型）。他のファイルが「design.md 9章」「10.2」と書いていたら、ここを指す。
+
+## 9. 確認手順
+
+- **Simulator が使える場合** — 対応する最小・最大の iPhone（iPad 対応なら iPad も）でスクショを撮り、Dark Mode と最大文字サイズ（AX5）、変更した操作を確認する。端末・OS・build と操作結果を残す
+- **Simulator が使えない場合** — Linux でプロジェクトの type-check（例：`scripts/typecheck-ui/run.sh`）を実行し、コマンドと出力を残す。実機では同じ変更を含む build で見た目と操作を確認し、端末・OS・build、スクショまたは録画と操作結果を残す。実行できなかった型検査や端末・表示条件は個別に未検証と書く。shim が通っても Apple SDK での build や見た目の確認にはならない
+
+## 10.2 iOS（SwiftUI）
+
+- 同時に成立しない遷移先は enum で表し、sheet・alert・詳細画面の競合を防ぐ（library の追加は必須にしない）— 独立した Bool や optional は無効な同時表示を表せてしまうため。
+- Keyboard Extension は Full Access なしの local 辞書で候補を作り、文字挿入を候補計算で待たせず、入力世代ごとに更新して古い結果を捨て、連打時の遅延を実機で測る — 候補の逆戻りと打鍵の待ち時間を防ぐため。
+- 対応 OS では StoreKit Views を先に検討し、権利は検証済み transaction から判定して pending・cancel・failure を区別し、`AppStore.sync()` は明示的な復元操作時だけ呼ぶ — 購入待ちやキャンセルを失敗扱いせず、不要な認証要求を避けるため。
+- Widget は一目で分かる情報と限定した操作に絞り、対応 family・accented 表示・古いデータ・操作先を確認し、即時更新を前提にしない — OS が表示と更新を管理し、アプリ内画面と同じ条件では動かないため。
+- 部品は OS 標準から：画面の行き来は `NavigationStack`、上位の区分は `TabView`（2〜5個、操作でなく区分）、設定の形は `Form` / `List`（`.insetGrouped`）、自分で完結する作業は `.sheet`（`presentationDetents`）、空・検索なしは `ContentUnavailableView`、切り替えは `Toggle`、選択肢は `Picker`、時刻は `DatePicker`、取り消せない操作は `.confirmationDialog`。見た目のために作り直さない — 作り直した部品は「Web から移植した」に見える
+- 文字は Dynamic Type の text style で指定し、pt を直書きしない。既定の大きさ：Large Title 34 / Title 28 / Title 2 22 / Title 3 20 / Headline 17（semibold）/ Body 17 / Callout 16 / Subheadline 15 / Footnote 13 / Caption 12 / Caption 2 11。本文は Body、和文の最小は Footnote（13）。Caption 2 は使わない。自前の書体も `.custom(_:size:relativeTo:)` で text style に結び付ける
+- 太字は `.bold()`。`.fontWeight(.medium)` などを散らさない
+- 余白・stack の間隔は既定値を先に使い、変えるときは 10.1 の値をトークン（`enum Theme`）から取る。数字を各 view に直書きしない
+- 色：主色は素材から1つを `tint` に。文字・地・区切りは素材のトークンをアセットカタログのライト／ダーク対で持つ（無い所は `.primary` `.secondary` などの階層色）。透明度を手で下げて補助色を作らない
+- Liquid Glass（iOS 26〜）は OS が bar・tab・sheet・toolbar に付ける。自分で付けるのは、内容の上に浮く操作（追従ボタンなど）だけ。内容（カード・一覧・本文）には付けない、ガラスの上にガラスを重ねない、自前の blur で真似しない
+- 画面や sheet の縁に接する形は `ConcentricRectangle()`（iOS 26〜）、他は `.rect(cornerRadius:)`（既定で連続曲線）
+- Large Title は上位の画面だけ。深い詳細画面は inline。左端からのスワイプで戻るを殺さない
+- 動き：既定の spring は `.spring(duration: 0.35, bounce: 0)`、小さな反応は `.snappy`。状態の変化を見せるアイコンは SF Symbols の `.symbolEffect` / `.contentTransition(.symbolEffect(.replace))`。haptic は `.sensoryFeedback(.success / .error / .selection)` を意味のある瞬間だけ（4章）
+- アクセシビリティ：アイコンだけのボタンも文字を持たせる（`Button("追加", systemImage: "plus")` ＋ 必要なら `.labelStyle(.iconOnly)`）、押せるものは `Button`（`onTapGesture` にしない）、`accessibilityReduceMotion` で移動をクロスフェードに、`dynamicTypeSize.isAccessibilitySize` では横並びを縦に（`ViewThatFits`）
+- 確かめる：上の 9章。

@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git push *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr merge *--squash*)",
+      "Bash(gh api repos/*/pulls/*/reviews*)",
+      "Bash(gh api repos/*/pulls/*/comments*)",
+      "Bash(gh api repos/*/issues/*/comments*)"
+    ],
+    "ask": [
+      "Bash(git push * main)",
+      "PowerShell(git push * main)",
+      "Bash(git push * master)",
+      "PowerShell(git push * master)",
+      "Bash(git push * HEAD:main)",
+      "PowerShell(git push * HEAD:main)",
+      "Bash(git push * HEAD:master)",
+      "PowerShell(git push * HEAD:master)"
+    ],
+    "deny": [
+      "Bash(git push *--force*)",
+      "PowerShell(git push *--force*)",
+      "Bash(git push * -f)",
+      "PowerShell(git push * -f)",
+      "Bash(git push * -f *)",
+      "PowerShell(git push * -f *)",
+      "Bash(git push * +*)",
+      "PowerShell(git push * +*)",
+      "Bash(git * --no-verify*)",
+      "PowerShell(git * --no-verify*)",
+      "Bash(git commit -n *)",
+      "PowerShell(git commit -n *)",
+      "Bash(git commit * -n *)",
+      "PowerShell(git commit * -n *)",
+      "Bash(gh pr merge *--admin*)",
+      "PowerShell(gh pr merge *--admin*)"
+    ]
+  },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Pushing a branch is allowed. Squash-merging a pull request is allowed when the required checks are green, there is no force push, no --no-verify and no --admin, and the PR does not touch money, sign-in or security. A PR that adds a new database migration file is allowed too, because merging a migration file does not run it. Applying a migration to any database is not covered. Pushing directly to main or master is not covered.",
+      "Posting a review or a comment on a pull request with gh api (repos/<owner>/<repo>/pulls/<n>/reviews or comments) is allowed.",
+      "After a pull request is merged, deleting the relay folder D:\\Zaya\\buman\\relay\\<name>\\, the merged branch (local and remote), the relay ref and temp files that the same task created is allowed. The outbox folder and anything the task did not create are not covered."
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Do not merge a pull request that touches money, sign-in or security without a typed approval from the user in the thread. Do not merge a PR that edits or deletes an already-applied migration, or that contains DROP or DISABLE TRIGGER, without a typed approval."
+    ]
+  }
+}

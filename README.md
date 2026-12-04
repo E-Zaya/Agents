@@ -53,6 +53,7 @@ zaya/
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
   settings/
     settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
+    settings.automation.json ← push と squash merge を自動で進める PC だけに入れる allow・ask・deny と auto mode の文（`install.ps1 -Automation`）
   principles.md          ← 原則集（消さない。廃止は印を付けて残す）
   problems.md            ← 問題台帳
   notes/                 ← Learning Note（書いたときだけ）
@@ -88,6 +89,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 自動変更せず警告し、`doctor.ps1` が名指しする。denyは既存設定を削除しないため、旧環境の
 追加7件は既定では安全側に残る。新規環境と同じ12件へ明示的に揃える場合だけ、設定を
 バックアップして `install.ps1 -PruneRetiredDenyRules` を実行する。独自denyは保持される。
+
+push と squash merge を自動で進める PC では `install.ps1 -Automation` を付ける。`settings/settings.automation.json`（`rules/automation.md` 4節の allow・ask・deny と auto mode の文）を同じやり方でマージし、既存の行は消さない。付けなければ何も足さない。一部だけ入っている状態は `doctor.ps1` が `[FAIL]` にして足りない行を名指しする。
 
 `core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
 

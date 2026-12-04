@@ -61,7 +61,7 @@ try {
         Assert-True ([int]$Matches[2] -eq 0) "$label RESULT reports fail=0"
         # skip must be counted, otherwise "everything passed" and "two checks were skipped"
         # produce the same summary line.
-        Assert-True ([int]$Matches[4] -eq 2) "$label RESULT reports skip=2 for -SkipAuth -SkipGitConfig"
+        Assert-True ([int]$Matches[4] -eq 3) "$label RESULT reports skip=3 for -SkipAuth -SkipGitConfig without -Automation"
 
         # -Command style collapses exit 2 to 1, so the RESULT line is the only way to see BLOCKED
         $commandOutput = & $exe -NoProfile -ExecutionPolicy Bypass -Command "& '$(Join-Path $repoRoot 'doctor.ps1')' -ClaudeDir '$claudeDir' -SkipAuth -SkipGitConfig" 2>&1 | Out-String

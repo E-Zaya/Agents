@@ -16,7 +16,7 @@
 - 同じ役割の部品は1つの部品から作る。戻る／スキップのボタンや複数の検索バーを別々の見た目で作らない — 見た目の違いは意味の違いに見える
 - アイコンは1セットで、線の太さと塗り／線のスタイルを揃える
 - 確認は回数を決める：9章の確認を1回 → まとめて直す → もう1回で止める
-- 作る環境の節（10章）と、その環境の skill を先に読む：SwiftUI は `swiftui-pro`、Flutter は `flutter-build-responsive-layout`（崩れたら `flutter-fix-layout-issues`）、Web は `make-interfaces-feel-better`、動きは `emil-design-eng`。Web の仕上げの点検は `skills/vendor/vercel-labs/web-interface-guidelines/command.md` の一覧で行う。skill と食い違ったらこのファイルが正（特に色と、英語の見出しの大文字の付け方）
+- 作る環境のファイル（Web は `design-web.md`、iOS は `design-ios.md`、Flutter・Android は `design-flutter.md`）と 10章の共通の節、その環境の skill を先に読む：SwiftUI は `swiftui-pro`、Flutter は `flutter-build-responsive-layout`（崩れたら `flutter-fix-layout-issues`）、Web は `make-interfaces-feel-better`、動きは `emil-design-eng`。Web の仕上げの点検は `skills/vendor/vercel-labs/web-interface-guidelines/command.md` の一覧で行う。skill と食い違ったらこのファイルが正（特に色と、英語の見出しの大文字の付け方）
 - Web の Dashboard（管理画面・数字を見る画面）は `templates/dashboard/` をコピーして始める（iOS・Flutter の記録画面は型を移植せず、10章の OS の部品で作る）。配置・配色・角丸・動きはその型に合わせ、変えるのは文言・データ・主色 — ユーザーが「基本こんな感じで」と決めた見た目（2026-11-27）
 
 ## 1. 文字
@@ -203,40 +203,15 @@ mn・ja・en の文言を変えたときの点検表 — 実画面で意味と�
 
 ### Web
 
-1. **計測**：ブラウザのコンソールで実行し、サイズの種類・12px 未満・1行の字数を見る
-   ```js
-   const sizes = new Map(), small = [], perLine = [];
-   for (const el of document.querySelectorAll("body *")) {
-     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-     if (!r.width || cs.visibility === "hidden") continue;
-     const fs = parseFloat(cs.fontSize);
-     sizes.set(fs, (sizes.get(fs) || 0) + 1);
-     if (fs < 12) small.push(el.textContent.trim().slice(0, 20));
-     if (el.tagName === "P" && el.textContent.length > 40) perLine.push(Math.round(r.width / fs));
-   }
-   // perLine は和文の字数（欧文ならおよそ2倍が文字数）
-   console.log({ sizes: [...sizes.keys()].sort((a, b) => b - a), small, maxPerLine: Math.max(...perLine) });
-   ```
-2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono`、`scale(0)`、UI の `ease-in`（`ease-in-out` を除く）の件数を数える
-3. **目視**：1440 / 768 / 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る。仕上げは `skills/vendor/vercel-labs/web-interface-guidelines/command.md` で点検する。計測・検索の出力、スクショ、操作結果を残す
+[design-web.md](design-web.md) の 9章。
 
 ### Flutter
 
-F1. **計測**：`flutter analyze` が No issues
-F2. **検索**：トークンのファイル（`lib/core/constants/` など）を除いて、次の件数を数える。前半4つは直書きの値（0章）、後ろ3つは文字サイズ設定の固定・タップ領域の縮小・キーボード時の非リサイズ（7章）。`fontSize: *(1[0-2]|[0-9])\b` が 13px 未満
-   ```sh
-   grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
-   ```
-F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は Web の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
-
-- Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
-- Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
+[design-flutter.md](design-flutter.md) の 9章。
 
 ### iOS（SwiftUI／UIKit）
 
-- **Simulator が使える場合** — 対応する最小・最大の iPhone（iPad 対応なら iPad も）でスクショを撮り、Dark Mode と最大文字サイズ（AX5）、変更した操作を確認する。端末・OS・build と操作結果を残す
-- **Simulator が使えない場合** — Linux でプロジェクトの type-check（例：`scripts/typecheck-ui/run.sh`）を実行し、コマンドと出力を残す。実機では同じ変更を含む build で見た目と操作を確認し、端末・OS・build、スクショまたは録画と操作結果を残す。実行できなかった型検査や端末・表示条件は個別に未検証と書く。shim が通っても Apple SDK での build や見た目の確認にはならない
+[design-ios.md](design-ios.md) の 9章。
 
 ### 判定
 
@@ -244,7 +219,7 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 
 ## 10. 環境別の型
 
-1〜9章は全環境に効く。ここは環境ごとの数値と部品。OS の決まり（Apple HIG・Material 3）が1〜9章と食い違うときは OS が正 — 利用者はその OS の作法で触る。色だけは OS の既定色でなく、ユーザーの素材のトークン（3章）を OS の意味色の枠に流し込む。
+1〜9章は全環境に効く。ここは環境ごとの数値と部品。iOS・Android・Web の節は環境ごとのファイルにあり、ここには共通の型と画面の種類の型を置く。OS の決まり（Apple HIG・Material 3）が1〜9章と食い違うときは OS が正 — 利用者はその OS の作法で触る。色だけは OS の既定色でなく、ユーザーの素材のトークン（3章）を OS の意味色の枠に流し込む。
 
 ### 10.1 共通の型（どの環境も同じ値から選ぶ）
 
@@ -260,46 +235,15 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 
 ### 10.2 iOS（SwiftUI）
 
-- 同時に成立しない遷移先は enum で表し、sheet・alert・詳細画面の競合を防ぐ（library の追加は必須にしない）— 独立した Bool や optional は無効な同時表示を表せてしまうため。
-- Keyboard Extension は Full Access なしの local 辞書で候補を作り、文字挿入を候補計算で待たせず、入力世代ごとに更新して古い結果を捨て、連打時の遅延を実機で測る — 候補の逆戻りと打鍵の待ち時間を防ぐため。
-- 対応 OS では StoreKit Views を先に検討し、権利は検証済み transaction から判定して pending・cancel・failure を区別し、`AppStore.sync()` は明示的な復元操作時だけ呼ぶ — 購入待ちやキャンセルを失敗扱いせず、不要な認証要求を避けるため。
-- Widget は一目で分かる情報と限定した操作に絞り、対応 family・accented 表示・古いデータ・操作先を確認し、即時更新を前提にしない — OS が表示と更新を管理し、アプリ内画面と同じ条件では動かないため。
-- 部品は OS 標準から：画面の行き来は `NavigationStack`、上位の区分は `TabView`（2〜5個、操作でなく区分）、設定の形は `Form` / `List`（`.insetGrouped`）、自分で完結する作業は `.sheet`（`presentationDetents`）、空・検索なしは `ContentUnavailableView`、切り替えは `Toggle`、選択肢は `Picker`、時刻は `DatePicker`、取り消せない操作は `.confirmationDialog`。見た目のために作り直さない — 作り直した部品は「Web から移植した」に見える
-- 文字は Dynamic Type の text style で指定し、pt を直書きしない。既定の大きさ：Large Title 34 / Title 28 / Title 2 22 / Title 3 20 / Headline 17（semibold）/ Body 17 / Callout 16 / Subheadline 15 / Footnote 13 / Caption 12 / Caption 2 11。本文は Body、和文の最小は Footnote（13）。Caption 2 は使わない。自前の書体も `.custom(_:size:relativeTo:)` で text style に結び付ける
-- 太字は `.bold()`。`.fontWeight(.medium)` などを散らさない
-- 余白・stack の間隔は既定値を先に使い、変えるときは 10.1 の値をトークン（`enum Theme`）から取る。数字を各 view に直書きしない
-- 色：主色は素材から1つを `tint` に。文字・地・区切りは素材のトークンをアセットカタログのライト／ダーク対で持つ（無い所は `.primary` `.secondary` などの階層色）。透明度を手で下げて補助色を作らない
-- Liquid Glass（iOS 26〜）は OS が bar・tab・sheet・toolbar に付ける。自分で付けるのは、内容の上に浮く操作（追従ボタンなど）だけ。内容（カード・一覧・本文）には付けない、ガラスの上にガラスを重ねない、自前の blur で真似しない
-- 画面や sheet の縁に接する形は `ConcentricRectangle()`（iOS 26〜）、他は `.rect(cornerRadius:)`（既定で連続曲線）
-- Large Title は上位の画面だけ。深い詳細画面は inline。左端からのスワイプで戻るを殺さない
-- 動き：既定の spring は `.spring(duration: 0.35, bounce: 0)`、小さな反応は `.snappy`。状態の変化を見せるアイコンは SF Symbols の `.symbolEffect` / `.contentTransition(.symbolEffect(.replace))`。haptic は `.sensoryFeedback(.success / .error / .selection)` を意味のある瞬間だけ（4章）
-- アクセシビリティ：アイコンだけのボタンも文字を持たせる（`Button("追加", systemImage: "plus")` ＋ 必要なら `.labelStyle(.iconOnly)`）、押せるものは `Button`（`onTapGesture` にしない）、`accessibilityReduceMotion` で移動をクロスフェードに、`dynamicTypeSize.isAccessibilitySize` では横並びを縦に（`ViewThatFits`）
-- 確かめる：9章「iOS（SwiftUI／UIKit）」。
+[design-ios.md](design-ios.md) の 10.2。
 
 ### 10.3 Android（Flutter・Material 3）
 
-- Flutter は Material 3 の部品を使う。iPhone でも出すアプリは、iPhone で OS の作法（safe area、端からのスワイプで戻る、視差効果を減らす）を守り、`Switch.adaptive` `showAdaptiveDialog` `CircularProgressIndicator.adaptive` などの adaptive 版を使う
-- 文字の段（Material 3、sp）：Display L 57 / M 45 / S 36、Headline L 32 / M 28 / S 24、Title L 22 / M 16 / S 14、Body L 16 / M 14 / S 12、Label L 14 / M 12 / S 11。`TextTheme` の役割で指定し、画面ごとに大きさを選ばない。本文は Body L、和文の最小 13（Body S・Label S は欧文と数字だけ）。端末の文字サイズ設定を固定しない
-- 画面の幅で配置を変える（端末の種類や向きで分けない。`MediaQuery.sizeOf` / `LayoutBuilder`）：compact 〜599（`NavigationBar` 3〜5個、余白 16）／ medium 600〜839（`NavigationRail`、余白 24）／ expanded 840〜1199（rail か drawer、一覧と詳細の2枚）／ large 1200〜。本文は最大 640〜800 で中央に置き、伸ばさない。向きを固定しない
-- 形（Material 3 の段）：0 / 4 / 8 / 12 / 16 / 28 / 全丸。素材の角丸があればそれを3段に当てる
-- 色：`ColorScheme` の役割（primary / onPrimary / surface / surfaceContainer* / outline / error）に素材のトークンを入れる。`fromSeed` を使うなら seed は素材の主色。壁紙の色（Dynamic Color）は依頼が無ければ使わない — ブランドの色が端末ごとに変わる
-- 奥行きは surface の色の段（tonal elevation）で付け、任意の影を足さない
-- 動き（Material 3 の spring、damping / stiffness）：小さい部品 0.9 / 1400、画面の一部（シート・drawer）0.9 / 700、全画面 0.9 / 300。色・透明度は damping 1.0（3800 / 1600 / 800）。時間で書くなら `Durations.short4`（200ms）〜`medium2`（300ms）と `Easing.emphasizedDecelerate`（出る）/ `emphasizedAccelerate`（消える、出るより短く）。`MediaQuery.disableAnimations` で切る
-- 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける
-- 主操作が1つの画面は FAB を1つ。一時的な知らせは `SnackBar`（取り消し付き）、割り込むのは判断が要るときの dialog だけ
-- 確かめる：9章「Flutter」。
+[design-flutter.md](design-flutter.md) の 10.3。
 
 ### 10.4 Web
 
-- 文字は rem（1章）。本文 1rem、入力欄 1rem 以上。表示用の大きい見出しだけ `clamp()` で幅に合わせて変え、本文は変えない
-- 幅の段（mobile first）：〜639 は1列・左右 16px／640〜1023 は2列まで・左右 24px／1024〜 はサイドバー 240〜280px ＋ 本文・左右 32px／1440 で中身の最大幅 1200〜1280px を中央に置き、それ以上伸ばさない。読む本文は 40em（和文）/ 65〜75ch（欧文）まで
-- 部品は自分の置き場の幅で変える（container queries）。ページの幅だけで部品の形を決めない
-- ブラウザが描く所もデザインに含める：`::selection`、`caret-color`、`:focus-visible`（2px の outline・offset 2px、主色）、スクロールバー（`scrollbar-color`）、`accent-color`、`color-scheme`、数字の `tabular-nums`。既定のままの所は「組み立てただけ」に見える
-- hover の見た目は `@media (hover: hover)` の中だけ。`touch-action: manipulation`、モーダル・シートは `overscroll-behavior: contain`
-- 文字の記号：`...` でなく `…`、読み込み中は「読み込み中…」。英語 UI は sentence case（全部大文字にしない）
-- 画像には 1px・10% の outline（ライトは黒、ダークは白）を付けて地との境を出す
-- アイコンの線の太さは隣の文字に合わせる（400 の文字に 1.5px、600 に 2px）。状態は `currentColor` と透明度で変え、通常は線・選択中は塗り
-- 確かめる：9章「Web」。
+[design-web.md](design-web.md) の 10.4。
 
 ### 10.5 Responsive（幅が変わる画面すべて）
 

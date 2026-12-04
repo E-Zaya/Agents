@@ -30,7 +30,7 @@
 ### 条件付きで読むファイル
 
 - 合意・reviewer の要否を判断するとき → `review.md` — 停止条件とレビュー条件を一か所で確認する
-- UI を作る・直す・レビューするとき → `design.md` — 適用する環境の型と証拠を確認する
+- UI を作る・直す・レビューするとき → `design.md` と、作る環境の1つ（`design-web.md`・`design-ios.md`・`design-flutter.md`）— 適用する環境の型と証拠を確認する
 - Hauli（BumanBiz/buman の `modules/hauli`）または LabOS（BumanBiz/labo-lims）で作業するとき → それぞれ `buman-hauli.md`、`labos.md` — 案件固有の手順に従う
 - 宣伝・ストア文言・価格・オンボーディング・課金画面・SNS の企画を扱うとき → `marketing.md`。まとめて任されたら `agents/marketer.md` — 課金の形・お金・外部への投稿はユーザーが決める
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ

@@ -21,6 +21,7 @@ zaya/
     loops.md             ← ループ設計（任意）
     review.md            ← reviewer を使う条件（リスクベース）
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
+    design-web.md / design-ios.md / design-flutter.md ← 環境ごとの確認手順（9章）と型（10.2〜10.4）。作る環境の1つだけ読む
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
@@ -57,6 +58,7 @@ zaya/
   notes/                 ← Learning Note（書いたときだけ）
   kata/                  ← 設計カタ（任意）
   git-hooks/commit-msg   ← AI 署名を commit から自動除去
+  archive/               ← 今は使わない資料（過去の検証の指示書）。消さず、書き換えない
   raw/                   ← 生ログ置き場（git に入れない）
 ```
 
@@ -102,7 +104,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 | `skills/vendor/twostraws/` | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill) | `f2920b6`（2026-10-26） | 2026-11-27 | MIT | SwiftUI の書き方と HIG の守り方（`swiftui-pro`）。標準部品・Dynamic Type・VoiceOver・iOS 26 の新しい API。repo 直下の `swiftui-pro/` を `skills/` の下に置いた（中身は同じ） |
 | `skills/vendor/flutter/` | [flutter/agent-plugins](https://github.com/flutter/agent-plugins) | `ff6d472`（2026-11-18） | 2026-11-27 | BSD-3-Clause | Flutter 公式。UI に効く2本だけ（`flutter-build-responsive-layout` `flutter-fix-layout-issues`）。幅で配置を変える・はみ出しを直す |
 | `skills/vendor/jakubkrehel/` | [jakubkrehel/make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) | `6d9f2f1`（2026-11-17） | 2026-11-27 | MIT | Web の細部（同心の角丸・光学的な位置合わせ・画像の outline・アイコンの線の太さ・押したときの縮み） |
-| `skills/vendor/vercel-labs/web-interface-guidelines/` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | `434b7f9`（2026-10-05） | 2026-11-27 | MIT | Web の仕上げの点検一覧（`command.md`）。skill ではないので install はコピーしない。design.md 10.4 から読む |
+| `skills/vendor/vercel-labs/web-interface-guidelines/` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | `434b7f9`（2026-10-05） | 2026-11-27 | MIT | Web の仕上げの点検一覧（`command.md`）。skill ではないので install はコピーしない。design-web.md（design.md 10.4）から読む |
 
 入れなかったもの（2026-11-27 に調べた。理由が変わったら入れ直してよい）：
 
@@ -113,7 +115,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 | [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | 業種ごとに配色・書体を選んで出す仕組みで、「色は素材から」と正面から食い違う |
 | [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | MIT | twostraws の `swiftui-pro` と役割が重なる。1つに絞った |
-| [Dimillian/Skills](https://github.com/Dimillian/Skills) | MIT | `swiftui-liquid-glass` などは `swiftui-pro` と design.md 10.2 で足りる |
+| [Dimillian/Skills](https://github.com/Dimillian/Skills) | MIT | `swiftui-liquid-glass` などは `swiftui-pro` と design-ios.md（design.md 10.2）で足りる |
 | Apple HIG・Material 3 | 公式の文書 | 同梱できる skill ではない。数値（文字の段・タップ領域・幅の段・spring）を design.md 10章に書いた |
 
 ## 動作確認（5分）

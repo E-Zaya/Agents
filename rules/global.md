@@ -31,13 +31,13 @@
 
 - 合意・reviewer の要否を判断するとき → `review.md` — 停止条件とレビュー条件を一か所で確認する
 - UI を作る・直す・レビューするとき → `design.md` と、作る環境の1つ（`design-web.md`・`design-ios.md`・`design-flutter.md`）— 適用する環境の型と証拠を確認する
-- Hauli（BumanBiz/buman の `modules/hauli`）または LabOS（BumanBiz/labo-lims）で作業するとき → それぞれ `buman-hauli.md`、`labos.md` — 案件固有の手順に従う
+- 会社・顧客の案件で作業するとき → その repo の `CLAUDE.md` / `AGENTS.md` と、`~/.claude/CLAUDE.md` が読み込む非公開の案件ルール — この repo は公開しているので、社内の手順・人名・本番の構成はここに置かない
 - 宣伝・ストア文言・価格・オンボーディング・課金画面・SNS の企画を扱うとき → `marketing.md`。まとめて任されたら `agents/marketer.md` — 課金の形・お金・外部への投稿はユーザーが決める
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ
 - App Store に出す・更新する・審査に応える・TestFlight と版番号を扱うとき → `release.md`。まとめて任されたら `agents/release.md` — build・提出・公開・申告はユーザーが押す
 - ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。まとめて任されたら `agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
 - push・squash merge・merge 後の片付け・クラウドで開いた PR の本文確認をするとき → `automation.md` — 一言の承認なしで進めてよい条件と、一言が要る例外を一か所で確認する
-- 「> FM」「TD」の短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す
+- 「TD」などの短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す
 - モンゴル語を書く・直すとき → `mongolian.md` — 本人の訂正語を優先する
 - 商品の完成・リリース・公開時 → `security.md`。Web の公開・納品・本番反映時は `launch.md`、App Store 提出時は `app-store-review.md` も読む — 配布先ごとのチェックを実行し、実出力や操作結果を残す
 

@@ -1,6 +1,6 @@
 # Automatic push and merge, cleanup after merge, PR body check
 
-Decided by Itgel on 2026-12-02 (items 1, 2 and 4 of the coordinator's list). Applies to every repo worked on from Itgel's PC and from the cloud: BumanBiz/buman, BumanBiz/ujin, BumanBiz/helhee, E-Zaya/Agents.
+Decided by Itgel on 2026-12-02 (items 1, 2 and 4 of the coordinator's list). Applies to every repo worked on from Itgel's PC and from the cloud.
 
 Why this file exists: a typed "OK" for every routine push and merge slowed small work and trained Itgel to approve without reading. The typed line is kept only where it still carries information.
 
@@ -13,7 +13,7 @@ Push the branch and squash merge the PR without asking, when ALL of these hold:
 3. No AI name, tool name or AI signature anywhere: commit messages and trailers, author and committer, branch name, PR title, PR body, comments (see `global.md` §0-5). The branch name does not start with `claude/`.
 4. The PR does not touch any of:
    - money: billing, payments, prices, invoices, ledger or accounting entries, bank or tax integrations
-   - migrations that edit or delete an already-applied migration, or that contain `DROP` or `DISABLE TRIGGER`. A PR that only adds new migration files is allowed (2026-12-03, Itgel: "you do the merge work"). Merging a migration file does not run it. Applying a migration to any database, production above all, is never part of a merge. In BumanBiz/buman the founder runs it.
+   - migrations that edit or delete an already-applied migration, or that contain `DROP` or `DISABLE TRIGGER`. A PR that only adds new migration files is allowed (2026-12-03, Itgel: "you do the merge work"). Merging a migration file does not run it. Applying a migration to any database, production above all, is never part of a merge.
    - sign-in: authentication, sessions, invites, tokens
    - security: secrets, permissions, row security, guard scripts, hooks, CI or workflow files, deny and allow rules
    Judge by the diff (file list and content), not by the title.
@@ -25,7 +25,7 @@ If any one of the five fails, stop and ask Itgel in the thread. The approval is 
 
 Posting a review or a comment on a PR (`gh api repos/<owner>/<repo>/pulls/<n>/reviews`, `.../comments`) needs no typed line. The text follows the same no-AI-name rule. This agent does the merge itself: Itgel does not merge, and does not need to be asked, when the five conditions hold.
 
-Pushing straight to `main` or `master` (not through a PR) keeps the typed line. In ujin and helhee `master` is production.
+Pushing straight to `main` or `master` (not through a PR) keeps the typed line.
 
 How the settings back this up: `~/.claude/settings.json` allows `git push` and `gh pr merge --squash` and denies the forbidden flags. Permission rules cannot see "checks are green" or "touches money", so rules 1 and 4 are this file's job, not the settings'.
 

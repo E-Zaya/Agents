@@ -151,14 +151,14 @@ test('--no-checks does not hide a failed check', () => {
 const file = (filename, status = 'modified', patch = '@@ -1 +1 @@\n-a\n+b') => ({ filename, status, patch });
 const stopsFor = (f) => broken((s) => { s.files = [f]; s.pr.changed_files = 1; }).stops;
 for (const name of [
-  'modules/zogos/src/bank/tdb-api.ts',
+  'modules/books/src/bank/bank-api.ts',
   'app/api/payment/qpay/route.ts',
   'lib/pricing.ts',
-  'modules/zogos/src/tax/vat-2027.ts',
+  'modules/books/src/tax/vat-2025.ts',
   'src/billing/invoice.ts',
 ]) test(`money path stops: ${name}`, () => assert.ok(has(stopsFor(file(name)), /お金/)));
 for (const name of [
-  'modules/zogos/src/auth/session.ts',
+  'modules/books/src/auth/session.ts',
   'app/api/invites/route.ts',
   'lib/sign-in.ts',
   'packages/platform/auth/src/access-token.ts',
@@ -185,14 +185,14 @@ for (const name of [
   'lefthook.yml',
 ]) test(`security path stops: ${name}`, () => assert.ok(has(stopsFor(file(name)), /セキュリティ/)));
 for (const name of [
-  'apps/shell/app/zogos/pay/page.tsx',
-  'apps/shell/app/zogos/_lib/pay-rates.ts',
-  'apps/shell/app/zogos/views/Taxes.tsx',
-  'apps/shell/app/zogos/views/Bills.tsx',
-  'apps/shell/app/zogos/InvoicePrint.tsx',
-  'modules/zogos/src/books/bankLines.ts',
+  'apps/web/app/books/pay/page.tsx',
+  'apps/web/app/books/_lib/pay-rates.ts',
+  'apps/web/app/books/views/Taxes.tsx',
+  'apps/web/app/books/views/Bills.tsx',
+  'apps/web/app/books/InvoicePrint.tsx',
+  'modules/books/src/books/bankLines.ts',
   'apps/gateway/posapi/send.mjs',
-]) test(`money path stops (names from a real repo): ${name}`, () => assert.ok(has(stopsFor(file(name)), /お金/)));
+]) test(`money path stops (names shaped like a real repo): ${name}`, () => assert.ok(has(stopsFor(file(name)), /お金/)));
 for (const name of [
   'templates/design-tokens/tokens.css',
   'app/display/page.tsx',
@@ -202,7 +202,7 @@ for (const name of [
   'rules/design.md',
   'app/privacy-policy/page.tsx',
   'lib/taxonomy.ts',
-  'docs/briefs/helhee.md',
+  'docs/briefs/inbox.md',
   'components/BankHolidayBanner.tsx',
 ]) test(`ordinary path passes: ${name}`, () => assert.deepEqual(stopsFor(file(name)), []));
 
@@ -213,10 +213,10 @@ test('a new migration that turns row security off stops', () => {
   assert.ok(has(stopsFor(file('schema/027_x.sql', 'added', '@@ -0,0 +1 @@\n+ALTER TABLE tags DISABLE ROW LEVEL SECURITY;')), /DISABLE/));
 });
 test('editing an existing migration stops', () => {
-  assert.ok(has(stopsFor(file('modules/zogos/migrations/0031_receipts.sql', 'modified')), /既にある migration を変えて/));
+  assert.ok(has(stopsFor(file('modules/books/migrations/0031_receipts.sql', 'modified')), /既にある migration を変えて/));
 });
 test('deleting a migration stops', () => {
-  assert.ok(has(stopsFor(file('modules/zogos/migrations/0031_receipts.sql', 'removed')), /消して/));
+  assert.ok(has(stopsFor(file('modules/books/migrations/0031_receipts.sql', 'removed')), /消して/));
 });
 test('renaming a migration stops', () => {
   const f = { filename: 'schema/026_x.sql', previous_filename: 'schema/025_x.sql', status: 'renamed', patch: '' };

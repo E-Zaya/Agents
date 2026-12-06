@@ -113,6 +113,7 @@ push と squash merge を自動で進める PC では `install.ps1 -Automation` 
 
 | 候補 | license | 入れなかった理由 |
 | --- | --- | --- |
+| [heydamir/unslop](https://github.com/heydamir/unslop)（`8091f22`、2026-12-05 に調べた） | CC-BY-4.0 | AI っぽさの印の多くは design.md 6章・11章と重なる。灰色の段と主色を hex で選ぶ（「色は素材から」と食い違う）、見出しを 400/500 にする、メタ情報を等幅にする、が決まりと合わず、対象は Web だけ。足りなかった5つ（直す前の判定、方向の4行、「!」と挨拶の見出し、比べた相手、グラフ）は design.md 0・6・8章と design-web.md 10.4 に自分の言葉で書いた。考え方の出典は Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）の unslop |
 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | 中身は良いが、skill が初回にバイナリを download して実行する。PRODUCT.md / DESIGN.md を repo に作る・`colorize` で色を選ぶ、が zaya の決まりと合わない。iOS / Android の要点は design.md 10章に移した |
 | [anthropics/skills の frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Apache-2.0 | 「配色を 4〜6 色の hex で決める」手順が「色は選ばない」と食い違う。AI っぽさの一覧と文言の決まりは design.md 6章・8章に入っている |
 | [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |

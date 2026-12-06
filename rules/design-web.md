@@ -31,6 +31,7 @@
 - ブラウザが描く所もデザインに含める：`::selection`、`caret-color`、`:focus-visible`（2px の outline・offset 2px、主色）、スクロールバー（`scrollbar-color`）、`accent-color`、`color-scheme`、数字の `tabular-nums`。既定のままの所は「組み立てただけ」に見える
 - hover の見た目は `@media (hover: hover)` の中だけ。`touch-action: manipulation`、モーダル・シートは `overscroll-behavior: contain`
 - 文字の記号：`...` でなく `…`、読み込み中は「読み込み中…」。英語 UI は sentence case（全部大文字にしない）
+- 和文の画面は `<html lang="ja">` と `line-break: strict` を付ける — 小さい「ゃ」や閉じ括弧・句読点が行頭に来ない。`lang` が無いと漢字の字形と改行がブラウザ任せになる。約物は全角（、。「」）にそろえ、同じ画面で半角の `,` `.` `"` と混ぜない
 - 画像には 1px・10% の outline（ライトは黒、ダークは白）を付けて地との境を出す
 - アイコンの線の太さは隣の文字に合わせる（400 の文字に 1.5px、600 に 2px）。状態は `currentColor` と透明度で変え、通常は線・選択中は塗り
 - 確かめる：上の 9章。

@@ -17,7 +17,7 @@ Push the branch and squash merge the PR without asking, when ALL of these hold:
    - sign-in: authentication, sessions, invites, tokens
    - security: secrets, permissions, row security, guard scripts, hooks, CI or workflow files, deny and allow rules
    Judge by the diff (file list and content), not by the title.
-5. Merge is `squash` only. Never a merge commit or a rebase merge from the command line.
+5. Merge is `squash` only. Never a merge commit or a rebase merge from the command line. Do it with `gh pr merge <n> --squash --match-head-commit <sha> --subject <title> --body-file <file>`, run through the Bash tool. Do not merge with `gh api -X PUT .../merge --input <file>`: no allow rule covers it and the auto mode classifier cannot see the body, so it blocks it.
 
 Before merging, run `node "$ZAYA_DIR/tools/merge-check.mjs" <owner>/<repo> <n>` (add `--no-checks` only in a repo that has no Actions, such as E-Zaya/Agents). It reads the PR with `gh api` GET calls and writes nothing. It checks what a machine can see of rules 1, 3 and 4: every check on the head commit is green, no AI name or signature in the branch name, title, body, commits and your own comments, and no changed path whose name points at money, sign-in, security or an existing migration. A `[STOP]` line means ask, even when it is only a name match. `RESULT merge=ok` does not replace reading the diff for rule 4: a change that touches money without a telling file name is not caught. The squash message is not visible to the tool, so check it by eye before passing it.
 

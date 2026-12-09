@@ -29,12 +29,17 @@ Pushing straight to `main` or `master` (not through a PR) keeps the typed line.
 
 How the settings back this up: `~/.claude/settings.json` allows `git push` and `gh pr merge --squash` and denies the forbidden flags. Permission rules cannot see "checks are green" or "touches money", so rules 1 and 4 are this file's job, not the settings'.
 
-## 2. After merge, the thread deletes what it made
+## 2. Once the work is on GitHub, the thread deletes what it made
 
-Right after the merge is confirmed on GitHub (`gh pr view --json state,mergedAt`), delete all of the following that this thread created, and report the result in one line:
+Delete all of the following that this thread created, and report the result in one line, as soon as the work is on GitHub. That means one of two things, checked on GitHub and not from memory:
 
-- the relay folder `D:\Zaya\buman\relay\<name>\` (bundles, `pr-body.md`, `squash-message.md`, patches). Never touch `relay\outbox\` or another thread's folder.
-- the local branch, and the remote branch (`git push origin --delete <branch>` is allowed for a merged PR's own branch only)
+- the PR is merged (`gh pr view --json state,mergedAt`), or
+- the thread pushed the branch and the remote head (`git ls-remote origin <branch>`) equals the head of the bundle in its relay folder. Nothing is lost then: the bundle and `pr.json` are fully on GitHub.
+
+Only the relay folder, the relay ref and temp files may go before the merge. The remote branch and the local branch wait for the merge, because an open PR still needs them.
+
+- the relay folder `relay\<name>\` that the thread created (bundles, `pr-body.md`, `squash-message.md`, patches). Never touch `relay\outbox\` or another thread's folder.
+- the local branch, and the remote branch, after the merge (`git push origin --delete <branch>` is allowed for a merged PR's own branch only)
 - the relay ref (for example `refs/tmp/<name>` or `refs/relay/<name>`) in every local repo it was created in
 - temp files and scratch clones outside the repo (scratchpad, `%TEMP%`)
 - any worktree created for the thread, once it has no uncommitted changes

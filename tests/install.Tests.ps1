@@ -216,7 +216,7 @@ try {
         $inSoftDeny = @($automationInstalled.autoMode.soft_deny | Where-Object { $_ -ceq $sentence }).Count
         Assert-True (($inAllow + $inSoftDeny) -ge 1) ("install -Automation writes the autoMode sentence unchanged: " + $sentence.Substring(0, [Math]::Min(40, $sentence.Length)))
     }
-    Assert-True ($automationInstalled.autoMode.allow -contains 'After a pull request is merged, deleting the relay folder D:\Zaya\buman\relay\<name>\, the merged branch (local and remote), the relay ref and temp files that the same task created is allowed. The outbox folder and anything the task did not create are not covered.') 'the relay folder path keeps its separators through the merge'
+    Assert-True (@($automationInstalled.autoMode.allow | Where-Object { $_ -like '*relay folder*remote head equals the head of the bundle*' }).Count -eq 1) 'install -Automation writes the relay cleanup sentence once'
     $automationDoctor = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $automationClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
     Assert-True ($automationDoctor -match '\[PASS\] automation settings complete') 'doctor passes a complete automation install'
 

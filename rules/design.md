@@ -18,7 +18,7 @@
 - 同じ役割の部品は1つの部品から作る。戻る／スキップのボタンや複数の検索バーを別々の見た目で作らない — 見た目の違いは意味の違いに見える
 - アイコンは1セットで、線の太さと塗り／線のスタイルを揃える
 - 確認は回数を決める：9章の確認を1回 → まとめて直す → もう1回で止める
-- 作る環境のファイル（Web は `design-web.md`、iOS は `design-ios.md`、Flutter・Android は `design-flutter.md`）と 10章の共通の節、その環境の skill を先に読む：SwiftUI は `swiftui-pro`、Flutter は `flutter-build-responsive-layout`（崩れたら `flutter-fix-layout-issues`）、Web は `make-interfaces-feel-better`、動きは `emil-design-eng`。Web の仕上げの点検は `skills/vendor/vercel-labs/web-interface-guidelines/command.md` の一覧で行う。skill と食い違ったらこのファイルが正（特に色と、英語の見出しの大文字の付け方）
+- 作る環境のファイル（Web は `design-web.md`、iOS は `design-ios.md`、Flutter・Android は `design-flutter.md`）と 10章の共通の節、その環境の skill を先に読む：SwiftUI は `swiftui-pro`、Flutter は `flutter-build-responsive-layout`（崩れたら `flutter-fix-layout-issues`）、Web は `make-interfaces-feel-better`、動きは `emil-design-eng`。skill の一覧に無いとき（cloud のスレッドなど）は `$ZAYA_DIR/skills/vendor/*/skills/<名前>/SKILL.md` を直接読む。Web の仕上げの点検は `skills/vendor/vercel-labs/web-interface-guidelines/command.md` の一覧で行う。skill と食い違ったらこのファイルが正（特に色と、英語の見出しの大文字の付け方）
 - Web の Dashboard（管理画面・数字を見る画面）は `templates/dashboard/` をコピーして始める（iOS・Flutter の記録画面は型を移植せず、10章の OS の部品で作る）。配置・配色・角丸・動きはその型に合わせ、変えるのは文言・データ・主色 — ユーザーが「基本こんな感じで」と決めた見た目（2026-11-27）
 
 ## 1. 文字

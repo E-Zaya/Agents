@@ -25,8 +25,10 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | `hooks/session-start.sh` | SessionStart hook. Injects `STATE.md`, recent principles and open problems, only when they exist |
 | `git-hooks/commit-msg` | Removes AI trailers (`Co-Authored-By: <AI vendor>`, `Generated with ...`, session links) from commit messages, anchored to the start of a line so a human's DCO sign-off is never removed |
 | `install.ps1`, `doctor.ps1` | Merge the settings into `~/.claude` and `~/.codex` without overwriting your own, then check the result |
-| `skills/` | `zplan` (one simple design, several only when they really differ), `zverify` (evidence bundle), `digest`, `ln` (learning note), plus third-party skills in `skills/vendor/` with source, commit and license recorded |
-| `agents/` | Subagents: a skeptical `reviewer` for high-risk changes, and marketer, analyst and content agents |
+| `CLAUDE.md` | Imports `rules/global.md` and says where the rest is, for a session that sees only a clone of this repo (see "Cloud sessions") |
+| `.claude/skills/` | `zplan` (one simple design, several only when they really differ), `zverify` (evidence bundle), `digest`, `ln` (learning note) |
+| `.claude/agents/` | Subagents: a skeptical `reviewer` for high-risk changes, and marketer, analyst and content agents |
+| `skills/vendor/` | Third-party skills, kept exactly as imported, with source, commit and license recorded |
 | `tools/` | Node 18+ scripts with no dependencies: `merge-check.mjs` (read-only checks before a merge), `content-check.mjs` (lengths, reading speed, Latin letters hidden in Cyrillic), and App Store Connect helpers |
 | `templates/` | A starter `AGENTS.md` for project repos, design tokens, a dashboard template, `STATE.md` |
 | `tests/` | Tests that try to break each rule and check that it is stopped, and that everyday work is not |
@@ -49,7 +51,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - registers the folder as `ZAYA_DIR` and merges the SessionStart and PreToolUse hooks, permissions and attribution settings into `~/.claude/settings.json`
 - adds `rules/global.md` to `~/.claude/CLAUDE.md`
 - copies the contents of `rules/global.md` into `~/.codex/AGENTS.md` (or `AGENTS.override.md` if you use it), inside a marked block, because Codex does not follow `@` imports. Run `install.ps1` again after you change `global.md`
-- copies the skills and agents into `~/.claude`. A skill of yours with the same name is skipped, never overwritten
+- copies the skills (`.claude/skills/`, `skills/vendor/`) and agents (`.claude/agents/`) into `~/.claude`. A skill of yours with the same name is skipped, never overwritten
 - sets git `core.hooksPath` to `git-hooks/`
 
 Options:
@@ -61,6 +63,16 @@ Options:
 | `-Automation` | Also merge `settings/settings.automation.json`: the allow, ask and deny rules for pushing and squash merging without a typed approval (see `rules/automation.md`) |
 | `-PruneRetiredDenyRules` | Remove deny rules that older versions of this repo added. Your own deny rules stay |
 | `-ClaudeDir`, `-CodexDir` | Install somewhere other than `~/.claude` and `~/.codex` (the tests use this) |
+
+## Cloud sessions
+
+A Claude Code session in the cloud starts from a fresh clone, so `install.ps1` never ran there. From a repository such a session loads the root `CLAUDE.md` and the skills and agents under `.claude/`. Hooks and settings files are not applied. So this repo keeps:
+
+- `CLAUDE.md` at the root, which imports `rules/global.md`
+- its own skills in `.claude/skills/` and its agents in `.claude/agents/`. `install.ps1` copies them to a PC from the same place, so there is one source
+- the third-party skills only in `skills/vendor/`, read by path when `rules/design.md` names one. Under `.claude/skills/` their descriptions would load into every session, including the ones that never touch a UI
+
+Two things live in the cloud environment, not in the repo: the variable `ZAYA_DIR` (the path of this clone) and a setup script that sets the git author and points `core.hooksPath` at `git-hooks/`. That commit-msg hook is the only guard that runs there. The script is in `README.ja.md`.
 
 ## Check that it works
 
@@ -82,7 +94,7 @@ pwsh -File tests/install.Tests.ps1
 - **Lists of AI vendor names always leak.** `Co-Authored-By: Anthropic` and `Assisted-by: Claude` both passed an early version of the commit hook. The hooks catch accidents; they are not a guarantee, so `git log -1` before pushing stays part of the routine.
 - **Do not over-delete.** The commit hook matches the name part only, never the email domain, so `Signed-off-by: Bob Jones <bob@anthropic.com>` from a real person is kept.
 - **Unanchored patterns break commits.** A subject like `chore: delete files generated with claude` was once removed whole and the body moved up into the subject. Every pattern is now anchored to the start of a line.
-- **Hooks only run where they are installed.** Cloud sessions and merges made with GitHub's merge button do not run them, which is why `tools/merge-check.mjs` re-reads the PR from GitHub before a merge.
+- **Hooks only run where they are installed.** A cloud session runs none of the Claude Code hooks, and the git commit-msg hook only when the environment's setup script points `core.hooksPath` at it. A merge made with GitHub's merge button runs nothing. That is why `tools/merge-check.mjs` re-reads the PR from GitHub before a merge.
 
 ## Language
 

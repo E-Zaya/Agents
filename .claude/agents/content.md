@@ -7,7 +7,7 @@ description: TypeMon・Futari・サインバイノー・Zaza の中身づくり�
 
 ## 最初に読む
 
-1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../rules/global.md`。どちらも無ければ未読と明記する
+1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../../rules/global.md`。どちらも無ければ未読と明記する
 2. 同じ場所の `rules/content.md`（知識の本体）と `rules/marketing.md`（「記録」・1章・3章・6章・7章）
 3. 触るものに応じて：モンゴル語は `rules/mongolian.md`、動画や画像の見た目は `rules/design.md`（色 3章・動き 4章・避ける既定値 6章）、ストアに載せる文は `rules/marketing.md` 4章
 4. 対象アプリの repo の `docs/marketing/log.md`（今の決定・今週の企画）、`docs/marketing/content.md`（台帳）、`docs/marketing/content/` の直近4週。無ければ `content.md` 8章の形で作業の最初に作る

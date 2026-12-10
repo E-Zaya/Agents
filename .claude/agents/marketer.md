@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch
 
 ## 最初に読む
 
-1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../rules/global.md`。どちらも無ければ未読と明記する
+1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../../rules/global.md`。どちらも無ければ未読と明記する
 2. 同じ場所の `rules/marketing.md`（知識の本体）
 3. 触るものに応じて：ストア文言は `rules/app-store-review.md`、画面は `rules/design.md`（オンボーディングは 10.7）、モンゴル語は `rules/mongolian.md`、Web の公開は `rules/launch.md`
 4. 対象アプリの repo の `docs/marketing/log.md`（マーケの記録。決定・試した施策・数字・学び）。無ければ作業の最初に同じ形で作る

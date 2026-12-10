@@ -30,5 +30,6 @@
 | analyst | 仮のアプリの週次まとめ（入力は `analyst/input-data.md`） | `analyst/rubric.md` | 2026-11-30、ルールあり |
 | marketer | Futari の集客計画 1 週分 | `marketer/rubric.md` | 2026-11-30、ルールあり。直した後の再比較はまだ |
 | content | サインバイノーの SNS 投稿 1 週分 | `content/rubric.md` | 2026-11-30、直した後にルールあり |
+| 課金画面を作る（ルールの置き場所を変えたとき） | 架空のアプリの買い切りの課金画面（`design-paywall/task.md`） | `design-paywall/rubric.md` | 2026-12-11、分ける前と後で同点（`reviews/2026-12-11-design-split-ab.md`） |
 
 結果の全文は `reviews/2026-11-30-agent-ab.md`。

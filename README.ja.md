@@ -23,11 +23,15 @@ zaya/
     review.md            ← reviewer を使う条件（リスクベース）
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
     design-web.md / design-ios.md / design-flutter.md ← 環境ごとの確認手順（9章）と型（10.2〜10.4）。作る環境の1つだけ読む
+    design-library.md    ← UI の参考資料の一覧（リンク・license・学ぶこと）。基準は design.md が正
+    security.md          ← 商品の完成・リリース・公開のときだけ実行するセキュリティのチェック（結果を貼る）
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
+    app-store-review.md  ← App Store に提出する build の審査前チェック（完成度・IAP と復元・プライバシー申告・アカウント削除・キーボード拡張）
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
     automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
+    mongolian.md         ← モンゴル語を書く・直すときの決まりと、本人が直した語の一覧
   .claude/               ← cloud のスレッドが clone から自動で読む場所。PC へは install.ps1 がここからコピーする
     skills/
       ln/ digest/ zplan/ zverify/
@@ -35,6 +39,7 @@ zaya/
       reviewer.md        ← 高リスク変更を別コンテキストで採点
       marketer.md        ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
       analyst.md         ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
+      content.md         ← 中身づくりを任せる（ショート動画・投稿文・ブログの下書きを作り、検査と採点を通してから渡す。投稿・公開・merge・お金はユーザーに確かめる）
   skills/
     vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
   hooks/

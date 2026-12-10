@@ -83,11 +83,12 @@ await test('そろった版は「止める」が0', () => {
   assert.ok(r.manual.length >= 4, 'API で読めない項目を必ず並べる');
 });
 
-await test('絵文字・矢印・星は止める。通った記号（• « » ■）は止めない', () => {
+await test('絵文字・矢印・星は止める。通った記号（• « »）は止めない', () => {
   assert.deepEqual(levels('description', 'sain → сайн'), ['stop']);
   assert.deepEqual(levels('promotional_text', 'New ★ themes'), ['stop']);
   assert.deepEqual(levels('subtitle', 'Type 😀 fast'), ['stop']);
-  assert.deepEqual(levels('description', '■ 特長\n• «сайн» と打てる'), []);
+  assert.deepEqual(levels('description', '• «сайн» と打てる'), []);
+  assert.deepEqual(levels('description', '■ 特長'), ['stop'], '2026-12-10 に弾かれた');
   assert.deepEqual(levels('description', '◆ 特長'), ['warn'], '確かめていない記号は注意');
   for (const ch of ['⟶', '⤴', '￫', '⌚', '⏰', '▶', '⭐']) assert.deepEqual(levels('description', `a ${ch} b`), ['stop'], ch);
   assert.deepEqual(levels('copyright', '2026 Example © ®'), []);

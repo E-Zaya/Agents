@@ -86,9 +86,9 @@ export const EU = new Set(
 const chars = (s) => [...s];
 const clean = (s) => String(s ?? '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
 
-// ASC の「無効な文字」。実際に弾かれたのは → ☆ ★ と絵文字、通ったのは • « » ■（2026-11-28 TypeMon の提出）。
-// 弾かれた字のある範囲は止め、どちらか分からない記号の範囲は注意にする。通った字が増えたら KNOWN_OK に足す。
-const KNOWN_OK = new Set(['■']);
+// ASC の「無効な文字」。実際に弾かれたのは → ☆ ★ と絵文字、通ったのは • « »。
+// ■ は 2026-11-28 の TypeMon の提出では通ったが、2026-12-10 にサインバイノーと Futari の日本語の説明文で弾かれた。新しい方を採って止める。
+// 弾かれた字のある範囲は止め、どちらか分からない記号の範囲は注意にする。
 const PICTO = /\p{Extended_Pictographic}/u;
 const ARROWS = [[0x2190, 0x21ff], [0x27f0, 0x27ff], [0x2900, 0x297f], [0x2b00, 0x2bff], [0xffe9, 0xffec]];
 const symbolLevel = (cp) => {
@@ -96,6 +96,7 @@ const symbolLevel = (cp) => {
   if (ARROWS.some(([lo, hi]) => cp >= lo && cp <= hi)) return 'stop'; // 矢印（全角・半角・補助の面も）
   if (cp >= 0x2600 && cp <= 0x27bf) return 'stop'; // 星・装飾記号
   if (cp >= 0x2300 && PICTO.test(String.fromCodePoint(cp))) return 'stop'; // BMP にある絵文字（時計・再生の印など）。© ® ™ は含めない
+  if (cp === 0x25a0) return 'stop'; // ■
   if (cp >= 0x2200 && cp <= 0x25ff) return 'warn'; // 数学・罫線・図形。通るかは字による
   return null;
 };
@@ -103,7 +104,7 @@ const symbols = (text, level) => {
   const seen = new Map();
   for (const ch of chars(String(text ?? ''))) {
     const cp = ch.codePointAt(0);
-    if (!KNOWN_OK.has(ch) && symbolLevel(cp) === level) seen.set(ch, `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+    if (symbolLevel(cp) === level) seen.set(ch, `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
   }
   return [...seen].map(([ch, code]) => `${ch} (${code})`);
 };

@@ -80,17 +80,18 @@ export const mixedWords = (s) =>
   (s.match(/[\p{Script=Cyrillic}\p{Script=Latin}\p{M}]+/gu) || []).filter((w) => /\p{Script=Cyrillic}/u.test(w) && /\p{Script=Latin}/u.test(w));
 
 // App Store Connect rejects emoji, arrows and stars in description and promotional text.
-// A black square (U+25A0) went through review in 2026-11, so shapes in U+2200-25FF only warn.
+// A black square (U+25A0) went through review on 2026-11-28 but was rejected as an invalid character on 2026-12-10,
+// so it is stopped. Other shapes in U+2200-25FF only warn.
 const STORE_REJECTS = [[0x2190, 0x21ff], [0x2600, 0x27bf], [0x27f0, 0x27ff], [0x2900, 0x297f], [0x2b00, 0x2bff], [0xffe9, 0xffec]];
 export const storeBad = (s) =>
   cp(s).filter((c) => {
     const n = c.codePointAt(0);
-    return n > 0xffff || /\p{Extended_Pictographic}/u.test(c) || STORE_REJECTS.some(([a, b]) => n >= a && n <= b);
+    return n > 0xffff || n === 0x25a0 || /\p{Extended_Pictographic}/u.test(c) || STORE_REJECTS.some(([a, b]) => n >= a && n <= b);
   });
 export const storeDoubt = (s) =>
   cp(s).filter((c) => {
     const n = c.codePointAt(0);
-    return n >= 0x2200 && n <= 0x25ff && n !== 0x25a0 && !storeBad(c).length;
+    return n >= 0x2200 && n <= 0x25ff && !storeBad(c).length;
   });
 
 const hashtags = (s) => s.match(/(^|\s)[#＃][^\s#＃]+/g) || [];

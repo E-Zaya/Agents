@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +16,7 @@ process.env.ASC_KEY_ID = 'TESTKEY123';
 process.env.ASC_ISSUER_ID = '00000000-0000-0000-0000-000000000000';
 process.env.ASC_KEY_P8 = oneLine;
 
-const asc = await import(path.join(root, 'tools', 'asc.mjs'));
+const asc = await import(pathToFileURL(path.join(root, 'tools', 'asc.mjs')).href);
 const realFetch = globalThis.fetch;
 let passed = 0;
 async function test(name, fn) {

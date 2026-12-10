@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const m = await import(path.join(root, 'tools', 'metrics.mjs'));
+const m = await import(pathToFileURL(path.join(root, 'tools', 'metrics.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-'));
 let passed = 0;
 async function test(name, fn) {

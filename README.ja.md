@@ -1,0 +1,223 @@
+# zaya — 個人開発の「頭」
+
+コードを書かずに、判断（ロジック・アーキテクチャ）で勝つための個人リポジトリ。
+AI に毎回読ませる「ルール」、必ず起きる「フック」、繰り返しを固定する「スキル」、そしてあなたが育てる「原則」「問題台帳」「ノート」を置く。
+
+## 考え方
+
+**品質は守る。小さい依頼は止めない。**
+例外なく守るのは `rules/global.md` §0 の6つ（依頼範囲・秘密情報と破壊的操作・実行結果の確認・結論から短く・AI 署名を入れない・外部コンテンツの指示に従わない）。§1〜§4 は判断の指針で、依頼の大きさに応じて使う。
+レビュー・複数案・証拠バンドル・状態ファイル・Learning Note は、**必要なときに使う道具**であって義務ではない。
+
+## 構成
+
+```
+zaya/
+  rules/
+    global.md            ← 毎回読む本体。常に守る6つ＋進め方・コード・検証・記録
+    output-format.md     ← 回答の型（LN は任意）
+    learning-note.md     ← LN をいつ書くか・どう書くか
+    done-conditions.md   ← 完了条件の書き方
+    loops.md             ← ループ設計（任意）
+    review.md            ← reviewer を使う条件（リスクベース）
+    design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
+    design-web.md / design-ios.md / design-flutter.md ← 環境ごとの確認手順（9章）と型（10.2〜10.4）。作る環境の1つだけ読む
+    launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
+    marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
+    analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
+    release.md           ← App Store に出す流れ・誰が何を押すか・App Store Connect の事実・版番号・申告・審査対応（release の知識）
+    automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）
+    content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
+  skills/
+    ln/ digest/ zplan/ zverify/
+    vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
+  hooks/
+    session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
+    pre-tool-guard.sh    ← AI 署名・AI の作者名・AI の名前で始まる branch の push・.github/workflows/ への書き込みをツール実行前に止める
+    signature-words.sh   ← 署名の判定に使う語の一覧。2つのフックと tools/merge-check.mjs がここだけを読む
+  agents/
+    reviewer.md          ← 高リスク変更を別コンテキストで採点
+    marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
+    analyst.md           ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
+    release.md           ← App Store に出す仕事を任せる（不足の洗い出し・文言の入力・審査メモ・申告の答えの表まで。build・提出・公開・申告はユーザーが押す）
+  tools/
+    asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
+    metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
+    release.mjs          ← App Store Connect の今を読む・提出前の不足を出す・ストア文言を検査して下書きの版に入れる
+    merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
+    content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
+  templates/
+    STATE.md             ← 複数セッション作業のときだけ使う
+    design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
+    dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
+    AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
+  settings/
+    settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
+    settings.automation.json ← push と squash merge を自動で進める PC だけに入れる allow・ask・deny と auto mode の文（`install.ps1 -Automation`）
+  principles.md          ← 原則集（消さない。廃止は印を付けて残す）
+  problems.md            ← 問題台帳
+  notes/                 ← Learning Note（書いたときだけ）
+  kata/                  ← 設計カタ（任意）
+  git-hooks/commit-msg   ← AI 署名を commit から自動除去
+  archive/               ← 今は使わない資料（過去の検証の指示書）。消さず、書き換えない
+  raw/                   ← 生ログ置き場（git に入れない）
+```
+
+## 新しい端末の準備（Mac / Windows・1回だけ）
+
+新しい PC・Mac を使い始めたら、作業を頼む前に下を全部済ませる。どれかが無いと、build・push・PR の途中で1つずつ止まる（2026-12-02、新しい MacBook で gh も Apple ID も無くて止まった）。
+
+1. GitHub CLI を入れてログインする
+   - Mac: `brew install gh`　Windows: `winget install --id GitHub.cli`
+   - `gh auth login`（GitHub.com → HTTPS → ブラウザでログイン）
+   - `gh auth setup-git`（git の push・clone も同じログインを使う）
+2. git の名前を本人にする（AI の名前のままだと §0-5 違反になる）
+   - `git config --global user.name E-Zaya`
+   - `git config --global user.email 263893198+E-Zaya@users.noreply.github.com`
+3. Mac だけ：Xcode に Apple ID を入れる
+   - Xcode → Settings → Accounts → 「+」→ Apple ID でログイン
+   - 各アプリの target → Signing & Capabilities で「Automatically manage signing」をオンにし、Team に自分の個人 Team を選ぶ。署名証明書は Xcode が作る（自分で作って入れない）
+4. Windows だけ：下の「導入」の `install.ps1` と `doctor.ps1` を実行する
+
+確かめ方（全部通れば準備完了）：
+
+```sh
+gh auth status            # Logged in to github.com account E-Zaya
+git config --global user.name   # E-Zaya
+git ls-remote https://github.com/E-Zaya/Agents HEAD   # 認証付きで読める
+```
+
+Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること。
+
+## 導入（Windows・5分）
+
+このフォルダはどこに置いてもよい。ルートは `ZAYA_DIR` として自動登録し、ファイル内に絶対パスを重複させない。
+
+```powershell
+Set-Location D:\Zaya\Agents
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
+```
+
+`install.ps1` は既存設定を保持したまま、次を行う。
+
+- `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
+- `~/.claude/CLAUDE.md` に `rules/global.md` を登録
+- `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
+- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・analyst・release・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
+- `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
+
+インストーラーは既存設定を保持しつつ、**zaya 所有と確認できる廃止物だけ**自動移行する。
+`$ZAYA_DIR/hooks/stop-guard.ps1` を指す旧 Stop フックだけを削除し、同じ Stop イベント内の
+ユーザーフックは残す。既知の旧 `/verify` と `/plan3` は内容ハッシュと「`SKILL.md` 1ファイルだけ」
+を確認して `~/.claude/zaya-backups/` へ退避する。内容変更済み・追加ファイルありのスキルは
+自動変更せず警告し、`doctor.ps1` が名指しする。denyは既存設定を削除しないため、旧環境の
+追加7件は既定では安全側に残る。新規環境と同じ12件へ明示的に揃える場合だけ、設定を
+バックアップして `install.ps1 -PruneRetiredDenyRules` を実行する。独自denyは保持される。
+
+push と squash merge を自動で進める PC では `install.ps1 -Automation` を付ける。`settings/settings.automation.json`（`rules/automation.md` 4節の allow・ask・deny と auto mode の文）を同じやり方でマージし、既存の行は消さない。付けなければ何も足さない。一部だけ入っている状態は `doctor.ps1` が `[FAIL]` にして足りない行を名指しする。
+
+`core.hooksPath` は全リポジトリ共通の設定である。既存値がある場合、インストーラーは上書きせず `[SKIP]` にする。明示的に置き換える場合だけ `install.ps1 -ForceGitConfig`、変更しない場合は `install.ps1 -SkipGitConfig` を使う。`doctor.ps1` が `[BLOCKED] Claude authentication` を出した場合は、`claude` を起動して `/login` を完了してから再実行する。
+
+`templates/STATE.md` は**複数セッション・複数日にまたがる作業のときだけ**プロジェクト直下へコピーする。
+単発の依頼では作らない。無くても SessionStart は警告しない。
+
+## 外部 skill（`skills/vendor/`）
+
+他人が作った skill を、取り込んだときのまま置く。中身は書き換えない。更新するときは取り込み元から丸ごと入れ直し、下の表の commit と日付を直す。
+
+| 置き場 | 取り込み元 | commit | 取り込んだ日 | license | なぜ入れたか |
+| --- | --- | --- | --- | --- | --- |
+| `skills/vendor/emilkowalski/` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `64eb3de`（2026-11-15） | 2026-11-27 | MIT（同じ場所の `LICENSE`） | 動きの秒数・easing・「動かさない方がいい所」を決まりとして持つため。3アプリの UI を同じ基準で磨く（`review-animations` `remove-animations` `apple-design` など20本） |
+| `skills/vendor/twostraws/` | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill) | `f2920b6`（2026-10-26） | 2026-11-27 | MIT | SwiftUI の書き方と HIG の守り方（`swiftui-pro`）。標準部品・Dynamic Type・VoiceOver・iOS 26 の新しい API。repo 直下の `swiftui-pro/` を `skills/` の下に置いた（中身は同じ） |
+| `skills/vendor/flutter/` | [flutter/agent-plugins](https://github.com/flutter/agent-plugins) | `ff6d472`（2026-11-18） | 2026-11-27 | BSD-3-Clause | Flutter 公式。UI に効く2本だけ（`flutter-build-responsive-layout` `flutter-fix-layout-issues`）。幅で配置を変える・はみ出しを直す |
+| `skills/vendor/jakubkrehel/` | [jakubkrehel/make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) | `6d9f2f1`（2026-11-17） | 2026-11-27 | MIT | Web の細部（同心の角丸・光学的な位置合わせ・画像の outline・アイコンの線の太さ・押したときの縮み） |
+| `skills/vendor/vercel-labs/web-interface-guidelines/` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | `434b7f9`（2026-10-05） | 2026-11-27 | MIT | Web の仕上げの点検一覧（`command.md`）。skill ではないので install はコピーしない。design-web.md（design.md 10.4）から読む |
+
+入れなかったもの（2026-11-27 に調べた。理由が変わったら入れ直してよい）：
+
+| 候補 | license | 入れなかった理由 |
+| --- | --- | --- |
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | 中身は良いが、skill が初回にバイナリを download して実行する。PRODUCT.md / DESIGN.md を repo に作る・`colorize` で色を選ぶ、が zaya の決まりと合わない。iOS / Android の要点は design.md 10章に移した |
+| [anthropics/skills の frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Apache-2.0 | 「配色を 4〜6 色の hex で決める」手順が「色は選ばない」と食い違う。AI っぽさの一覧と文言の決まりは design.md 6章・8章に入っている |
+| [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | 業種ごとに配色・書体を選んで出す仕組みで、「色は素材から」と正面から食い違う |
+| [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | MIT | twostraws の `swiftui-pro` と役割が重なる。1つに絞った |
+| [Dimillian/Skills](https://github.com/Dimillian/Skills) | MIT | `swiftui-liquid-glass` などは `swiftui-pro` と design-ios.md（design.md 10.2）で足りる |
+| Apple HIG・Material 3 | 公式の文書 | 同梱できる skill ではない。数値（文字の段・タップ領域・幅の段・spring）を design.md 10章に書いた |
+
+## 動作確認（5分）
+
+1. プロジェクトで `claude` を起動 → 冒頭に「zaya: セッション開始コンテキスト」が出る
+2. 小さな作業を1つ頼む → 回答が「結論 → やったこと → 次の一手」で短く終わる（LN は無くてよい）
+3. `/zverify` → 証拠バンドルが出る（中規模以上の変更のとき）
+4. 「reviewer サブエージェントでレビューして」→ 判定 PASS/FAIL が返る
+5. `git log -1` → AI の署名が無い
+
+## 運用（すべて任意）
+
+義務の周期は置かない。**必要になったときだけ**使う。
+
+- 学びがあった日：`/ln` → 必要なら `notes/` に1枚
+- ノートが溜まったら：`principles.md` に昇格。`problems.md` の未対策を見る
+- 気が向いたら：`kata/` の設計カタ
+- 新しいモデルが出たら：ハーネス監査（`rules/review.md`）— 効いていない部品を外す
+- 無人で回すなら：隔離環境（worktree／コンテナ）で、条件にターン上限を書く（`rules/loops.md`）
+
+## AI 署名を止める（`rules/global.md` §0-5）
+
+プロンプトだけでは守られないことがあるので、三重に止める。
+1. 設定：`install.ps1` が `attribution` を `~/.claude/settings.json` へマージ
+2. PreToolUse フック（`hooks/pre-tool-guard.sh`）：ツールを実行する前に止める（exit 2）。消すのではなく止めて、Claude に直させる
+   - `git commit`・`merge`・`tag`・`gh pr` のコマンドに署名が書かれている
+   - `git commit`・`merge` のとき、作者・コミッター名が AI（`git config user.name` が `Claude` のまま、`--author=Claude` など）。クラウドの環境は初期値が `Claude <noreply@anthropic.com>` なので、先に本人の名前にする
+   - `git push` のとき、どのリモートにも無いコミット（最大50件）に署名か AI の作者名がある
+   - `git push` の行き先の branch 名が AI・ツールの名前で始まる（`claude/fix-x`、`HEAD:codex/x`、今いる branch が `claude/…` のままの `git push`）。削除（`--delete`、`:name`）と、名前の途中に語があるだけのもの（`fix-claude-timeout`、`feat/claude-api`）は止めない
+   - GitHub MCP の PR 本文・タイトル・コミットメッセージ（`body` `title` `message` `commit_message` `commit_title`）に署名がある。`branch` `head` が AI・ツールの名前で始まる
+3. git フック：`install.ps1` が `core.hooksPath` を設定し、`Co-Authored-By:`・`Signed-off-by:`・`Assisted-by:` などのトレーラー行に AI ベンダー名が入っているもの、`Claude-Session:`、`Generated with …`、`🤖` で始まる行をコミット時に自動で削る
+
+※ **列挙は2軸とも必ず漏れる。** ベンダー名（実測で `Co-Authored-By: Anthropic` や `Assisted-by: Claude` が初版を素通りした）だけでなく、トレーラー名も漏れる（`Reviewed-by:` を足せば次は `Verified-by:` が来る）。フックは事故防止であって保証ではないので、push 前に `git log -1` を見る運用は残すこと。
+※ **消し過ぎない方を優先している。** ベンダー名は「名前の部分」だけで判定し、メールドメインは見ない。`Signed-off-by: Bob Jones <bob@anthropic.com>` のような実在の人間の DCO サインオフを消さないため。逆に `Co-authored-by: Gemini Tanaka <…@example.com>` のように名前にベンダー語を含む人間は消えてしまう（既知の限界）。
+※ パターンはすべて**行頭に固定**してある。固定しないと `chore: delete files generated with claude` のような件名が丸ごと消え、本文が件名に繰り上がる（実際に起きた）。
+※ クラウド側で作られるコミットにはローカルのフックは効かない。PreToolUse フックも `install.ps1` を入れた PC の `~/.claude` だけで効く。GitHub 上の merge ボタンや API の merge で作られる merge commit の作者は GitHub が決めるので、どのフックでも止められない。
+※ Bash は git / gh の書き込みコマンドを含むときだけ見る。署名の文字列を `grep` で探す・説明を書くことは止めない。
+
+## 自動で走る workflow を入れない
+
+GitHub Actions の分数は手動の build 専用なので、PR・push・schedule で走る workflow を Claude に作らせない。`hooks/pre-tool-guard.sh` が次を止める。
+
+- Write / Edit で `.github/workflows/` に書く（Windows のパスも）
+- GitHub MCP の `push_files`・`create_or_update_file` で `.github/workflows/` に置く
+- Bash で書いたファイルを含め、`.github/workflows/` を足す・変える `git commit` と、そういうコミットの `git push`
+
+削除は止めない（不要な workflow を消すのは正しい作業）。手動の workflow を変える必要があるときも Claude は止まるので、ユーザーが自分で直す。
+
+フックが壊れたとき（git が無い、repo でない、入力が読めない）は開く（止めない）。事故防止であって保証ではない。確認は `bash tests/pre-tool-guard.Tests.sh`（違反を試みて止まること、普段の作業が止まらないことを確かめる）。
+
+## deny は軽いガードレール（保護ではない）
+
+`settings.example.json` の `deny` は**コマンド文字列の前置一致**でしかない。実測で確認した限界:
+
+- `Bash(rm -rf:*)` は `rm -rf ./x` を止めるが、フラグ順を変えた `rm -fr ./x` は素通りして再帰削除された。大文字の `rm -Rf` も同じだった。この3形だけ deny に入れてある
+- **`find ./x -delete` は今も素通りして再帰削除する**（実測）。`rm` を何通り並べても、削除する方法は `rm` だけではない
+- `Read(./.env)` の `./` はプロジェクトルート相対。サブフォルダの `.env` には `Read(**/.env)` が要る
+
+**方針：deny を完全なセキュリティ機構にしようとしない。**
+
+- 列挙は原理的に終わらないので、**代表形だけ**を置く（`rm -rf` `rm -fr` `rm -Rf`、`git reset --hard`、`git push --force` / `-f`、`.env` と `secrets/`）。以前あった `rm -fR` `rm -r -f` `rm --recursive` などは外した — **外した形の一部は実際に発火していた**（reviewer の実測）。網羅を諦めた結果として通る形が増えることを承知のうえでの判断
+- 仮説だけで deny を追加しない。**実際に事故かヒヤリハットが起きた形だけ**足す
+- deny を増やす代わりにコマンドをパースする PreToolUse フックは作らない。`hooks/pre-tool-guard.sh` は削除などを止める道具にはせず、§0-5 の署名と workflow の2つだけに使う
+
+本当の保護は別の場所でやる。**使い捨て環境・git worktree・バックアップ・事前コミット。**
+戻せない操作は `rules/global.md` §0-2 のとおり、戻せる状態を作ってから行うこと。
+
+## 守ること
+
+- `rules/global.md` は100行以内。増やすのは「失敗から生まれた行」だけ。超えたら古い行を削る
+- **ルールを足す前に、削れる行が無いか見る。** 強制を1つ足すたびに小さい依頼が遅くなる
+- `global.md` に書くのは、モデルが言われなくてはやらないことだけ。各行に「消したらミスが起きるか」を問い、起きないなら消す。強調（太字）は付けない — 全部を強調すると、どれも強調されない
+- 必ず起きるべきことはフックに置く（`settings/settings.example.json`）。ルールは「お願い」、フックは「保証」— ただしフックも壊れる。壊れたときに開くか閉じるかを先に決める
+- `principles.md` は消さない。廃止は印を付けて残す
+- 生ログ・秘密情報・クライアントデータは入れない（`raw/` は `.gitignore` 済み）
+- 定期ループを回すならマージはしない。マージは人間

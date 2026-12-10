@@ -8,7 +8,7 @@ zaya を「品質は守るが、小さい依頼を遅くしない」ルールセ
 ## 完了条件（観測可能に。`rules/done-conditions.md`）
 - [x] `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` が exit 0
 - [x] `.\doctor.ps1` が `RESULT ... fail=0` を出力し、FAIL がゼロ
-- [x] 第3回検証（test-2.md の項目3・4・5・7・9）を認証済みセッションで実行し、全項目に判定が付く
+- [x] 第3回検証（`archive/test-2.md` の項目3・4・5・7・9）を認証済みセッションで実行し、全項目に判定が付く
 - [x] 毎回答 LN の強制、全設計3案、小さい依頼の計画合意、全変更 reviewer が削除されている
 - [x] 残りのテスト3本が WinPS5.1 と pwsh7 の両方で exit 0
 - [x] 簡素化した設定を実ユーザー `~/.claude` へ反映し、doctor が `pass=14 fail=0 skip=0`
@@ -40,7 +40,7 @@ zaya を「品質は守るが、小さい依頼を遅くしない」ルールセ
 
 ## 触ってはいけないもの
 - `principles.md` は消さない。廃止は印を付けて残す（README「守ること」）
-- `test.md` と `test-2.md` は過去の検証記録。書き換えない
+- `archive/test.md` と `archive/test-2.md` は過去の検証記録。書き換えない（2026-12-03 に root から `archive/` へ移した。中身は同じ）
 - `tests/fixtures/legacy-verify/SKILL.md` は `install.ps1` の既知ハッシュ移行が参照する固定物。変更するとハッシュが外れる
 - `tests/fixtures/legacy-plan3/SKILL.md` も同じ理由で固定物
 - `raw/` は git に入れない（`.gitignore` 済み）

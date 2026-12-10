@@ -14,8 +14,15 @@
 6. **悪用耐性** — 公開フォーム・認証エンドポイントに連投対策（rate limit / honeypot / CAPTCHA いずれか）があること — 放置フォームはスパムの的
 7. **戻せる状態** — 本番データがあるなら、バックアップから実際に1回復元して手順が動くこと — 試していないバックアップはバックアップではない
 
+## アプリを出すとき（上の 1〜7 に足す。当たる項目だけ）
+
+8. **Supabase の行は本人だけ** — 全 table で RLS が有効なことを一覧で確かめ、anon key と別の利用者の token で他人の行を読む・書くを実際に試して防がれること。service_role key はアプリ・repo・配布物に入れない — RLS が 1 つ抜けた table は、anon key を持つ全員に読める
+9. **課金の権利は検証済みの transaction から** — 端末に保存した flag だけでひらかない。返金・取り消しで閉じること（型は `design-ios.md`、確かめ方は `app-flow.md` 7章）— flag は書きかえられる
+10. **他人に見える投稿があるなら 4 点** — 名前・画像・文など、ほかの利用者に見える物を出すアプリは、不適切な投稿の filter・通報・ブロック・連絡先をそろえる（[App Review Guidelines 1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content)）— 無いと審査で止まり、出た後は消す手段が無い
+11. **connector で本番を変えない** — 本番 DB を変える操作（migration、データを変える SQL、Edge Function の deploy、project の停止・再開）は、毎回ユーザーの一言を待つ。読むだけ（`select`、一覧、log）は自由。つなぐ project は要る物だけに絞り、読むだけの作業は read-only でつなぐ（[Supabase MCP の Security risks](https://supabase.com/docs/guides/ai-tools/mcp#security-risks)）— tool の一覧に入っていることは、使ってよいことではない
+
 ## 運用
 
-- コードレベルの網羅スキャンは `/security-review`（ブランチの変更を対象）を併用してよい。ただし上の1〜7の「実際に試す」の代わりにはならない
+- コードレベルの網羅スキャンは `/security-review`（ブランチの変更を対象）を併用してよい。ただし上の1〜11の「実際に試す」の代わりにはならない
 - 1つでも未達なら「リリース可」と書かない。未達項目と対応案を報告して止まる
 - 対象領域が当たるなら reviewer 条件（`review.md`）も併発する — 認証・権限・秘密はどのみち reviewer 対象

@@ -34,6 +34,7 @@
 - 会社・顧客の案件で作業するとき → その repo の `CLAUDE.md` / `AGENTS.md` と、`~/.claude/CLAUDE.md` が読み込む非公開の案件ルール — この repo は公開しているので、社内の手順・人名・本番の構成はここに置かない
 - 宣伝・ストア文言・価格・オンボーディング・課金画面・SNS の企画を扱うとき → `marketing.md`。まとめて任されたら `.claude/agents/marketer.md` — 課金の形・お金・外部への投稿はユーザーが決める
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `.claude/agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ
+- アプリ（iPhone・Flutter）を企画・試作・実装・レビュー・build・課金・ストア・提出のどれかで進めるとき → `app-flow.md` の0章と、今いる段の章 — ユーザーに指摘されたことを段ごとに並べてある。次は指摘される前にそろえる
 - App Store に出す・更新する・審査に応えるとき → `app-store-review.md`。提出前の不足は `node tools/release.mjs preflight <app>` で読める — build・提出・公開・申告はユーザーが押す
 - ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。まとめて任されたら `.claude/agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
 - push・squash merge・merge 後の片付け・クラウドで開いた PR の本文確認をするとき → `automation.md` — 一言の承認なしで進めてよい条件と、一言が要る例外を一か所で確認する

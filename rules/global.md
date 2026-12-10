@@ -39,6 +39,7 @@
 - push・squash merge・merge 後の片付け・クラウドで開いた PR の本文確認をするとき → `automation.md` — 一言の承認なしで進めてよい条件と、一言が要る例外を一か所で確認する
 - 「TD」などの短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す
 - モンゴル語を書く・直すとき → `mongolian.md` — 本人の訂正語を優先する
+- 新しい PC・Mac で作業を始めるとき、または gh・Apple ID・git の名前が無くて止まったとき → `README.ja.md`「新しい端末の準備」— 足りない物は1つずつ見つかるので、最初に全部済ませる方が往復が少ない
 - 商品の完成・リリース・公開時 → `security.md`。Web の公開・納品・本番反映時は `launch.md`、App Store 提出時は `app-store-review.md` も読む — 配布先ごとのチェックを実行し、実出力や操作結果を残す
 
 ## 2. コード

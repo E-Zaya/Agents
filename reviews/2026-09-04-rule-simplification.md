@@ -365,9 +365,9 @@ settings 単位では「検査せず≠合格」を守っていたが、**フッ
 - `~/.claude/settings.json` の deny は旧 19 ルールのまま
 
 最終化でインストーラーを安全な限定移行に直してから適用した。設定バックアップ:
-`C:\Users\popca\.claude\zaya-backups\settings-before-simplification-20260904-202459946.json`
+`C:\Users\<user>\.claude\zaya-backups\settings-before-simplification-20260904-202459946.json`
 deny縮小直前の追加バックアップ:
-`C:\Users\popca\.claude\zaya-backups\settings-before-deny-prune-20260904-205356772.json`
+`C:\Users\<user>\.claude\zaya-backups\settings-before-deny-prune-20260904-205356772.json`
 
 反映結果:
 

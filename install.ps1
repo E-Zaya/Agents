@@ -5,7 +5,8 @@ param(
     [string]$CodexDir,
     [switch]$SkipGitConfig,
     [switch]$ForceGitConfig,
-    [switch]$PruneRetiredDenyRules
+    [switch]$PruneRetiredDenyRules,
+    [switch]$Automation
 )
 
 $ErrorActionPreference = 'Stop'
@@ -286,6 +287,23 @@ $templateRaw = (Get-Content -LiteralPath $settingsTemplatePath -Raw -Encoding UT
 $zayaSettings = ConvertTo-Hashtable ($templateRaw | ConvertFrom-Json)
 Merge-Hashtable -Base $existingSettings -Overlay $zayaSettings
 
+# Optional second file: the allow, ask and deny rules and the autoMode sentences that back
+# rules/automation.md (push and squash merge without a typed line). It is merged only with
+# -Automation, so a default install keeps exactly the deny rules of settings.example.json.
+# The allow rules and the deny rules travel together on purpose: doctor.ps1 fails when it
+# finds the allow half without the deny half.
+$automationMerged = $false
+if ($Automation) {
+    $automationTemplatePath = Join-Path $resolvedZayaDir 'settings\settings.automation.json'
+    if (-not (Test-Path -LiteralPath $automationTemplatePath -PathType Leaf)) {
+        throw "automation settings not found: $automationTemplatePath"
+    }
+    $automationRaw = Get-Content -LiteralPath $automationTemplatePath -Raw -Encoding UTF8
+    $automationSettings = ConvertTo-Hashtable ($automationRaw | ConvertFrom-Json)
+    Merge-Hashtable -Base $existingSettings -Overlay $automationSettings
+    $automationMerged = $true
+}
+
 # Sort keys before writing so re-running the installer produces byte-identical output.
 $settingsJson = (ConvertTo-CanonicalValue $existingSettings) | ConvertTo-Json -Depth 100
 [IO.File]::WriteAllText($settingsPath, $settingsJson + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
@@ -367,7 +385,7 @@ New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\reviewer.md') -Destination (Join-Path $agentsDir 'reviewer.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\marketer.md') -Destination (Join-Path $agentsDir 'marketer.md') -Force
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\analyst.md') -Destination (Join-Path $agentsDir 'analyst.md') -Force
-# release 担当は 2026-11-30 に廃止（archive/agents/release.md）。前に入れた写しが残っていると呼ばれ続けるので消す
+# The release agent was retired on 2026-11-30 (archive/agents/release.md). Remove the copy an earlier install left, or it keeps being called.
 Remove-Item -LiteralPath (Join-Path $agentsDir 'release.md') -Force -ErrorAction SilentlyContinue
 Copy-Item -LiteralPath (Join-Path $resolvedZayaDir 'agents\content.md') -Destination (Join-Path $agentsDir 'content.md') -Force
 
@@ -388,6 +406,9 @@ if (-not $SkipGitConfig) {
 }
 
 Write-Output "[PASS] settings merged: $settingsPath"
+if ($automationMerged) {
+    Write-Output '[PASS] automation settings merged (rules/automation.md section 4)'
+}
 if ($removedStopGuards -gt 0) {
     Write-Output "[MIGRATED] removed $removedStopGuards retired zaya Stop guard hook(s)"
 }

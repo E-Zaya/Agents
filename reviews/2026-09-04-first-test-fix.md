@@ -30,7 +30,7 @@
   - 2回実行してもhook/permissionを重複登録しない
   - `ln digest plan3 zverify` と reviewer をコピー
   - project-local doctorが全PASS（auth/gitはテスト上skip）
-- `C:\Users\popca\Desktop\zaya-test` へ project-local 導入後、Claude初期化で次を実出力
+- `C:\Users\<user>\Desktop\zaya-test` へ project-local 導入後、Claude初期化で次を実出力
   - `SessionStart:startup` outcome `success`
   - `slash_commands`: `digest`, `ln`, `plan3`, `zverify`
   - `agents`: `reviewer`

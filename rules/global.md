@@ -30,7 +30,7 @@
 ### 条件付きで読むファイル
 
 - 合意・reviewer の要否を判断するとき → `review.md` — 停止条件とレビュー条件を一か所で確認する
-- UI を作る・直す・レビューするとき → `design.md` と、作る環境の1つ（`design-web.md`・`design-ios.md`・`design-flutter.md`）— 適用する環境の型と証拠を確認する
+- UI を作る・直す・レビューするとき → `design.md` と、作る環境の1つ（`design-web.md`・`design-ios.md`・`design-flutter.md`）。設定・最初の案内・学習・課金の画面は `design-screens.md` のその節も — 適用する環境の型と証拠を確認する
 - 会社・顧客の案件で作業するとき → その repo の `CLAUDE.md` / `AGENTS.md` と、`~/.claude/CLAUDE.md` が読み込む非公開の案件ルール — この repo は公開しているので、社内の手順・人名・本番の構成はここに置かない
 - 宣伝・ストア文言・価格・オンボーディング・課金画面・SNS の企画を扱うとき → `marketing.md`。まとめて任されたら `.claude/agents/marketer.md` — 課金の形・お金・外部への投稿はユーザーが決める
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `.claude/agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ

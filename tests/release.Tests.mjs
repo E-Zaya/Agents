@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,7 +14,7 @@ process.env.ASC_KEY_ID = 'TESTKEY123';
 process.env.ASC_ISSUER_ID = '00000000-0000-0000-0000-000000000000';
 process.env.ASC_KEY_P8 = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
-const rel = await import(path.join(root, 'tools', 'release.mjs'));
+const rel = await import(pathToFileURL(path.join(root, 'tools', 'release.mjs')).href);
 const realFetch = globalThis.fetch;
 let passed = 0;
 let failed = 0;

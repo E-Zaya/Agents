@@ -20,6 +20,8 @@
 - 余白・stack の間隔は既定値を先に使い、変えるときは 10.1 の値をトークン（`enum Theme`）から取る。数字を各 view に直書きしない
 - 色：主色は素材から1つを `tint` に。文字・地・区切りは素材のトークンをアセットカタログのライト／ダーク対で持つ（無い所は `.primary` `.secondary` などの階層色）。透明度を手で下げて補助色を作らない
 - Liquid Glass（iOS 26〜）は OS が bar・tab・sheet・toolbar に付ける。自分で付けるのは、内容の上に浮く操作（追従ボタンなど）だけ。内容（カード・一覧・本文）には付けない、ガラスの上にガラスを重ねない、自前の blur で真似しない
+- 自分で付けるガラスは、後ろに写真・色のにじみなど曲げて見せる物があるときだけ。平らな地の上の操作は主色で塗る（iOS 26〜 `.buttonStyle(.glassProminent).tint(主色)`、それより前は `.borderedProminent`）— 平らな地の透明なガラスは灰色のにごった札に見えるだけで、TypeMon とサインバイノーではタブバーの透けとぼかしを外すことになった
+- `.glassEffect` には形を必ず渡し（`in: .capsule` など）、ガラスのボタンを並べるときは `GlassEffectContainer` で1つにまとめるか 8pt 以上離し、1つずつ押せるか確かめる — 近いガラスは溶け合って1つの面になり、後ろのボタンのタップが前のボタンに取られることがある
 - 画面や sheet の縁に接する形は `ConcentricRectangle()`（iOS 26〜）、他は `.rect(cornerRadius:)`（既定で連続曲線）
 - Large Title は上位の画面だけ。深い詳細画面は inline。左端からのスワイプで戻るを殺さない
 - 動き：既定の spring は `.spring(duration: 0.35, bounce: 0)`、小さな反応は `.snappy`。状態の変化を見せるアイコンは SF Symbols の `.symbolEffect` / `.contentTransition(.symbolEffect(.replace))`。haptic は `.sensoryFeedback(.success / .error / .selection)` を意味のある瞬間だけ（4章）

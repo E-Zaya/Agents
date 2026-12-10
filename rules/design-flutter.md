@@ -1,0 +1,29 @@
+# デザイン：Flutter・Android（Material 3）
+
+[design.md](design.md) の続き。Flutter の画面を作る・直す・レビューするときに、design.md の 0〜8章・10.1・10.5〜10.8・11章と合わせて読む — 環境ごとの節だけを分けて、関係ない環境の決まりを毎回読まずに済むようにした（2026-12-03）。
+節の番号は design.md と同じ（9章＝確認手順、10章＝環境別の型）。他のファイルが「design.md 9章」「10.3」と書いていたら、ここを指す。
+
+## 9. 確認手順
+
+F1. **計測**：`flutter analyze` が No issues
+F2. **検索**：トークンのファイル（`lib/core/constants/` など）を除いて、次の件数を数える。前半4つは直書きの値（0章）、後ろ3つは文字サイズ設定の固定・タップ領域の縮小・キーボード時の非リサイズ（7章）。`fontSize: *(1[0-2]|[0-9])\b` が 13px 未満
+   ```sh
+   grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
+   ```
+F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は `design-web.md` 9章の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
+
+- Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
+- Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
+
+## 10.3 Android（Flutter・Material 3）
+
+- Flutter は Material 3 の部品を使う。iPhone でも出すアプリは、iPhone で OS の作法（safe area、端からのスワイプで戻る、視差効果を減らす）を守り、`Switch.adaptive` `showAdaptiveDialog` `CircularProgressIndicator.adaptive` などの adaptive 版を使う
+- 文字の段（Material 3、sp）：Display L 57 / M 45 / S 36、Headline L 32 / M 28 / S 24、Title L 22 / M 16 / S 14、Body L 16 / M 14 / S 12、Label L 14 / M 12 / S 11。`TextTheme` の役割で指定し、画面ごとに大きさを選ばない。本文は Body L、和文の最小 13（Body S・Label S は欧文と数字だけ）。端末の文字サイズ設定を固定しない
+- 画面の幅で配置を変える（端末の種類や向きで分けない。`MediaQuery.sizeOf` / `LayoutBuilder`）：compact 〜599（`NavigationBar` 3〜5個、余白 16）／ medium 600〜839（`NavigationRail`、余白 24）／ expanded 840〜1199（rail か drawer、一覧と詳細の2枚）／ large 1200〜。本文は最大 640〜800 で中央に置き、伸ばさない。向きを固定しない
+- 形（Material 3 の段）：0 / 4 / 8 / 12 / 16 / 28 / 全丸。素材の角丸があればそれを3段に当てる
+- 色：`ColorScheme` の役割（primary / onPrimary / surface / surfaceContainer* / outline / error）に素材のトークンを入れる。`fromSeed` を使うなら seed は素材の主色。壁紙の色（Dynamic Color）は依頼が無ければ使わない — ブランドの色が端末ごとに変わる
+- 奥行きは surface の色の段（tonal elevation）で付け、任意の影を足さない
+- 動き（Material 3 の spring、damping / stiffness）：小さい部品 0.9 / 1400、画面の一部（シート・drawer）0.9 / 700、全画面 0.9 / 300。色・透明度は damping 1.0（3800 / 1600 / 800）。時間で書くなら `Durations.short4`（200ms）〜`medium2`（300ms）と `Easing.emphasizedDecelerate`（出る）/ `emphasizedAccelerate`（消える、出るより短く）。`MediaQuery.disableAnimations` で切る
+- 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける
+- 主操作が1つの画面は FAB を1つ。一時的な知らせは `SnackBar`（取り消し付き）、割り込むのは判断が要るときの dialog だけ
+- 確かめる：上の 9章。

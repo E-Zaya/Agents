@@ -217,6 +217,64 @@ else {
     Report-Fail ("hook points at a missing script (remove it from settings.json): " + ($danglingHooks -join '; '))
 }
 
+# Automation settings (rules/automation.md section 4) are optional, and they live in one file:
+# settings\settings.automation.json, merged by `install.ps1 -Automation`. The state that must not
+# exist is the allow half without the rest: pushes and squash merges would go through with no
+# deny rule on force, --no-verify and --admin. So: none installed = skip, all installed = pass,
+# anything in between = fail, naming what is missing.
+$automationPath = Join-Path $resolvedZayaDir 'settings\settings.automation.json'
+if (-not $settingsReadable) {
+    Report-Skip 'automation settings (settings were missing or unreadable)'
+}
+elseif (-not (Test-Path -LiteralPath $automationPath -PathType Leaf)) {
+    Report-Fail "automation settings file missing: $automationPath"
+}
+else {
+    $automation = $null
+    try {
+        $automation = Get-Content -LiteralPath $automationPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
+    catch {
+        Report-Fail "settings.automation.json is invalid JSON: $($_.Exception.Message)"
+    }
+    if ($null -ne $automation) {
+        $installedAllow = @()
+        $missingAutomation = @()
+        foreach ($kind in @('allow', 'ask', 'deny')) {
+            $have = @()
+            if ($null -ne $settings.permissions) { $have = @($settings.permissions.$kind) }
+            foreach ($rule in @($automation.permissions.$kind)) {
+                if ($have -ccontains $rule) {
+                    if ($kind -eq 'allow') { $installedAllow += $rule }
+                }
+                else {
+                    $missingAutomation += "$kind $rule"
+                }
+            }
+        }
+        foreach ($kind in @('allow', 'soft_deny')) {
+            $have = @()
+            if ($null -ne $settings.autoMode) { $have = @($settings.autoMode.$kind) }
+            $position = 0
+            foreach ($sentence in @($automation.autoMode.$kind)) {
+                $position++
+                if (-not ($have -ccontains $sentence)) {
+                    $missingAutomation += "autoMode.$kind sentence $position"
+                }
+            }
+        }
+        if ($installedAllow.Count -eq 0) {
+            Report-Skip 'automation settings not installed (optional: install.ps1 -Automation)'
+        }
+        elseif ($missingAutomation.Count -eq 0) {
+            Report-Pass 'automation settings complete'
+        }
+        else {
+            Report-Fail ("automation settings are only partly installed (run install.ps1 -Automation); missing: " + ($missingAutomation -join '; '))
+        }
+    }
+}
+
 if ($SkipGitConfig) {
     Report-Skip 'git core.hooksPath'
 }

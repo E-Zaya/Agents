@@ -171,8 +171,71 @@ try {
     Assert-True ($afterPrune.permissions.deny -contains 'Bash(custom-deny:*)') 'preserves a custom deny rule while pruning'
     Assert-True (@($afterPrune.permissions.deny).Count -eq 13) 'leaves twelve template deny rules plus one custom rule'
 
-    & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $claudeDir -SkipAuth -SkipGitConfig
+    # Automation settings (rules/automation.md section 4) live in settings.automation.json and are
+    # merged only with -Automation. A default install must not gain a single one of its rules.
+    $automationTemplate = Get-Content -LiteralPath (Join-Path $repoRoot 'settings\settings.automation.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $automationAllow = @($automationTemplate.permissions.allow)
+    $automationAsk = @($automationTemplate.permissions.ask)
+    $automationDeny = @($automationTemplate.permissions.deny)
+    Assert-True ($automationAllow.Count -ge 1 -and $automationAsk.Count -ge 1 -and $automationDeny.Count -ge 1) 'automation template has allow, ask and deny rules'
+    Assert-True (@($automationDeny | Where-Object { $_ -like 'Bash(*' }).Count -eq @($automationDeny | Where-Object { $_ -like 'PowerShell(*' }).Count) 'every automation deny rule exists in Bash and PowerShell form'
+    Assert-True (@($automationTemplate.autoMode.soft_deny | Where-Object { $_ -match '(?i)migration' -and $_ -notmatch '(?i)already-applied' }).Count -eq 0) 'the soft_deny sentence names migrations only as edits to applied ones'
+    $defaultAllow = @($settingsAfterSecondRun.permissions.allow)
+    $defaultDeny = @($settingsAfterSecondRun.permissions.deny)
+    Assert-True (@($automationAllow | Where-Object { $defaultAllow -ccontains $_ }).Count -eq 0) 'a default install adds no automation allow rule'
+    Assert-True (@($automationDeny | Where-Object { $defaultDeny -ccontains $_ }).Count -eq 0) 'a default install adds no automation deny rule'
+    Assert-True ($null -eq $settingsAfterSecondRun.autoMode) 'a default install adds no autoMode block'
+
+    $automationClaudeDir = Join-Path $testRoot 'automation-claude'
+    New-Item -ItemType Directory -Path $automationClaudeDir -Force | Out-Null
+    $automationExisting = @{
+        permissions = @{ allow = @('Bash(custom:*)'); deny = @('Bash(custom-deny:*)') }
+        autoMode = @{ allow = @('$defaults', 'A sentence the user wrote.') }
+    } | ConvertTo-Json -Depth 20
+    [IO.File]::WriteAllText((Join-Path $automationClaudeDir 'settings.json'), $automationExisting, [Text.UTF8Encoding]::new($false))
+    $automationOutput = & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $automationClaudeDir -SkipGitConfig -Automation | Out-String
+    Assert-True ($automationOutput -match 'automation settings merged') 'install -Automation reports the merge'
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $automationClaudeDir -SkipGitConfig -Automation | Out-Null
+    $automationSettingsRaw = Get-Content -LiteralPath (Join-Path $automationClaudeDir 'settings.json') -Raw -Encoding UTF8
+    $automationInstalled = $automationSettingsRaw | ConvertFrom-Json
+    foreach ($rule in $automationAllow) {
+        Assert-True (@($automationInstalled.permissions.allow | Where-Object { $_ -ceq $rule }).Count -eq 1) "install -Automation adds allow rule once: $rule"
+    }
+    foreach ($rule in $automationAsk) {
+        Assert-True (@($automationInstalled.permissions.ask | Where-Object { $_ -ceq $rule }).Count -eq 1) "install -Automation adds ask rule once: $rule"
+    }
+    foreach ($rule in $automationDeny) {
+        Assert-True (@($automationInstalled.permissions.deny | Where-Object { $_ -ceq $rule }).Count -eq 1) "install -Automation adds deny rule once: $rule"
+    }
+    Assert-True (@($automationInstalled.permissions.deny).Count -eq (12 + 1 + $automationDeny.Count)) 'install -Automation leaves twelve template deny rules, the custom one and the automation ones'
+    Assert-True ($automationInstalled.permissions.allow -contains 'Bash(custom:*)') 'install -Automation keeps the user allow rule'
+    Assert-True (@($automationInstalled.autoMode.allow | Where-Object { $_ -ceq '$defaults' }).Count -eq 1) 'install -Automation keeps one $defaults entry in autoMode.allow'
+    Assert-True ($automationInstalled.autoMode.allow -contains 'A sentence the user wrote.') 'install -Automation keeps the user autoMode sentence'
+    foreach ($sentence in @($automationTemplate.autoMode.allow) + @($automationTemplate.autoMode.soft_deny)) {
+        $inAllow = @($automationInstalled.autoMode.allow | Where-Object { $_ -ceq $sentence }).Count
+        $inSoftDeny = @($automationInstalled.autoMode.soft_deny | Where-Object { $_ -ceq $sentence }).Count
+        Assert-True (($inAllow + $inSoftDeny) -ge 1) ("install -Automation writes the autoMode sentence unchanged: " + $sentence.Substring(0, [Math]::Min(40, $sentence.Length)))
+    }
+    Assert-True (@($automationInstalled.autoMode.allow | Where-Object { $_ -like '*relay folder*remote head equals the head of the bundle*' }).Count -eq 1) 'install -Automation writes the relay cleanup sentence once'
+    $automationDoctor = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $automationClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($automationDoctor -match '\[PASS\] automation settings complete') 'doctor passes a complete automation install'
+
+    # The dangerous half-state: the allow rules without the deny rules. doctor must fail and name a missing rule.
+    $halfClaudeDir = Join-Path $testRoot 'automation-half-claude'
+    New-Item -ItemType Directory -Path $halfClaudeDir -Force | Out-Null
+    & (Join-Path $repoRoot 'install.ps1') -ZayaDir $repoRoot -ClaudeDir $halfClaudeDir -SkipGitConfig -Automation | Out-Null
+    $halfSettings = Get-Content -LiteralPath (Join-Path $halfClaudeDir 'settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $halfSettings.permissions.deny = @($halfSettings.permissions.deny | Where-Object { $automationDeny -cnotcontains $_ })
+    [IO.File]::WriteAllText((Join-Path $halfClaudeDir 'settings.json'), ($halfSettings | ConvertTo-Json -Depth 100), [Text.UTF8Encoding]::new($false))
+    $halfDoctor = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $halfClaudeDir -SkipAuth -SkipGitConfig 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -ne 0) 'doctor fails when automation allow rules are present without the deny rules'
+    Assert-True ($halfDoctor -match 'only partly installed') 'doctor says the automation settings are partly installed'
+    Assert-True ($halfDoctor.Contains('deny Bash(git push *--force*)')) 'doctor names a missing automation deny rule'
+
+    $defaultDoctor = & (Join-Path $repoRoot 'doctor.ps1') -ZayaDir $repoRoot -ClaudeDir $claudeDir -SkipAuth -SkipGitConfig | Out-String
     if ($LASTEXITCODE -ne 0) { throw "doctor.ps1 exited with $LASTEXITCODE" }
+    Write-Output $defaultDoctor
+    Assert-True ($defaultDoctor -match '\[SKIP\] automation settings not installed') 'doctor skips the automation check on a default install'
 
     # doctor must still FAIL on a dangling hook when install has not migrated that settings file.
     # Otherwise a missing script is called on every turn while doctor reports fail=0.

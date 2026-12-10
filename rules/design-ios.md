@@ -1,6 +1,6 @@
 # デザイン：iOS（SwiftUI／UIKit）
 
-[design.md](design.md) の続き。iOS の画面を作る・直す・レビューするときに、design.md の 0〜8章・10.1・10.5〜10.8・11章と合わせて読む — 環境ごとの節だけを分けて、関係ない環境の決まりを毎回読まずに済むようにした（2026-12-03）。
+[design.md](design.md) の続き。iOS の画面を作る・直す・レビューするときに、design.md の 0〜8章・10.1・10.5〜10.9・11章と合わせて読む — 環境ごとの節だけを分けて、関係ない環境の決まりを毎回読まずに済むようにした（2026-12-03）。
 節の番号は design.md と同じ（9章＝確認手順、10章＝環境別の型）。他のファイルが「design.md 9章」「10.2」と書いていたら、ここを指す。
 
 ## 9. 確認手順
@@ -14,7 +14,7 @@
 - Keyboard Extension は Full Access なしの local 辞書で候補を作り、文字挿入を候補計算で待たせず、入力世代ごとに更新して古い結果を捨て、連打時の遅延を実機で測る — 候補の逆戻りと打鍵の待ち時間を防ぐため。
 - 対応 OS では StoreKit Views を先に検討し、権利は検証済み transaction から判定して pending・cancel・failure を区別し、`AppStore.sync()` は明示的な復元操作時だけ呼ぶ — 購入待ちやキャンセルを失敗扱いせず、不要な認証要求を避けるため。
 - Widget は一目で分かる情報と限定した操作に絞り、対応 family・accented 表示・古いデータ・操作先を確認し、即時更新を前提にしない — OS が表示と更新を管理し、アプリ内画面と同じ条件では動かないため。
-- 部品は OS 標準から：画面の行き来は `NavigationStack`、上位の区分は `TabView`（2〜5個、操作でなく区分）、設定の形は `Form` / `List`（`.insetGrouped`）、自分で完結する作業は `.sheet`（`presentationDetents`）、空・検索なしは `ContentUnavailableView`、切り替えは `Toggle`、選択肢は `Picker`、時刻は `DatePicker`、取り消せない操作は `.confirmationDialog`。見た目のために作り直さない — 作り直した部品は「Web から移植した」に見える
+- 部品は OS 標準から：画面の行き来は `NavigationStack`、上位の区分は `TabView`（2〜5個、操作でなく区分）、設定の形は `Form` / `List`（`.insetGrouped`）、自分で完結する作業は `.sheet`（`presentationDetents`）、空・検索なしは `ContentUnavailableView`、切り替えは `Toggle`、選択肢は `Picker`、時刻は `DatePicker`、取り消せない操作は `.confirmationDialog`。見た目のために作り直さない — 作り直した部品は「Web から移植した」に見える。iOS 26 の `.confirmationDialog` は押した所から出る吹き出しになり、「やめる」が画面に出ない（外を押してやめる形）。やめる道を必ず見せたい確認は `.alert` にするか、dialog を押したボタンに付ける（筋トレ・TypeMon 2026-12-10）
 - 文字は Dynamic Type の text style で指定し、pt を直書きしない。既定の大きさ：Large Title 34 / Title 28 / Title 2 22 / Title 3 20 / Headline 17（semibold）/ Body 17 / Callout 16 / Subheadline 15 / Footnote 13 / Caption 12 / Caption 2 11。本文は Body、和文の最小は Footnote（13）。Caption 2 は使わない。自前の書体も `.custom(_:size:relativeTo:)` で text style に結び付ける
 - 太字は `.bold()`。`.fontWeight(.medium)` などを散らさない
 - 余白・stack の間隔は既定値を先に使い、変えるときは 10.1 の値をトークン（`enum Theme`）から取る。数字を各 view に直書きしない

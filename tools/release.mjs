@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// リリース担当（agents/release.md）の道具。App Store Connect（ASC）の「今」を読み、提出前の不足を並べ、ストア文言を検査して入れる。
+// ストア文言の検査と App Store Connect の読み取りの道具（marketer が使う。元はリリース担当 archive/agents/release.md）。App Store Connect（ASC）の「今」を読み、提出前の不足を並べ、ストア文言を検査して入れる。
 // 鍵は tools/asc.mjs と同じ環境変数（ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8）。依存なし、Node 18+。
 //
 //   node tools/release.mjs status                     全アプリの版・状態・build
@@ -12,14 +12,14 @@
 //
 // <app> は Bundle ID かその一部（typemon / futari / sainbainauu）。
 // できないようにしてあること：審査へ提出・取り下げ・公開・価格・配信国・年齢区分・配信権・App 内課金の変更、
-// 審査中や公開中の版への書き込み。これらはユーザーが押す（rules/release.md 2章）。
+// 審査中や公開中の版への書き込み。これらはユーザーが押す（archive/rules/release.md 2章）。
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { get, getAll, request } from './asc.mjs';
 
-// ---- 決まり（数字の出典は rules/release.md 4章） -------------------------------------------
+// ---- 決まり（数字の出典は archive/rules/release.md 4章） -------------------------------------------
 
 /** 欄ごとの長さ。unit が bytes の欄だけ UTF-8 の byte で数える。 */
 export const LIMITS = {

@@ -49,6 +49,8 @@ const PHRASES = [
   /紐解/, /魅力を(ご)?紹介/, /さあ、.{0,12}しょう/, /次のレベルへ/, /シームレス/,
   /\b(unlock|elevate|game[- ]changer|seamless(ly)?|dive in|delve)\b/i, /in today's .{0,20} world/i,
   /whether you're/i, /not just .{1,40}, it's/i, /—/,
+  // The maker's words leaking into what viewers read (rules/content.md §4).
+  /(教材|素材)から/, /着地/, /台帳/,
 ];
 
 const results = { pass: 0, fail: 0, warn: 0 };

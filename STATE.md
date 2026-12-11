@@ -37,6 +37,7 @@ zaya を「品質は守るが、小さい依頼を遅くしない」ルールセ
 | 日付・作業 | 追加の往復 | 防げたミス | 不要だった確認 | 効いた rule |
 |---|---:|---|---|---|
 | 2026-11-30 content 担当 agent を追加（`rules/content.md`・`agents/content.md`・`tools/content-check.mjs`） | 0 | 検査 script の誤検出3件（かなに続くキリル文字、ブロック外の言い回し、審査を通った ■）を test と Release 側の実績との照合で出す前に直した。ルールなし・ありで同じ依頼を作らせて比べ、ルールありが薄く遅くなる点を出す前に直した | なし | global 0章3（実行結果を確認する）、1章「書く前に読む」（marketer と同じ形と置き場に合わせた） |
+| 2026-11-30 marketer・release・analyst・content をルールなし・ありで比較（同じ依頼を別々に作らせ、伏せて採点） | 0 | analyst の誤差を変化と書く等13件→0、marketer の未決定を決定扱い等5件→0、content の字幕速度・hashtag 超え5件→0。release は両方とも正解18項目を全部見つけ差なし | なし | analytics.md（metrics.mjs で判定）、marketing.md の決定の扱い、content.md の読む速さ・hashtag 上限。逆に本文が長く硬くなる点を agents の出力の型に足した |
 
 ## 触ってはいけないもの
 - `principles.md` は消さない。廃止は印を付けて残す（README「守ること」）

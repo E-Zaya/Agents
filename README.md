@@ -26,7 +26,7 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | `git-hooks/commit-msg` | Removes AI trailers (`Co-Authored-By: <AI vendor>`, `Generated with ...`, session links) from commit messages, anchored to the start of a line so a human's DCO sign-off is never removed |
 | `install.ps1`, `doctor.ps1` | Merge the settings into `~/.claude` and `~/.codex` without overwriting your own, then check the result |
 | `skills/` | `zplan` (one simple design, several only when they really differ), `zverify` (evidence bundle), `digest`, `ln` (learning note), plus third-party skills in `skills/vendor/` with source, commit and license recorded |
-| `agents/` | Subagents: a skeptical `reviewer` for high-risk changes, and marketer, analyst, release and content agents |
+| `agents/` | Subagents: a skeptical `reviewer` for high-risk changes, and marketer, analyst and content agents |
 | `tools/` | Node 18+ scripts with no dependencies: `merge-check.mjs` (read-only checks before a merge), `content-check.mjs` (lengths, reading speed, Latin letters hidden in Cyrillic), and App Store Connect helpers |
 | `templates/` | A starter `AGENTS.md` for project repos, design tokens, a dashboard template, `STATE.md` |
 | `tests/` | Tests that try to break each rule and check that it is stopped, and that everyday work is not |

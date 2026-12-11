@@ -62,6 +62,7 @@ run 0 'a first screen longer than 2s warns' 'first screen stays' "$(file hook.ja
 run 0 'a first screen with too much to read warns' 'first screen has 14 characters to read > 12' "$(file hooklong.ja.srt $'1\n00:00:00,000 --> 00:00:03,000\nモンゴルに行く予定が\nある人へ')"
 run 0 'the shown word on its own line is not counted as reading' 'warn=0' "$(file hookword.ja.srt $'1\n00:00:00,000 --> 00:00:02,000\nモンゴル語\nМАХ\n読める？')"
 run 0 'markdown: a blog draft is read in full even with a title block' 'phrase to rewrite: "いかがでしたか"' "$(file blog.md $'```blog-title\nTypeMonを作った話\n```\n\n本文です。\n\nいかがでしたか。')"
+run 0 'maker words in a post warn' 'phrase to rewrite: "教材から"' "$(file maker.md $'```reels\nもう1つ、同じ語が入っている文を教材から。\n```')"
 run 0 'hype phrase only warns' 'phrase to rewrite: "徹底解説"' --as tiktok "$(file hype.txt 'モンゴル語を徹底解説')"
 
 echo '--- usage'

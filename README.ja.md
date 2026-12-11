@@ -67,6 +67,7 @@ zaya/
   notes/                 ← Learning Note（書いたときだけ）
   kata/                  ← 設計カタ（任意）
   git-hooks/commit-msg   ← AI 署名を commit から自動除去
+  evals/                 ← ルールなし・ありを比べる A/B のやり方と物差し（大きく変えるとき・model が変わったときだけ回す）
   archive/               ← 今は使わない資料（過去の検証の指示書）。消さず、書き換えない
   raw/                   ← 生ログ置き場（git に入れない）
 ```

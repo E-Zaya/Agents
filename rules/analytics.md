@@ -94,7 +94,7 @@
 | 見つかる | `impressions`・SNS の再生・Web の訪問 | 検索語・分類・外からの入口が無い | marketer・content |
 | ページを開く | `page_views` ÷ `impressions` | アイコン・名前・subtitle | marketer |
 | 入れる | `downloads_first` ÷ `page_views`、source 別 | 1枚目のスクショ・説明・評価 | marketer・release |
-| 最初の価値に届く | `activated` ÷ `signups`、初日のセッション | オンボーディング（`design.md` 10.7） | 開発 |
+| 最初の価値に届く | `activated` ÷ `signups`、初日のセッション | オンボーディング（`design-screens.md` 10.7） | 開発 |
 | 戻ってくる | Retention D1・D7・D28、`active_users`、削除 | 中身・通知・習慣になる理由 | 開発 |
 | 払う | `paid_new` ÷ 使った人、`purchases` | 課金画面・無料の範囲（決めるのはユーザー） | marketer |
 | 払い続ける | `paid_active`・返金 | 払った後の価値 | 開発・marketer |

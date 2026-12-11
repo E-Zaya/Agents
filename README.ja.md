@@ -23,6 +23,7 @@ zaya/
     review.md            ← reviewer を使う条件（リスクベース）
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
     design-web.md / design-ios.md / design-flutter.md ← 環境ごとの確認手順（9章）と型（10.2〜10.4）。作る環境の1つだけ読む
+    design-screens.md    ← 画面の種類の型（設定 10.6・最初の案内 10.7・学習アプリ 10.8・課金画面 10.9）。その画面を作るときだけ読む
     design-library.md    ← UI の参考資料の一覧（リンク・license・学ぶこと）。基準は design.md が正
     security.md          ← 商品の完成・リリース・公開のときだけ実行するセキュリティのチェック（結果を貼る。アプリ・Supabase・connector の項目も）
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）

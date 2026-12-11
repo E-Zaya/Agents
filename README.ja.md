@@ -26,7 +26,8 @@ zaya/
     design-library.md    ← UI の参考資料の一覧（リンク・license・学ぶこと）。基準は design.md が正
     security.md          ← 商品の完成・リリース・公開のときだけ実行するセキュリティのチェック（結果を貼る）
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
-    app-store-review.md  ← App Store に提出する build の審査前チェック（完成度・IAP と復元・プライバシー申告・アカウント削除・キーボード拡張）
+    app-flow.md          ← アプリを企画から提出まで進める流れ。ユーザーに指摘されたことを段ごとに並べ、次は指摘される前にそろえる
+    app-store-review.md  ← App Store に提出する build の審査前チェック（完成度・IAP と復元・サブスク・初めての課金・プライバシー申告・アカウント削除・キーボード拡張・ストアの文と中身の一致・配信）
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
     automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）

@@ -20,7 +20,7 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | Path | What it does |
 | --- | --- |
 | `rules/global.md` | The always-loaded rules. Points to the files below and says when to read each |
-| `rules/*.md` | Rules read only when the task needs them: review, done conditions, design (web, iOS, Flutter), launch and security checklists, App Store review, loops, automation, Mongolian writing |
+| `rules/*.md` | Rules read only when the task needs them: review, done conditions, design (web, iOS, Flutter), the app flow from idea to App Store submission, launch and security checklists, App Store review, loops, automation, Mongolian writing |
 | `hooks/pre-tool-guard.sh` | PreToolUse hook. Stops a tool call before it runs when a commit, merge, tag, push or PR carries an AI signature or AI author, when a push targets a branch named after a tool (`claude/...`, `codex/...`), or when the agent writes to `.github/workflows/` |
 | `hooks/session-start.sh` | SessionStart hook. Injects `STATE.md`, recent principles and open problems, only when they exist |
 | `git-hooks/commit-msg` | Removes AI trailers (`Co-Authored-By: <AI vendor>`, `Generated with ...`, session links) from commit messages, anchored to the start of a line so a human's DCO sign-off is never removed |

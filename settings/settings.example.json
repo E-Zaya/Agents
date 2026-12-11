@@ -2,7 +2,8 @@
   "env": {
     "ZAYA_DIR": "{{ZAYA_DIR}}"
   },
-  "attribution": { "commit": "", "pr": "" },
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "includeGitInstructions": false,
   "permissions": {
     "allow": [
       "Read({{ZAYA_DIR}}/**)",

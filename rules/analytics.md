@@ -1,6 +1,6 @@
 # 数字 — 集める・記録する・読む・次に直す所を渡すときに読む
 
-`agents/analyst.md` の知識の本体。ダウンロード数・課金率・継続率・売上・Web のアクセスを読んで判断するスレッドも読む。
+`.claude/agents/analyst.md` の知識の本体。ダウンロード数・課金率・継続率・売上・Web のアクセスを読んで判断するスレッドも読む。
 
 **優先順位：ユーザーの決定（project memory・各 repo の docs）＞ このファイル。** 指標の意味は `marketing.md` 8章と同じ。ここは「どこから取り、どう記録し、どこまで言ってよいか」を決める。Apple の数字の定義は公式の文書で確かめた（2026-11-30。Analytics Reports と App Store Connect Analytics Help）。Apple が変えたらここを直す
 

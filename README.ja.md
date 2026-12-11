@@ -13,6 +13,7 @@ AI に毎回読ませる「ルール」、必ず起きる「フック」、繰�
 
 ```
 zaya/
+  CLAUDE.md              ← 入口。`@rules/global.md` を読み込み、rules・skill・担当の場所を言う。cloud のスレッドはこの repo の clone からこれを読む
   rules/
     global.md            ← 毎回読む本体。常に守る6つ＋進め方・コード・検証・記録
     output-format.md     ← 回答の型（LN は任意）
@@ -27,17 +28,19 @@ zaya/
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
     automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
+  .claude/               ← cloud のスレッドが clone から自動で読む場所。PC へは install.ps1 がここからコピーする
+    skills/
+      ln/ digest/ zplan/ zverify/
+    agents/
+      reviewer.md        ← 高リスク変更を別コンテキストで採点
+      marketer.md        ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
+      analyst.md         ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
   skills/
-    ln/ digest/ zplan/ zverify/
     vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
   hooks/
     session-start.sh     ← STATE.md・前回ノート・原則集を「あれば」注入
     pre-tool-guard.sh    ← AI 署名・AI の作者名・AI の名前で始まる branch の push・.github/workflows/ への書き込みをツール実行前に止める
     signature-words.sh   ← 署名の判定に使う語の一覧。2つのフックと tools/merge-check.mjs がここだけを読む
-  agents/
-    reviewer.md          ← 高リスク変更を別コンテキストで採点
-    marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
-    analyst.md           ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
   tools/
     asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
     metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
@@ -103,7 +106,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
 - `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
-- 4スキル（`ln` `digest` `zplan` `zverify`）と reviewer・marketer・analyst・release・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- `.claude/skills/` の4スキル（`ln` `digest` `zplan` `zverify`）と `.claude/agents/` の reviewer・marketer・analyst・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 
@@ -121,6 +124,49 @@ push と squash merge を自動で進める PC では `install.ps1 -Automation` 
 
 `templates/STATE.md` は**複数セッション・複数日にまたがる作業のときだけ**プロジェクト直下へコピーする。
 単発の依頼では作らない。無くても SessionStart は警告しない。
+
+## cloud のスレッドで使う
+
+cloud のスレッドは repo を clone しただけの環境で動き、`install.ps1` は走らない。Claude Code が repo から自動で読むのは、直下の `CLAUDE.md`・`.claude/rules/` と、`.claude/` の下の skill・agent・command だけ。`.claude/settings.json` の hook・permission・env と、PC の `~/.claude` は届かない（[公式の表](https://code.claude.com/docs/en/claude-projects)、2026-12-11 に確認）。
+
+そのため、この repo は次の形にしている。
+
+- 直下の `CLAUDE.md` が `rules/global.md` を読み込む。project instructions にはルールの要約を写さない — 写しは古くなる（2026-11-28 に廃止した「1440px と 375px」が、要約には 12 月まで残っていた）
+- 自作 skill は `.claude/skills/`、担当は `.claude/agents/` に置く。PC へは `install.ps1` が同じ場所からコピーするので、元は1つ
+- 外部 skill は `skills/vendor/` に置いたまま、`design.md` 0章が名前を出したときに path で読む — `.claude/skills/` に置くと、名前と説明が UI に関係ないスレッドにも毎回入る
+
+repo の外、cloud の環境（Environment）に入れておく物は2つ。新しい環境を作ったら同じ物を入れる。
+
+- 環境変数 `ZAYA_DIR=/home/user/Agents`（clone 先）— ルールの中の `node "$ZAYA_DIR/tools/..."` がそのまま動く
+- 下の setup script — git の作者を本人にし、`git-hooks/commit-msg` を全 repo に効かせる。cloud の git の初期値は `Claude <noreply@anthropic.com>` で、Claude Code のフックは cloud では動かないため
+
+```bash
+#!/bin/bash
+# Commit as the repository owner, not as the tool (rules/global.md 0-5).
+for d in */; do
+  if [ -d "${d}.git" ]; then
+    git -C "$d" config user.name "E-Zaya" || true
+    git -C "$d" config user.email "263893198+E-Zaya@users.noreply.github.com" || true
+  fi
+done
+# Strip AI trailers from commit messages with the hook kept in the Agents repo.
+if [ -d Agents/git-hooks ]; then
+  git config --system core.hooksPath "$(pwd)/Agents/git-hooks" || true
+fi
+exit 0
+```
+
+script は repo の clone が並ぶ folder で、root として走る。失敗するとスレッドが始まらなくなるので、どの行も失敗を無視し、最後は `exit 0` にしてある。
+
+確かめ方（新しいスレッドで。2026-12-11 に3つとも確認）：
+
+```sh
+git -C /home/user/Agents config user.name    # E-Zaya
+git config --system --get core.hooksPath     # /home/user/Agents/git-hooks
+echo $ZAYA_DIR                               # /home/user/Agents
+```
+
+cloud で止まるのは commit の署名の行だけ。PR の本文・branch 名・`.github/workflows/` への書き込みは止まらないので、作るときに自分で見る（`rules/global.md` §0-5）。
 
 ## 外部 skill（`skills/vendor/`）
 
@@ -180,7 +226,7 @@ push と squash merge を自動で進める PC では `install.ps1 -Automation` 
 ※ **列挙は2軸とも必ず漏れる。** ベンダー名（実測で `Co-Authored-By: Anthropic` や `Assisted-by: Claude` が初版を素通りした）だけでなく、トレーラー名も漏れる（`Reviewed-by:` を足せば次は `Verified-by:` が来る）。フックは事故防止であって保証ではないので、push 前に `git log -1` を見る運用は残すこと。
 ※ **消し過ぎない方を優先している。** ベンダー名は「名前の部分」だけで判定し、メールドメインは見ない。`Signed-off-by: Bob Jones <bob@anthropic.com>` のような実在の人間の DCO サインオフを消さないため。逆に `Co-authored-by: Gemini Tanaka <…@example.com>` のように名前にベンダー語を含む人間は消えてしまう（既知の限界）。
 ※ パターンはすべて**行頭に固定**してある。固定しないと `chore: delete files generated with claude` のような件名が丸ごと消え、本文が件名に繰り上がる（実際に起きた）。
-※ クラウド側で作られるコミットにはローカルのフックは効かない。PreToolUse フックも `install.ps1` を入れた PC の `~/.claude` だけで効く。GitHub 上の merge ボタンや API の merge で作られる merge commit の作者は GitHub が決めるので、どのフックでも止められない。
+※ PreToolUse フックは `install.ps1` を入れた PC の `~/.claude` だけで効き、クラウドでは動かない。クラウドで効くのは、環境の setup script が `core.hooksPath` を向けた git フック（上の3）だけ（「cloud のスレッドで使う」）。GitHub 上の merge ボタンや API の merge で作られる merge commit の作者は GitHub が決めるので、どのフックでも止められない。
 ※ Bash は git / gh の書き込みコマンドを含むときだけ見る。署名の文字列を `grep` で探す・説明を書くことは止めない。
 
 ## 自動で走る workflow を入れない

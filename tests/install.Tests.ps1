@@ -74,6 +74,21 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\analyst.md')) 'copies analyst'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\release.md'))) 'does not install the retired release agent'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\content.md')) 'copies content'
+    # A cloud thread never runs install.ps1. It loads only what a clone holds: the root CLAUDE.md
+    # and the skills and agents under .claude\. If one of them moves, the rules stop reaching
+    # that thread without any error, so the layout is pinned here.
+    $repoClaudeMd = Get-Content -LiteralPath (Join-Path $repoRoot 'CLAUDE.md') -Raw
+    Assert-True ($repoClaudeMd -match '(?m)^@rules/global\.md\s*$') 'repo CLAUDE.md imports rules/global.md for a thread that only clones the repo'
+    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
+        $repoSkill = Get-Content -LiteralPath (Join-Path $repoRoot ".claude\skills\$skillName\SKILL.md") -Raw
+        Assert-True ($repoSkill -match "(?m)^name:\s*$skillName\s*$") "repo keeps skill $skillName under .claude/skills"
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot "skills\$skillName"))) "repo has no second copy of skill $skillName at the old place"
+    }
+    foreach ($agentName in @('reviewer', 'marketer', 'analyst', 'content')) {
+        $repoAgent = Get-Content -LiteralPath (Join-Path $repoRoot ".claude\agents\$agentName.md") -Raw
+        Assert-True ($repoAgent -match "(?m)^name:\s*$agentName\s*$") "repo keeps agent $agentName under .claude/agents"
+    }
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'agents'))) 'repo has no second agents folder at the old place'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
     Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'
     $backupNames = @((Get-ChildItem -LiteralPath (Join-Path $claudeDir 'zaya-backups') -Directory).Name)

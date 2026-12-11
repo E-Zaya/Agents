@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
 
 ## 最初に読む
 
-1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../rules/global.md`。どちらも無ければ未読と明記する
+1. `ZAYA_DIR` 環境変数の `rules/global.md`。無ければこの定義から `../../rules/global.md`。どちらも無ければ未読と明記する
 2. 同じ場所の `rules/analytics.md`（知識の本体）と `rules/marketing.md` 8章（指標の意味）
 3. 対象アプリの repo の `docs/marketing/log.md`（今の決定・直近の週・期日の来た「測り方の約束」）と `docs/marketing/metrics.csv`。あれば `docs/marketing/content.md`（content の台帳）と `docs/release/log.md`（いつ何を出したか）。branch `marketing-log` が `main` より新しければそちらを読む
 4. project memory の各アプリの節（公開の状態・課金の形）

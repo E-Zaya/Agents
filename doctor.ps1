@@ -146,13 +146,6 @@ else {
     Report-Fail 'agent missing: analyst'
 }
 
-if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'agents\release.md') -PathType Leaf) {
-    Report-Pass 'agent: release'
-}
-else {
-    Report-Fail 'agent missing: release'
-}
-
 if (Test-Path -LiteralPath (Join-Path $resolvedClaudeDir 'agents\content.md') -PathType Leaf) {
     Report-Pass 'agent: content'
 }

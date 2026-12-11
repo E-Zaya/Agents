@@ -62,6 +62,32 @@ zaya/
   raw/                   ← 生ログ置き場（git に入れない）
 ```
 
+## 新しい端末の準備（Mac / Windows・1回だけ）
+
+新しい PC・Mac を使い始めたら、作業を頼む前に下を全部済ませる。どれかが無いと、build・push・PR の途中で1つずつ止まる（2026-12-02、新しい MacBook で gh も Apple ID も無くて止まった）。
+
+1. GitHub CLI を入れてログインする
+   - Mac: `brew install gh`　Windows: `winget install --id GitHub.cli`
+   - `gh auth login`（GitHub.com → HTTPS → ブラウザでログイン）
+   - `gh auth setup-git`（git の push・clone も同じログインを使う）
+2. git の名前を本人にする（AI の名前のままだと §0-5 違反になる）
+   - `git config --global user.name E-Zaya`
+   - `git config --global user.email 263893198+E-Zaya@users.noreply.github.com`
+3. Mac だけ：Xcode に Apple ID を入れる
+   - Xcode → Settings → Accounts → 「+」→ Apple ID でログイン
+   - 各アプリの target → Signing & Capabilities で「Automatically manage signing」をオンにし、Team に自分の個人 Team を選ぶ。署名証明書は Xcode が作る（自分で作って入れない）
+4. Windows だけ：下の「導入」の `install.ps1` と `doctor.ps1` を実行する
+
+確かめ方（全部通れば準備完了）：
+
+```sh
+gh auth status            # Logged in to github.com account E-Zaya
+git config --global user.name   # E-Zaya
+git ls-remote https://github.com/E-Zaya/Agents HEAD   # 認証付きで読める
+```
+
+Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること。
+
 ## 導入（Windows・5分）
 
 このフォルダはどこに置いてもよい。ルートは `ZAYA_DIR` として自動登録し、ファイル内に絶対パスを重複させない。

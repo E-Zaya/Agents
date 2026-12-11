@@ -74,7 +74,7 @@
 ### 自前の DB（Supabase など）
 
 - 本番 DB には書かない。`select` だけ、返すのは件数だけ。メール・ID・本文を結果に出さない。5未満になる切り方（国別・日別など）をしない — 少人数は個人が分かる
-- cloud から DB には届かず、管理の鍵も持たない。SQL を渡し、ユーザーが SQL Editor で実行して結果を貼る
+- cloud の container から DB には直接届かない。Supabase の connector に見える project（2026-12-11 に見えたのは TypeMon の DB だけ）は、connector の `execute_sql` で上の決まりどおり `select` だけを実行する。見えない project（Futari）は SQL を渡し、ユーザーが SQL Editor で実行して結果を貼る — connector には migration・Edge Function の deploy・project の停止も入っているので、数字を読む作業ではそれらを呼ばない
 - SQL は repo の `docs/marketing/metrics.sql` に置く：週の開始日は先頭の1か所、結果は1行の JSON（キーは上の表の名前）、指標の定義は comment に。schema が変わったら直す
 
 ### SNS
@@ -124,14 +124,15 @@
 - 効いていて触らない方がよい段があれば1行
 - 何をするかは決めない。文言・企画・価格は marketer とユーザーが決める — 数字の担当が打ち手まで決めると、数字が打ち手の言い訳になる
 
-## 6. アプリごとの今（2026-11-30 に確かめた。週次の最初に `asc-apps` で見直す）
+## 6. アプリごとの今（ストアの列は 2026-12-11 に `asc-apps` で確かめた。ほかの列は 2026-11-30 の確認に、その後の決定を足した。週次の最初に `asc-apps` で見直す）
 
 | アプリ | ストア | 使われ方・課金 | Web |
 | --- | --- | --- | --- |
-| TypeMon | 審査待ち。レポートの依頼あり | アプリ内の計測なし（キーボードは通信しない）。ASC の同意ぶんだけ | type-mon.vercel.app に Web Analytics あり |
-| Futari | 未提出 | Supabase（登録・ペア・書いた日・Plus）。SQL を貼ってもらう | Web Analytics なし |
-| サインバイノー | 未提出 | サーバーなし。ASC の同意ぶんだけ | Web Analytics なし（Vercel は別アカウント） |
-| Zaza | ASC に App なし | サーバーなし | 未確認 |
+| TypeMon | 1.0 公開中（2026-11-28 提出）。レポートの依頼あり | 公開中の 1.0 にアプリ内の計測なし（キーボードは通信しない）。ASC の同意ぶんだけ。次の版から、ランキングに参加した人の数と打った文字数が TypeMon の DB に入る（connector で `select`）。課金なし | type-mon.vercel.app に Web Analytics あり |
+| Futari | 1.0 提出の準備中 | Supabase（登録・ペア・書いた日・Plus）。connector に見えないので SQL を貼ってもらう。課金は自動更新のサブスク | Web Analytics なし |
+| サインバイノー | 1.0 提出の準備中 | サーバーなし。ASC の同意ぶんと、買い切り（全章パック）の売上 | Web Analytics なし（Vercel は別アカウント） |
+| Zaza | 1.0 提出の準備中 | サーバーなし。ASC の同意ぶんと、買い切りの売上 | 未確認 |
+| 超やさしい筋トレ | 1.0 提出の準備中 | サーバーなし・解析なし（記録は端末の中だけ）。ASC の同意ぶんと、買い切り 3 パックの売上 | なし |
 | ezaya.dev | — | — | Web Analytics・custom event・Speed Insights あり |
 
 公開前のアプリは「未公開」と1行書き、数字を探さない。

@@ -25,7 +25,6 @@ zaya/
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
     marketing.md         ← 調査・立ち位置・ストア文言・オンボーディングと課金画面・SNS・指標の考え方（marketer の知識）
     analytics.md         ← 数字の取り先・記録の形・どこまで言ってよいか・次に直す所の渡し方（analyst の知識）
-    release.md           ← App Store に出す流れ・誰が何を押すか・App Store Connect の事実・版番号・申告・審査対応（release の知識）
     automation.md        ← push と squash merge を一言なしで進めてよい条件・merge 後の片付け・クラウドの PR 本文の読み直し（英語）
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
   skills/
@@ -39,11 +38,10 @@ zaya/
     reviewer.md          ← 高リスク変更を別コンテキストで採点
     marketer.md          ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
     analyst.md           ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
-    release.md           ← App Store に出す仕事を任せる（不足の洗い出し・文言の入力・審査メモ・申告の答えの表まで。build・提出・公開・申告はユーザーが押す）
   tools/
     asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
     metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
-    release.mjs          ← App Store Connect の今を読む・提出前の不足を出す・ストア文言を検査して下書きの版に入れる
+    release.mjs          ← ストア文言の検査（marketer が使う）。App Store Connect の今と提出前の不足を読むこともできる（release 担当は 2026-11-30 に廃止、`archive/`）
     merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
     ui-text-check.mjs    ← ボタン・タブ・見出しの長さと説明文の形の検査（design.md 8章）。`node tools/ui-text-check.mjs <file>`

@@ -72,7 +72,7 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\reviewer.md')) 'copies reviewer'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\marketer.md')) 'copies marketer'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\analyst.md')) 'copies analyst'
-    Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\release.md')) 'copies release'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\release.md'))) 'does not install the retired release agent'
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'agents\content.md')) 'copies content'
     Assert-True (-not (Test-Path -LiteralPath $legacyVerifyDir)) 'removes known legacy verify from active skills'
     Assert-True (-not (Test-Path -LiteralPath $legacyPlan3Dir)) 'removes known legacy plan3 from active skills'

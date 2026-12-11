@@ -59,6 +59,7 @@ zaya/
     design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
+    AGENTS.app.md        ← アプリの repo に置く AGENTS.md の雛形（test・画面の状態の出し方・build の決まり）
   settings/
     settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
     settings.automation.json ← push と squash merge を自動で進める PC だけに入れる allow・ask・deny と auto mode の文（`install.ps1 -Automation`）

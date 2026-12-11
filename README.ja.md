@@ -24,7 +24,7 @@ zaya/
     design.md            ← UI を作る・直すときの基準（文字・余白・色・動き・AIっぽさ・流れと配置）
     design-web.md / design-ios.md / design-flutter.md ← 環境ごとの確認手順（9章）と型（10.2〜10.4）。作る環境の1つだけ読む
     design-library.md    ← UI の参考資料の一覧（リンク・license・学ぶこと）。基準は design.md が正
-    security.md          ← 商品の完成・リリース・公開のときだけ実行するセキュリティのチェック（結果を貼る）
+    security.md          ← 商品の完成・リリース・公開のときだけ実行するセキュリティのチェック（結果を貼る。アプリ・Supabase・connector の項目も）
     launch.md            ← Webpage・Webサービスの公開前チェック（SEO・OGP・多言語・速度・form・404・analytics）
     app-flow.md          ← アプリを企画から提出まで進める流れ。ユーザーに指摘されたことを段ごとに並べ、次は指摘される前にそろえる
     app-store-review.md  ← App Store に提出する build の審査前チェック（完成度・IAP と復元・サブスク・初めての課金・プライバシー申告・アカウント削除・キーボード拡張・ストアの文と中身の一致・配信）

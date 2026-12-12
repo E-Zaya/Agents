@@ -292,7 +292,7 @@ export const RATIOS = [
 ];
 
 // 1件ずつ独立に起きる数。ここに無い指標は、前の週が3つたまるまで判定しない
-const EVENT_RE = /^(downloads_first|redownloads|purchases|signups|activated|paid_new|web_store_clicks|optin_downloaders|optin_users|first_open|first_success|returned_d7)(\[|$)/;
+const EVENT_RE = /^(downloads_first|redownloads|purchases|signups|activated|paired|paid_new|web_store_clicks|optin_downloaders|optin_users|first_open|first_success|returned_d7)(\[|$)/;
 const fmt = (v) => (v === undefined ? '' : Number.isInteger(v) ? String(v) : v.toFixed(2));
 const signed = (v) => `${v >= 0 ? '+' : ''}${fmt(v)}`;
 

@@ -40,7 +40,7 @@
 | `retention_d1` `retention_d7` `retention_d28` | 入れた日の n 日後に開いた割合（同意した人だけ）。0〜1 で書き、`note` に母数。Apple は28日目で出すので、`marketing.md` の D30 はこれで読む | asc-ui |
 | `web_visitors` `web_pageviews` `web_store_clicks` | Web の訪問者・ページ表示・ストアへのリンクを押した数 | vercel |
 | `sns_posts` `sns_views` `sns_profile_visits` `sns_link_clicks` | その週の合計。1本ごとの数字は content の台帳が正で、ここに写さない | content |
-| `signups` `activated` `active_users` `paid_new` `paid_active` | 自前の DB で数える登録・最初の価値に届いた人・その週に使った人・新しい課金者・有効な課金者。定義は SQL の comment に書く | supabase |
+| `signups` `activated` `paired` `active_users` `paid_new` `paid_active` | 自前の DB で数える登録・最初の価値に届いた人・ふたりがそろった（Futari）・その週に使った人・新しい課金者・有効な課金者。定義は SQL の comment に書く（Futari は `docs/marketing/metrics.sql`） | supabase |
 | `revenue_<通貨>` `spend_<通貨>` | ストア外の売上（振込など）と、使ったお金。通貨ごとに別の指標（`revenue_mnt`） | user |
 | `first_open` `first_success` `returned_d7` | その週に初めて開いた人の数と、そのうち最初の成功に届いた数・7〜13日後にまた開いた数（`week` は初めて開いた週＝コホート）。最初の成功は TypeMon がキーボードを足した、サインバイノーがレッスン 1 本、Zaza が今日の 10 問、筋トレが 1 セット | app-events |
 

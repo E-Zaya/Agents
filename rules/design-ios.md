@@ -25,5 +25,5 @@
 - 画面や sheet の縁に接する形は `ConcentricRectangle()`（iOS 26〜）、他は `.rect(cornerRadius:)`（既定で連続曲線）
 - Large Title は上位の画面だけ。深い詳細画面は inline。左端からのスワイプで戻るを殺さない
 - 動き：値は design.md 4章の Token（`enum Motion` などに1か所）から使う。既定の spring は `.spring(duration: 0.35, bounce: 0)`、押した反応は `.easeOut(duration: 0.12)`（`.snappy` は既定で 0.5秒あり、4章の 100〜160ms より長い）。動きを減らす設定は `@Environment(\.accessibilityReduceMotion)`、`withAnimation` の中では `UIAccessibility.isReduceMotionEnabled` を読む。状態の変化を見せるアイコンは SF Symbols の `.symbolEffect` / `.contentTransition(.symbolEffect(.replace))`。haptic は `.sensoryFeedback(.success / .error / .selection)` を意味のある瞬間だけ（4章）
-- アクセシビリティ：アイコンだけのボタンも文字を持たせる（`Button("追加", systemImage: "plus")` ＋ 必要なら `.labelStyle(.iconOnly)`）、押せるものは `Button`（`onTapGesture` にしない）、`accessibilityReduceMotion` で移動をクロスフェードに、`dynamicTypeSize.isAccessibilitySize` では横並びを縦に（`ViewThatFits`）
+- アクセシビリティ：アイコンだけのボタンも文字を持たせる（`Button("追加", systemImage: "plus")` ＋ 必要なら `.labelStyle(.iconOnly)`）、押せるものは `Button`（`onTapGesture` にしない）、`accessibilityReduceMotion` で移動をクロスフェードに、`dynamicTypeSize.isAccessibilitySize` では横並びを縦に（`ViewThatFits`）。ボタンは `frame(minHeight:)` で高さを最低値にし、下に固定する操作は `safeAreaInset` で置いて本文を隠さない（design.md 7章「大きな文字で崩さない」）
 - 確かめる：上の 9章。

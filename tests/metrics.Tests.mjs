@@ -327,6 +327,29 @@ await test('持っていない日を「ある」と数えない（消えたレ�
   assert.equal(value(ok, 'downloads_first').note, '');
 });
 
+await test('DL が 0 の日は Apple がレポートを作らない：同じ依頼の Discovery がその日を出していれば 0 と読み、欠けにしない', async () => {
+  // TypeMon の 2026-W49 と同じ形：DL は 11-30 に 4 件と 12-04 に 1 件だけ。DL のレポートは中身のある日（P-1・P-2 に行がある日）しか無い
+  const dl = dailyDownloads({ '2026-11-30': 4, '2026-12-04': 1 }, '2026-11-24', '2026-12-10');
+  for (const p of Object.keys(dl)) if (!/\t\d+$/m.test(dl[p].split('\n').slice(1).join('\n'))) delete dl[p];
+  const discHead = ['Date', 'Event', 'Page Type', 'Source Type', 'Counts'];
+  const discovery = {};
+  for (let p = '2026-11-24'; p <= '2026-12-10'; p = day(p, 1)) discovery[p] = tsv(discHead, [1, 2, 3].map((k) => [day(p, -k), 'Impression', 'No page', 'App Store search', '10']));
+  const optin = {}; // 少人数を伏せるので作られない
+  const got = await m.collectWeek(fakeApi({ reports: { discovery, downloads: dl, optin } }), '1', '2026-W49', { today: '2026-12-13' });
+  assert.equal(value(got, 'downloads_first').value, 5);
+  assert.equal(value(got, 'downloads_first').note, '', 'Discovery が出ている日に DL のレポートが無いのは 0 件');
+  assert.equal(value(got, 'impressions').value, 70);
+  assert.equal(value(got, 'optin_downloaders'), undefined, 'Opt In は無くても 0 にしない（少人数を伏せている）');
+  assert.ok(got.warnings.some((w) => w.startsWith('optin:')));
+  // Discovery も無い日（Apple がその日を処理していない）は、今までどおり欠け
+  const noDisc = Object.fromEntries(Object.entries(discovery).filter(([p]) => p !== '2026-12-03'));
+  const gap = await m.collectWeek(fakeApi({ reports: { discovery: noDisc, downloads: dl } }), '1', '2026-W49', { today: '2026-12-13' });
+  assert.match(value(gap, 'downloads_first').note, /^欠け（1日ぶんの確定したレポートが無い: 2026-12-01）/);
+  // 作られる日の翌日までは待つ（まだ作っている途中かもしれない）
+  const soon = await m.collectWeek(fakeApi({ reports: { discovery, downloads: dl } }), '1', '2026-W49', { today: '2026-12-08' });
+  assert.match(value(soon, 'downloads_first').note, /^暫定/);
+});
+
 await test('形の違う本体は数えない（0 にしない）', async () => {
   for (const body of ['', '<html>Access Denied</html>', 'Day\tDownload Type\tCounts\n2026-11-28\tFirst-time Download\t4', tsv(dlHead, [['11/28/2026', 'First-time Download', 'x', 'JP', '4']])]) {
     const reports = { downloads: { ...dailyDownloads({}, '2026-11-24', '2026-12-02'), '2026-11-29': body } };
@@ -460,6 +483,70 @@ await test('trend：抜けた週は空の列にし、隣の列を前週として
   assert.match(refund, /\| purchases \| 2 \| -1 \| -3（まだ判定しない/);
   const yearEnd = m.trend([{ week: '2026-W53', metric: 'signups', value: 3, source: 'supabase', read_on: '2027-01-11', note: '' }, { week: '2027-W01', metric: 'signups', value: 4, source: 'supabase', read_on: '2027-01-11', note: '' }]);
   assert.match(yearEnd, /\| signups \| 3 \| 4 \| \+1（誤差の範囲。2週だけの比べ）/);
+});
+
+await test('アプリ内の回数：その週に初めて開いた人の行にし、無い出来事は 0、まだ増えうる週は暫定', () => {
+  const list = [
+    { app: 'zaza', event: 'first_open', cohort_week: '2026-11-30', n: 12 },
+    { app: 'zaza', event: 'first_success', cohort_week: '2026-11-30', n: 7 },
+    { app: 'zaza', event: 'first_open', cohort_week: '2026-12-07', n: 4 },
+    { app: 'kintore', event: 'first_open', cohort_week: '2026-12-07', n: 99 },
+    { app: 'zaza', event: 'lesson_done', cohort_week: '2026-12-07', n: 5 },
+  ];
+  const rows = m.eventRows(list, 'zaza', '2026-12-15');
+  const get = (w, k) => rows.find((r) => r.week === w && r.metric === k);
+  assert.equal(get('2026-W49', 'first_open').value, 12);
+  assert.equal(get('2026-W49', 'first_open').note, 'その週に初めて開いた人');
+  assert.equal(get('2026-W49', 'first_success').note, 'その週に初めて開いた人', '週の終わりから 7 日たてば確定');
+  assert.equal(get('2026-W49', 'returned_d7').value, 0, '開いた人がいて行が無い出来事は、測って 0');
+  assert.match(get('2026-W49', 'returned_d7').note, /^暫定（2026-12-20 まで/, '7〜13 日目が入りきるまでは増えうる');
+  assert.equal(get('2026-W50', 'first_success').value, 0);
+  assert.match(get('2026-W50', 'first_success').note, /^暫定/);
+  assert.equal(rows.filter((r) => r.metric === 'lesson_done').length, 0, '知らない出来事は入れない');
+  assert.equal(rows.length, 6, 'ほかのアプリの行は入れない');
+  rows.forEach(m.validateRow);
+  assert.throws(() => m.eventRows([{ app: 'zaza', event: 'first_open', cohort_week: '2026-12-07', n: 'x' }], 'zaza', '2026-12-15'), /数でない/);
+});
+
+await test('weekly：5 アプリを 1 つの表に。未公開は「未公開」、公開中は ASC の数と前週比、--write で各 repo に足す', async () => {
+  const root = fs.mkdtempSync(path.join(tmp, 'root-'));
+  fs.mkdirSync(path.join(root, 'Zaza-Lab-Mobile')); // 名前の大小は問わない
+  fs.mkdirSync(path.join(root, 'type-mon-app'));
+  const discHead = ['Date', 'Event', 'Page Type', 'Source Type', 'Counts'];
+  const discovery = {};
+  for (let p = '2026-11-24'; p <= '2026-12-19'; p = day(p, 1)) discovery[p] = tsv(discHead, [1, 2, 3].map((k) => [day(p, -k), 'Impression', 'No page', 'App Store search', '10']));
+  const downloads = dailyDownloads({ '2026-12-02': 3, '2026-12-09': 6 }, '2026-11-24', '2026-12-19');
+  for (const p of Object.keys(downloads)) if (!/\t\d+$/m.test(downloads[p].split('\n').slice(1).join('\n'))) delete downloads[p];
+  const base = fakeApi({ reports: { discovery, downloads } });
+  const api = {
+    ...base,
+    async getAll(p) {
+      const v = /\/v1\/apps\/(\d+)\/appStoreVersions/.exec(p);
+      if (v) return [{ attributes: { versionString: '1.0', appVersionState: v[1] === '6838604757' ? 'READY_FOR_DISTRIBUTION' : 'PREPARE_FOR_SUBMISSION' } }];
+      return base.getAll(p);
+    },
+  };
+  const events = [
+    { app: 'zaza', event: 'first_open', cohort_week: '2026-12-07', n: 40 },
+    { app: 'zaza', event: 'first_success', cohort_week: '2026-12-07', n: 22 },
+    { app: 'zaza', event: 'first_open', cohort_week: '2026-11-23', n: 10 },
+    { app: 'zaza', event: 'returned_d7', cohort_week: '2026-11-23', n: 3 },
+  ];
+  const text = await m.weekly(api, { week: '2026-W50', root, today: '2026-12-20', events });
+  assert.match(text, /\| TypeMon \| 70 \| 0 \| 6・前週比 \+3（誤差の範囲。2週だけの比べ） \| — \|/);
+  assert.match(text, /\| Zaza \| 未公開 \| \| \| \| 40 → 55\.0%（22\/40）\* \| 2026-W48 の人: 3\/10 \|/, '分母が 30 未満は数だけ');
+  assert.match(text, /\| Futari \| 未公開 \| \| \| \| — \| — \|/);
+  assert.match(text, /Futari: repo（futari）が .* に無い/);
+  assert.equal(fs.existsSync(path.join(root, 'type-mon-app', 'docs', 'marketing', 'metrics.csv')), false, '--write なしでは書かない');
+  await m.weekly(api, { week: '2026-W50', root, today: '2026-12-20', events, write: true });
+  const tm = m.latest(m.readMetrics(path.join(root, 'type-mon-app', 'docs', 'marketing', 'metrics.csv')));
+  assert.equal(tm.get('2026-W50|downloads_first').value, 6);
+  assert.equal(tm.get('2026-W49|downloads_first').value, 3, '前の週も読み直して足す');
+  const zz = m.latest(m.readMetrics(path.join(root, 'Zaza-Lab-Mobile', 'docs', 'marketing', 'metrics.csv')));
+  assert.equal(zz.get('2026-W50|first_success').value, 22);
+  assert.equal(zz.get('2026-W50|returned_d7').value, 0);
+  const again = await m.weekly(api, { week: '2026-W50', root, today: '2026-12-20', events, write: true });
+  assert.match(again, /TypeMon 2026-W50: 0 行を/, '同じ読みは二重に足さない');
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -20,11 +20,11 @@
 - 追記だけ。同じ `week`＋`metric` は後の行が正。訂正と確定値は新しい行で足し、過去の行は書き換えない（履歴）
 - 手で編集しない。`metrics.mjs asc-week --csv` と `metrics.mjs add` で足す — 名前・値・週の形を検査する
 - 週は ISO 週（月曜〜日曜、UTC）。`log.md` の `### 2026-W49（11-30〜）` と同じ番号で、Apple の週次レポートとも同じ区切り
-- `source` は出どころ：`asc-api`（道具が読んだ）・`asc-ui`（ASC の画面）・`vercel`・`supabase`・`content`（content の台帳）・`user`（ユーザーが貼った。`note` に画面の名前）
+- `source` は出どころ：`asc-api`（道具が読んだ）・`asc-ui`（ASC の画面）・`app-events`（アプリ内の匿名の回数）・`vercel`・`supabase`・`content`（content の台帳）・`user`（ユーザーが貼った。`note` に画面の名前）
 - Apple の集計は2〜3日で確定する。月曜に読む先週の値は暫定で、道具が `note` の頭に「暫定」と書く。次の週に同じ週を読み直す（値か状態が変わっていれば行が足される）
-- 週のどれかの日について確定したレポートが無いときは、道具が `note` の頭に「欠け」と書く（依頼を週の途中で入れた・長く読まずに消えた・Apple がその日のレポートを作らなかった）。疑わしい日は欠けの側に倒している。欠けた値は実際より小さいことがあるので前週比に使わない。ASC の画面で読めるなら `add` で `asc-ui` の行を足して上書きする
+- 週のどれかの日について確定したレポートが無いときは、道具が `note` の頭に「欠け」と書く（依頼を週の途中で入れた・長く読まずに消えた・Apple がその日を処理しなかった）。疑わしい日は欠けの側に倒している。欠けた値は実際より小さいことがあるので前週比に使わない。ASC の画面で読めるなら `add` で `asc-ui` の行を足して上書きする
 - 確定した値（`asc-ui` で足した値も）は、あとの `asc-week` が暫定・欠けの読みで上書きしない。確定どうしで値が違えば、新しい読みが正になる
-- 未確認（2026-11-30）：件数が0の日に Apple がレポートを作るかどうか。作らないなら、小さいアプリは毎週「欠け」になる。公開後の最初の週に ASC の画面と比べ、そうなら道具の決まりを直す（ユーザーに報告してから）
+- 件数が0の日は、Apple はその日の日次レポートを作らない（2026-12-13 に TypeMon の DL で確かめた。DL のある日の instance だけがあり、同じ依頼の Discovery は毎日ある）。道具は、同じ依頼のほかの日次レポートがその日を出していれば、DL と Discovery の無いレポートを「0 件」と読む（作られる日の翌日を過ぎてから）。Opt In は DL が 5 件あった週も作られない（少人数を伏せる）ので 0 と読まない。購入はまだ確かめていない（最初の課金の週に ASC の画面と比べる）ので、0 件の日は今までどおり欠けになる
 - 記録は branch `marketing-log` に積み、open な PR があればそこへ push する。週ごとに新しい PR を作らない — merge はユーザーが言ったときだけなので、PR が溜まる。読むときは `origin/main` と `origin/marketing-log` の新しい方
 - 新しい指標の名前を作る前に、その repo の `metrics.csv` と下の表にある名前を見る — 同じ物に2つ名前が付くと推移が切れる
 
@@ -42,6 +42,7 @@
 | `sns_posts` `sns_views` `sns_profile_visits` `sns_link_clicks` | その週の合計。1本ごとの数字は content の台帳が正で、ここに写さない | content |
 | `signups` `activated` `active_users` `paid_new` `paid_active` | 自前の DB で数える登録・最初の価値に届いた人・その週に使った人・新しい課金者・有効な課金者。定義は SQL の comment に書く | supabase |
 | `revenue_<通貨>` `spend_<通貨>` | ストア外の売上（振込など）と、使ったお金。通貨ごとに別の指標（`revenue_mnt`） | user |
+| `first_open` `first_success` `returned_d7` | その週に初めて開いた人の数と、そのうち最初の成功に届いた数・7〜13日後にまた開いた数（`week` は初めて開いた週＝コホート）。最初の成功は TypeMon がキーボードを足した、サインバイノーがレッスン 1 本、Zaza が今日の 10 問、筋トレが 1 セット | app-events |
 
 内訳は `名前[dim=値]`：`downloads_first[source=search]`（`search` `browse` `web` `app` `other`）、`downloads_first[territory=JP]`（国は全部出す。読むのは上の数件でよい）。
 
@@ -64,6 +65,24 @@
 - 画面の Conversion Rate は（初回＋再 DL）÷ unique device の表示。API の unique は行をまたいで足せないので、同じ率は API からは作れない。道具が出す「表示→ページ」「ページ→初回DL」は回数の比で別物 — 名前を混ぜない
 - 画面でしか読めないもの：Retention（D1・D7・D28）、Benchmarks（同じ分類のアプリの25・50・75パーセンタイル）、unique の Conversion Rate。月に1回、ブラウザで読むか貼ってもらう
 - 日付は UTC。Sales and Trends は復元を再 DL に数えるので、数は合わない。入金の確定額は Payments and Financial Reports（ユーザーが見る）で、API の `proceeds_usd` は見込み
+
+### アプリ内の匿名の回数（`app_events`）
+
+- 2026-12-13 ユーザー決定。TypeMon・サインバイノー・Zaza・筋トレが、初めて開いた・最初の成功・7〜13日後にまた開いた を 1 台につき各 1 回だけ、TypeMon の Supabase（project `qwlygeriauxrvatpdrmt`）の表 `app_events` に送る。ID も中身も無い（表と関数は E-Zaya/type-mon-app の `supabase/migrations/0003`）。release build だけが送るので、TestFlight と公開版の人だけが数に入る。Futari は自前の DB で数える（下の「自前の DB」）
+- 読み方：Supabase の connector の `execute_sql` で次の `select` だけを実行し、結果の JSON を file に置いて `weekly --events <file>` に渡す。5 未満の切り方をしない決まりは、アプリ・出来事・週の 3 つで切るだけなので当たらない（人を見分ける列が無い）
+
+```sql
+select app, event, cohort_week::text as cohort_week, count(*)::int as n
+from public.app_events
+where cohort_week >= (now() at time zone 'utc')::date - 63
+group by 1, 2, 3 order by 1, 2, 3;
+```
+
+- 率は `first_success ÷ first_open`、`returned_d7 ÷ first_open`（同じ週の人どうし）。7日後は、今週の人はまだ数え終わっていないので、2 週前の人で見る（`weekly` がそうする）。版を更新した前からの利用者は、更新後に初めて開いた週の人として 1 回数えられる
+
+### 5 アプリの週次（コマンド 1 つ）
+
+`node tools/metrics.mjs weekly --events <file> --write` が、5 アプリの終わった最後の週を 1 つの表（project chat に貼れる Markdown）にし、各 repo の `docs/marketing/metrics.csv` に ASC の数（前の週の読み直しも）とアプリ内の回数を足す。repo は Agents の 1 つ上の folder を探す（`--root` で変える）。`--write` なしは表だけ。足したあとは各 repo の branch `marketing-log` に commit する
 
 ### Web（Vercel Web Analytics）
 
@@ -124,15 +143,15 @@
 - 効いていて触らない方がよい段があれば1行
 - 何をするかは決めない。文言・企画・価格は marketer とユーザーが決める — 数字の担当が打ち手まで決めると、数字が打ち手の言い訳になる
 
-## 6. アプリごとの今（ストアの列は 2026-12-11 に `asc-apps` で確かめた。ほかの列は 2026-11-30 の確認に、その後の決定を足した。週次の最初に `asc-apps` で見直す）
+## 6. アプリごとの今（ストアの列は 2026-12-13 に `asc-apps` で確かめた。ほかの列は 2026-11-30 の確認に、その後の決定を足した。週次の最初に `asc-apps` で見直す）
 
 | アプリ | ストア | 使われ方・課金 | Web |
 | --- | --- | --- | --- |
-| TypeMon | 1.0 公開中（2026-11-28 提出）。レポートの依頼あり | 公開中の 1.0 にアプリ内の計測なし（キーボードは通信しない）。ASC の同意ぶんだけ。次の版から、ランキングに参加した人の数と打った文字数が TypeMon の DB に入る（connector で `select`）。課金なし | type-mon.vercel.app に Web Analytics あり |
-| Futari | 1.0 提出の準備中 | Supabase（登録・ペア・書いた日・Plus）。connector に見えないので SQL を貼ってもらう。課金は自動更新のサブスク | Web Analytics なし |
-| サインバイノー | 1.0 提出の準備中 | サーバーなし。ASC の同意ぶんと、買い切り（全章パック）の売上 | Web Analytics なし（Vercel は別アカウント） |
-| Zaza | 1.0 提出の準備中 | サーバーなし。ASC の同意ぶんと、買い切りの売上 | 未確認 |
-| 超やさしい筋トレ | 1.0 提出の準備中 | サーバーなし・解析なし（記録は端末の中だけ）。ASC の同意ぶんと、買い切り 3 パックの売上 | なし |
+| TypeMon | 1.0 公開中（2026-11-28 提出）。レポートの依頼あり | 公開中の 1.0 にアプリ内の計測なし（キーボードは通信しない）。ASC の同意ぶんだけ。次の版から、アプリ内の匿名の回数（最初の成功＝キーボードを足した）と、ランキングに参加した人の数・打った文字数が TypeMon の DB に入る（connector で `select`）。課金なし | type-mon.vercel.app に Web Analytics あり |
+| Futari | 1.0 提出の準備中。レポートの依頼あり（2026-12-13） | Supabase（登録・ペア・書いた日・Plus）。connector に見えないので SQL を貼ってもらう。課金は自動更新のサブスク | Web Analytics なし |
+| サインバイノー | 1.0 提出の準備中。レポートの依頼あり（2026-12-13） | サーバーなし。アプリ内の匿名の回数（レッスン 1 本）、ASC の同意ぶん、買い切り（全章パック）の売上 | Web Analytics なし（Vercel は別アカウント） |
+| Zaza | 1.0 提出の準備中。レポートの依頼あり（2026-12-13） | サーバーなし。アプリ内の匿名の回数（今日の 10 問）、ASC の同意ぶん、買い切りの売上 | 未確認 |
+| 超やさしい筋トレ | 1.0 提出の準備中。レポートの依頼あり（2026-12-13） | サーバーなし（記録は端末の中だけ）。アプリ内の匿名の回数（1 セット）、ASC の同意ぶん、買い切り 3 パックの売上 | なし |
 | ezaya.dev | — | — | Web Analytics・custom event・Speed Insights あり |
 
 公開前のアプリは「未公開」と1行書き、数字を探さない。

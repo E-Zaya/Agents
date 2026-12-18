@@ -7,6 +7,7 @@
 
 - **Simulator が使える場合** — 対応する最小・最大の iPhone（iPad 対応なら iPad も）でスクショを撮り、Dark Mode と最大文字サイズ（AX5）、変更した操作を確認する。端末・OS・build と操作結果を残す
 - **Simulator が使えない場合** — Linux でプロジェクトの type-check（例：`scripts/typecheck-ui/run.sh`）を実行し、コマンドと出力を残す。実機では同じ変更を含む build で見た目と操作を確認し、端末・OS・build、スクショまたは録画と操作結果を残す。実行できなかった型検査や端末・表示条件は個別に未検証と書く。shim が通っても Apple SDK での build や見た目の確認にはならない
+- **読み上げ・大きな文字の自動監査** — XCUITest で主な画面を開くたびに `try app.performAccessibilityAudit()` を呼ぶ（iOS 17 以上）。読み上げの名前が無い・文字が切れる・コントラスト不足・小さい tap 領域を落とす。わざと外すときは種類と理由を test に書く。監査は自動で見つかる物だけなので、VoiceOver で 1 本の道筋を通すのは別に要る — 目で見る確認は、読み上げの名前の抜けと大きな文字での切れを見落とす。[Performing accessibility audits](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:))
 
 ## 10.2 iOS（SwiftUI）
 

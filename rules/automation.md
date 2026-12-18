@@ -29,6 +29,8 @@ Posting a review or a comment on a PR (`gh api repos/<owner>/<repo>/pulls/<n>/re
 
 Pushing straight to `main` or `master` (not through a PR) keeps the typed line.
 
+Stacked PRs (each PR based on the one before it): after the parent is squash merged, change the child's base to `main` (`gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -f base=main`) before merging the child, and check on GitHub that the merged commit is on `main`. Merging a child whose base is still the parent's branch puts it into that branch, not `main`. In TypeMon on 2026-12-12, seven of seventeen stacked PRs landed in the previous branches this way and had to be carried to `main` in one more PR (#218). If GitHub answers "Base branch was modified", wait a few seconds and try again.
+
 How the settings back this up: `~/.claude/settings.json` allows `git push` and `gh pr merge --squash` and denies the forbidden flags. Permission rules cannot see "checks are green" or "touches money", so rules 1 and 4 are this file's job, not the settings'.
 
 ## 2. Once the work is on GitHub, the thread deletes what it made

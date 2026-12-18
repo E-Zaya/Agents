@@ -15,13 +15,14 @@ import { basename } from 'node:path';
 // Post text limits. `max` is the platform's hard limit in code points; `lead` is how much shows before "more".
 // `tags` is the largest number of hashtags worth sending. Sources and dates: rules/content.md §4.
 export const KINDS = {
-  tiktok: { max: 2200, lead: 90, tags: 5 },
-  reels: { max: 2200, lead: 125, tags: 5 },
-  'shorts-title': { max: 100, lead: 40, tags: 3 },
+  tiktok: { max: 2200, lead: 90, tags: 5, post: true },
+  reels: { max: 2200, lead: 125, tags: 5, post: true },
+  'shorts-title': { max: 100, lead: 40, tags: 3, post: true },
   'shorts-desc': { max: 5000, tags: 3 },
-  x: { max: 280, tags: 2, weighted: true },
-  threads: { max: 500, tags: 1 },
-  facebook: { max: 63206, lead: 125, tags: 3 },
+  x: { max: 280, tags: 2, weighted: true, post: true, noLink: true },
+  'x-reply': { max: 280, tags: 2, weighted: true, post: true },
+  threads: { max: 500, tags: 1, post: true },
+  facebook: { max: 63206, lead: 125, tags: 3, post: true },
   appstore: { max: 4000, store: true },
   'appstore-promo': { max: 170, store: true },
   'blog-title': { max: 60, lead: 32 },
@@ -51,7 +52,14 @@ const PHRASES = [
   /whether you're/i, /not just .{1,40}, it's/i, /—/,
   // The maker's words leaking into what viewers read (rules/content.md §4).
   /(教材|素材)から/, /着地/, /台帳/,
+  // Pleas and sympathy instead of content (rules/content.md §4).
+  /よろしくお願いします/, /応援(して|よろしく|お願い)/, /ぜひ.{0,10}(ダウンロード|使って|見て)/, /寝ずに/,
+  /please (download|support|check)/i,
 ];
+
+// A post whose first line is an announcement only means something to people who already follow the account
+// (rules/content.md §4). Warn on the first line of post kinds.
+const ANNOUNCE = /(リリースしました|リリース(の)?お知らせ|お知らせ|公開しました|新しいアプリ|新アプリ|\b(released|now available|now live|launch(ed|ing)?|announc(e|ing))\b)/i;
 
 const results = { pass: 0, fail: 0, warn: 0 };
 const say = (level, where, msg) => {
@@ -105,6 +113,12 @@ function checkText(kind, text, where) {
   else say('PASS', where, `${kind}: ${len}/${rule.max} characters`);
   if (rule.tags !== undefined && hashtags(body).length > rule.tags)
     say('FAIL', where, `${kind}: ${hashtags(body).length} hashtags > ${rule.tags}`);
+  if (rule.post) {
+    const m = ANNOUNCE.exec(body.split('\n')[0]);
+    if (m) say('WARN', where, `${kind}: first line opens with an announcement ("${m[0]}"); start with what the reader gets, a number or a surprise`);
+  }
+  if (rule.noLink && /https?:\/\//.test(body))
+    say('WARN', where, `${kind}: link in the post itself; put it in your own reply (a \`x-reply\` block)`);
   if (rule.lead) {
     const first = body.split('\n')[0];
     if (cp(first).length > rule.lead)

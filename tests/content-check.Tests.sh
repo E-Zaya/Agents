@@ -45,6 +45,11 @@ run 1 'black square in store text is stopped' 'store rejects' --as appstore "$(f
 run 0 'other shapes warn in store text' 'may reject: ▲' --as appstore "$(file store-shape.txt '▲ More')"
 run 0 'bullet and guillemets pass in store text' 'appstore: ' --as appstore "$(file store-ok.txt $'• «Сайн байна уу»\n• Latin = Cyrillic')"
 run 1 'empty post is stopped' 'empty' --as tiktok "$(file empty.txt '')"
+run 0 'an announcement as the first line warns' 'first line opens with an announcement' --as x "$(file x-announce.txt $'新しいアプリをリリースしました！\nモンゴル語を学べます。')"
+run 0 'an announcement further down does not warn' 'warn=0' --as threads "$(file th-later.txt $'キーボード、交換日記、モンゴル語、筋トレ。\n4 本とも App Store に公開しました。')"
+run 0 'a link in the X post itself warns' 'link in the post itself' --as x "$(file x-link.txt $'unuudur と打つと өнөөдөр。\nhttps://example.com/a')"
+run 0 'a link in your own reply passes' 'warn=0' --as x-reply "$(file x-reply.txt $'ここから入れられます。\nhttps://example.com/a')"
+run 0 'a plea for support warns' 'phrase to rewrite: "応援して"' --as x "$(file x-plea.txt '寝る間を惜しんで作りました。応援してください')"
 run 1 'unknown kind is stopped' 'unknown kind' --as myspace "$(file kind.txt 'x')"
 
 echo '--- look-alike letters'

@@ -112,6 +112,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 有料の中身があるアプリは、キーワードから「無料」を外す。説明文に円の値段を書かない — 値段は国で違う（サインバイノー・Zaza）
 - App Store Connect でアプリや商品を作ったら、一覧を reload して1つだけできたことを見る — 二重作成を防ぐ
 - 2言語以上のアプリは、最初の版から Info.plist に `UIPrefersShowingLanguageSettings`（true）を入れる。iOS は端末の言語が1つだと、設定にアプリごとの Language を出さず、英語だけの iPhone ではモンゴル語の訳があっても英語で開く。Simulator の端末の言語を1つにして、設定に Language が出ることを見る — 筋トレで効くのを確かめ（#65）、Futari にも入れた（#262、2026-12-14）
+- Android を Google Play で出すときの前提：2023-11-13 より後に作った個人の開発者アカウントは、12 人以上が 14 日続けて参加する closed test を終えてからでないと本番を申請できない（[Google の説明](https://support.google.com/googleplay/android-developer/answer/14151465)）。募集は build ができた日に始める。新しいアプリと更新は 2026-08-31 から Android 16（API 36）以上を target にする（[target API の決まり](https://support.google.com/googleplay/android-developer/answer/11926878)）。配信先から EEA と英国を外す（2026-12-18 ユーザー「EU外す」。App Store の EU を外すのと同じ）— TypeMon の Android で、14 日の test と API 36 を公開の直前に知った（2026-12-13〜18）
 
 ## 9. 提出の前
 

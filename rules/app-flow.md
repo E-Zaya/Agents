@@ -63,6 +63,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 
 ## 5. 実装
 
+- 画面や機能を作る前に、受け入れの場面（「〇〇の状態で △ を押すと □ が見える」を 5〜15 行）を書き、別 context に足りない場面を足させてから作る。書き方は `done-conditions.md`「画面・機能の受け入れの場面」（2026-12-18 ユーザーが採った案）
 - Web 版や試作を元にアプリを作る・そろえるときは、元の全画面を1機能ずつ突き合わせ、「元にあってアプリに無い物」の一覧を先に出す。入れない物には理由を書く。文言は元の訳を使う — 「futariのWeb版をResponsive designで本当にみた？大事なところ結構抜けてる」。19 件抜けていた（Futari 2026-12-11）
 - 画面の状態（空・読み込み中・権限なし・買えない・結果）ごとに Debug の起動引数を作る — 全状態を撮れて、レビューとストア画像に使える（TypeMon・筋トレ・Futari）
 - cloud で compile できない Swift の UI は、PR に「Xcode build 未確認」と書き、MacBook の Archive まで通してから完了と言う — `swiftc -parse` は通って Archive で落ちた：`catch` の中の `@State` に `self.` が無い、closure の中で同名の `@State` に代入、actor の隔離、`Transaction` の曖昧さ（Futari 2026-11-30〜12-10）

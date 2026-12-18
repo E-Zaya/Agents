@@ -65,6 +65,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 
 - Web 版や試作を元にアプリを作る・そろえるときは、元の全画面を1機能ずつ突き合わせ、「元にあってアプリに無い物」の一覧を先に出す。入れない物には理由を書く。文言は元の訳を使う — 「futariのWeb版をResponsive designで本当にみた？大事なところ結構抜けてる」。19 件抜けていた（Futari 2026-12-11）
 - 画面の状態（空・読み込み中・権限なし・買えない・結果）ごとに Debug の起動引数を作る — 全状態を撮れて、レビューとストア画像に使える（TypeMon・筋トレ・Futari）
+- アプリごとに主な道筋を 3〜5 本決め（はじめて起動 → 紹介 → 最初の 1 本を終える／次の日に開いて続きから／有料の所 → 課金画面 → やめて戻る／復元）、XCUITest か Flutter の `integration_test` で押して進め、最後の画面の文字まで確かめる。別 context のレビューには画像だけでなく、この結果と録画を渡す — 状態ごとの画面を 1 枚ずつ採点しても、押したあと次へ進めるかは分からない。Anthropic の実験では、評価役が動くアプリを実際に操作して初めて見つかった不具合があった。[Harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps)・[Flutter integration tests](https://docs.flutter.dev/testing/integration-tests)
 - cloud で compile できない Swift の UI は、PR に「Xcode build 未確認」と書き、MacBook の Archive まで通してから完了と言う — `swiftc -parse` は通って Archive で落ちた：`catch` の中の `@State` に `self.` が無い、closure の中で同名の `@State` に代入、actor の隔離、`Transaction` の曖昧さ（Futari 2026-11-30〜12-10）
 - Simulator で見ただけの物は「実機未確認」と書く。キーボードは Release build を速打ち（30〜60ms 間隔）でも確かめる — 写真背景は Simulator で出て実機で真っ白（TypeMon build 11）、固まりは 200ms 間隔では出なかった（TypeMon 2026-12-11）
 - 既存の code に formatter をかけない。かけるのは新しいファイルだけ — ファイル全体が書き換わって差分が読めなくなる（サインバイノー・Zaza）
@@ -113,3 +114,4 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 2 版目からは、前の版（App Store か TestFlight の最後の build）を入れて記録を作り、新しい build を上から入れて、記録が全部残ることを見る。消してから入れ直す確認では分からない — 今までの確認は新しく入れたときだけだった（2026-12-18 ユーザーが採った案）
 - リリースが近い版では、言われる前に「足りない物・洗練できる所」を洗い出し、直しを PR にして一覧で渡す（merge は別）— 「他に今から改善できる、最高のアプリにするため足りないもの、せんれんさせるものあればやっておいて」（2026-12-10、リリースの前日）
 - 提出・公開・申告（年齢区分・プライバシーの回答・契約・口座と税）はユーザーが押す。文言の入力と保存は頼まれればこちらで行う（2026-12-10）
+- 出す前と大きな変更のあとは、5章の主な道筋の test を Simulator で全部通し、通した build と結果を報告に書く（2026-12-18 ユーザーが採った案）

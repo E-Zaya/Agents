@@ -10,6 +10,7 @@
 - コマンド: test `<swift test / flutter test>` / 静的検査 `<flutter analyze など>` / Simulator 用 build `<xcodebuild … / flutter build ios --simulator>`
 - 色・書体・寸法: <値の置き場所のファイル。画面に直書きしない>
 - 画面の状態の出し方: <Debug の起動引数や、全画面を組む test。課金・空・エラーを Simulator で出す方法>
+- 主な道筋の test: <XCUITest / integration_test の置き場所と流し方。道筋 3〜5 本の名前（`app-flow.md` 5章）>
 - 完了の確かめ方: <test が通る ＋ Simulator の画面（小さい端末・最大の文字・dark）。Mac を使えないときは「Xcode build 未確認」と書く>
 - build と TestFlight: MacBook で回し、毎回ユーザーに確かめる。build 番号は App Store Connect の最新より大きく
 - 課金: <商品 ID と値段の置き場所。無ければ「なし」>

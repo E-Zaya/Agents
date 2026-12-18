@@ -110,6 +110,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - Feedback の窓がメールと本文を送るアプリは、App Privacy を「収集なし」にできない。README・ストア文の「データを集めない」と食い違わせない（Zaza 2026-12-10）
 - 有料の中身があるアプリは、キーワードから「無料」を外す。説明文に円の値段を書かない — 値段は国で違う（サインバイノー・Zaza）
 - App Store Connect でアプリや商品を作ったら、一覧を reload して1つだけできたことを見る — 二重作成を防ぐ
+- 2言語以上のアプリは、最初の版から Info.plist に `UIPrefersShowingLanguageSettings`（true）を入れる。iOS は端末の言語が1つだと、設定にアプリごとの Language を出さず、英語だけの iPhone ではモンゴル語の訳があっても英語で開く。Simulator の端末の言語を1つにして、設定に Language が出ることを見る — 筋トレで効くのを確かめ（#65）、Futari にも入れた（#262、2026-12-14）
 
 ## 9. 提出の前
 

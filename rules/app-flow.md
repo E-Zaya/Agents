@@ -68,6 +68,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - cloud で compile できない Swift の UI は、PR に「Xcode build 未確認」と書き、MacBook の Archive まで通してから完了と言う — `swiftc -parse` は通って Archive で落ちた：`catch` の中の `@State` に `self.` が無い、closure の中で同名の `@State` に代入、actor の隔離、`Transaction` の曖昧さ（Futari 2026-11-30〜12-10）
 - Simulator で見ただけの物は「実機未確認」と書く。キーボードは Release build を速打ち（30〜60ms 間隔）でも確かめる — 写真背景は Simulator で出て実機で真っ白（TypeMon build 11）、固まりは 200ms 間隔では出なかった（TypeMon 2026-12-11）
 - 既存の code に formatter をかけない。かけるのは新しいファイルだけ — ファイル全体が書き換わって差分が読めなくなる（サインバイノー・Zaza）
+- 公開したアプリで、端末に保存するデータの形（SwiftData のモデル、Flutter の保存の形、DB の列）を変えるときは、前の版の形のデータを読めることを test 1 本で確かめる。SwiftData は `VersionedSchema` と `SchemaMigrationPlan` で版を持つ — 5 アプリとも 2026-12-13 に初版を出し、次からはすべて「更新」になる。筋トレの記録は端末の中だけで、消えたら戻せない。[SchemaMigrationPlan](https://developer.apple.com/documentation/swiftdata/schemamigrationplan)
 
 ## 6. build・Simulator・TestFlight
 
@@ -109,5 +110,6 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 
 - ストアの文・画像・審査メモ・プライバシーポリシーの数字と機能を、提出する build の中身と1つずつ突き合わせる。見た目や機能を変えた版では必ず直す — 2026-12-11 の確認で5アプリすべてに食い違いがあった（「17 のテーマ」→ 5、「70 の文法カード」→ 85、画像の「48種目」→ 100、文字の音しか無いのに「ネイティブの発音と復習つき」、写真背景とランキングが Full Access を使うのに「フルアクセス不要」）。`app-store-review.md`
 - 出す前に、小さい端末（iPhone SE）で全画面、文字最大、dark、通しで crash なし、検索 0 件の表示、版番号、`ITSAppUsesNonExemptEncryption` を見る（TypeMon・筋トレ 2026-12-10）
+- 2 版目からは、前の版（App Store か TestFlight の最後の build）を入れて記録を作り、新しい build を上から入れて、記録が全部残ることを見る。消してから入れ直す確認では分からない — 今までの確認は新しく入れたときだけだった（2026-12-18 ユーザーが採った案）
 - リリースが近い版では、言われる前に「足りない物・洗練できる所」を洗い出し、直しを PR にして一覧で渡す（merge は別）— 「他に今から改善できる、最高のアプリにするため足りないもの、せんれんさせるものあればやっておいて」（2026-12-10、リリースの前日）
 - 提出・公開・申告（年齢区分・プライバシーの回答・契約・口座と税）はユーザーが押す。文言の入力と保存は頼まれればこちらで行う（2026-12-10）

@@ -14,6 +14,7 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 
 - 大きな文字（design.md 7章「大きな文字で崩さない」）は、横並びを `Wrap` か `LayoutBuilder` で縦に替え、ボタンは `ConstrainedBox` の最小高さにして高さを固定せず、長い文は `Flexible` で折り返す — 横1行の `Row` のままだと、文字を大きくしたとき値段と名前がぶつかる
 - Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
+- 画面の test（golden・スクショの書き出し）では、アプリが使う書体を全部 `FontLoader` で読み込み、OS の書体（Hiragino Sans など）を名前で指している所には同じ字の入った書体を同じ名前で読ませる。読み込まないと文字が「■」の四角になる。「■」を見たら、不具合と書く前に書体を疑う — Zaza の読解の文が四角になり、レビューがアプリの伏せ字と読んだ（Zaza #96、2026-12-13）
 - 主な画面の widget test に `meetsGuideline` を 4 つ入れる：`androidTapTargetGuideline`・`iOSTapTargetGuideline`・`labeledTapTargetGuideline`・`textContrastGuideline`（`tester.ensureSemantics()` のあとで `expectLater(tester, meetsGuideline(...))`）。わざと外すときは理由を test に書く — 押せる大きさ・読み上げの名前・文字のコントラストは、画面を見ても抜けに気づきにくいため。[Accessibility testing](https://docs.flutter.dev/ui/accessibility/accessibility-testing)
 - Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
 

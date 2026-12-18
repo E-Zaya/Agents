@@ -25,6 +25,7 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 - 画面の幅で配置を変える（端末の種類や向きで分けない。`MediaQuery.sizeOf` / `LayoutBuilder`）：compact 〜599（`NavigationBar` 3〜5個、余白 16）／ medium 600〜839（`NavigationRail`、余白 24）／ expanded 840〜1199（rail か drawer、一覧と詳細の2枚）／ large 1200〜。本文は最大 640〜800 で中央に置き、伸ばさない。向きを固定しない
 - 形（Material 3 の段）：0 / 4 / 8 / 12 / 16 / 28 / 全丸。素材の角丸があればそれを3段に当てる
 - 色：`ColorScheme` の役割（primary / onPrimary / surface / surfaceContainer* / outline / error）に素材のトークンを入れる。`fromSeed` を使うなら seed は素材の主色。壁紙の色（Dynamic Color）は依頼が無ければ使わない — ブランドの色が端末ごとに変わる
+- 起動画面の地の色（iOS は `LaunchBackground`、Android は `launch_background` と Android 12 以降の splash の `windowSplashScreenBackground`）は、最初に開く画面の地の色と同じにし、ライトとダークの対で持つ。Flutter の初期の白のまま残さない — サインバイノーはアプリの色に変えてある（Futari の iOS でも #266 で直した、2026-12-18）
 - 奥行きは surface の色の段（tonal elevation）で付け、任意の影を足さない
 - 動き（Material 3 の spring、damping / stiffness）：小さい部品 0.9 / 1400、画面の一部（シート・drawer）0.9 / 700、全画面 0.9 / 300。色・透明度は damping 1.0（3800 / 1600 / 800）。時間で書くなら `Durations.short4`（200ms）〜`medium2`（300ms）と `Easing.emphasizedDecelerate`（出る）/ `emphasizedAccelerate`（消える、出るより短く）。`MediaQuery.disableAnimations` で切る
 - 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける

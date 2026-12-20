@@ -1,0 +1,22 @@
+{
+  "name": "short-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Starter for a short vertical video made in code (rules/content.md chapter 3). Copy this folder, edit edits/example.json, run the scripts.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "draft": "node scripts/build.mjs edits/example.json out/draft.mp4 --draft",
+    "joins": "node scripts/frames.mjs joins out/draft.mp4 edits/example.json",
+    "final": "node scripts/build.mjs edits/example.json out/final.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.529",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.529"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

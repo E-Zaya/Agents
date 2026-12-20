@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "tokens": {
+    "ground": "#F6F5F1",
+    "ink": "#22262E",
+    "soft": "#4A505C",
+    "accent": "#2557CB",
+    "font": "sans-serif"
+  },
+  "fonts": [],
+  "sound": "ticks",
+  "screens": [
+    {"dur": 2.0, "lines": [{"text": "最初の画面の文字", "size": 92}], "mark": {"x": 0.41, "y": 0.7, "w": 0.18}},
+    {"dur": 2.4, "lines": [{"text": "中身 1", "size": 120, "color": "accent"}, {"text": "1 画面に 1 つ", "size": 52, "weight": 500, "color": "soft"}], "mark": {"x": 0.28, "y": 0.7, "w": 0.1}},
+    {"dur": 2.4, "lines": [{"text": "中身 2", "size": 120, "color": "accent"}, {"text": "読む間もゆっくり動く", "size": 52, "weight": 500, "color": "soft"}], "mark": {"x": 0.62, "y": 0.7, "w": 0.1}},
+    {"dur": 2.6, "lines": [{"text": "着地の 1 文", "size": 100}], "mark": {"x": 0.25, "y": 0.7, "w": 0.5}},
+    {"dur": 2.0, "lines": [{"text": "しめの文字", "size": 92}]}
+  ]
+}

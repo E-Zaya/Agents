@@ -163,7 +163,10 @@ function main() {
     }
 
     // --- black and frozen stretches
-    const det = run('ffmpeg', ['-v', 'info', '-nostats', '-i', file, '-map', '0:v:0', '-vf', 'blackdetect=d=0.1:pix_th=0.10,freezedetect=n=0.001:d=0.5', '-f', 'null', '-']).stderr || '';
+    // n=0.0001: a stretch counts as frozen only when nothing changes at all. A slow push under a line that is
+    // being read (content.md 3.7) changes about 0.01% of full scale a frame and must not be reported as a hold;
+    // measured on templates/video, the default 0.001 called its slow pushes still for half the video.
+    const det = run('ffmpeg', ['-v', 'info', '-nostats', '-i', file, '-map', '0:v:0', '-vf', 'blackdetect=d=0.1:pix_th=0.10,freezedetect=n=0.0001:d=0.5', '-f', 'null', '-']).stderr || '';
     for (const b of intervals(det, 'black_start', 'black_end')) {
       const end = b.end ?? dur;
       if (b.start > 0.05 && end < dur - 0.05) say('WARN', `black frames ${t(b.start)}〜${t(end)}: no empty frame between scenes`);

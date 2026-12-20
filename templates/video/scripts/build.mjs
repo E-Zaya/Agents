@@ -33,8 +33,13 @@ if (!Array.isArray(edit.screens) || edit.screens.length < 2) problems.push('scre
 for (const [i, s] of (edit.screens ?? []).entries()) {
   if (!(s.dur >= 0.8 && s.dur <= 7)) problems.push(`screen ${i + 1}: dur ${s.dur} s is outside 0.8-7 s`);
   if (!Array.isArray(s.lines) || s.lines.length < 1 || s.lines.length > 3) problems.push(`screen ${i + 1}: 1 to 3 lines`);
-  const chars = (s.lines ?? []).reduce((n, l) => n + [...String(l.text ?? '')].length, 0);
-  if (chars / s.dur > 8) problems.push(`screen ${i + 1}: ${chars} characters in ${s.dur} s is faster than anyone reads (8 a second at most)`);
+  // Reading speed, the same counting as content-check.mjs (content.md 3.3): Japanese 6 a second with a
+  // half-width character as 0.5, English and Mongolian 17 a second. "lang" in the edit overrides the guess.
+  const text = (s.lines ?? []).map((l) => String(l.text ?? '')).join('').replace(/\s/g, '');
+  const ja = edit.lang ? edit.lang === 'ja' : /[\u3040-\u30ff\u4e00-\u9fff]/.test((edit.screens ?? []).flatMap((x) => x.lines ?? []).map((l) => l.text).join(''));
+  const units = [...text].reduce((n, c) => n + (ja && c.codePointAt(0) < 0x2e80 ? 0.5 : 1), 0);
+  const limit = ja ? 6 : 17;
+  if (units / s.dur > limit) problems.push(`screen ${i + 1}: ${units} units in ${s.dur} s reads at ${(units / s.dur).toFixed(1)} a second, over ${limit} (${ja ? 'ja' : 'en / mn'}); it needs ${(units / limit).toFixed(1)} s`);
 }
 for (const k of ['ground', 'ink', 'soft', 'accent', 'font']) if (!edit.tokens?.[k]) problems.push(`tokens.${k} is missing (take it from the app's tokens)`);
 if (problems.length) { console.error(problems.map((p) => `[FAIL] ${p}`).join('\n')); process.exit(1); }

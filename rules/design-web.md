@@ -8,22 +8,8 @@
 0. **機械の検査**：UI を変えた PR ごとに、dev か preview の URL に `node "$ZAYA_DIR/tools/web-check.mjs" <url> --src <code の folder>` をかけ、`RESULT` の行を PR に貼る。1440・768・375 の3幅をライトとダークで開き、横のはみ出し・12px 未満・文字の段の数・コントラスト・小さいタップ領域・console のエラー・リンク切れ・名前の無いボタン・ラベルの無い入力欄・Tab で見えないフォーカス・`lang` と OGP・禁止の書き方（下の 2）を見る。`fail=0` になるまで直す。`[SKIP]` は未検証で、通ったことにしない（`axe-core` と `lighthouse` は、その project に入っているときだけ動く。速度は `--lighthouse`）。GitHub Actions には入れず、スレッドが手元で回す — 作った本人の目は甘く、数えられる物は機械の方が確か
    - 道具が見られない物は残る：階層、その製品らしさ、画像や gradient の上の文字、子や親に描いたフォーカスの輪。道具が書き出すスクショ（`--out`）を下の 3 と 11章で見る
    - browser を使えない環境では、下の 1〜3 を手で行う
-1. **計測**：ブラウザのコンソールで実行し、サイズの種類・12px 未満・1行の字数を見る
-   ```js
-   const sizes = new Map(), small = [], perLine = [];
-   for (const el of document.querySelectorAll("body *")) {
-     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-     if (!r.width || cs.visibility === "hidden") continue;
-     const fs = parseFloat(cs.fontSize);
-     sizes.set(fs, (sizes.get(fs) || 0) + 1);
-     if (fs < 12) small.push(el.textContent.trim().slice(0, 20));
-     if (el.tagName === "P" && el.textContent.length > 40) perLine.push(Math.round(r.width / fs));
-   }
-   // perLine は和文の字数（欧文ならおよそ2倍が文字数）
-   console.log({ sizes: [...sizes.keys()].sort((a, b) => b - a), small, maxPerLine: Math.max(...perLine) });
-   ```
-2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono`、`scale(0)`、UI の `ease-in`（`ease-in-out` を除く）の件数を数える
+1. **計測**（`web-check` を回せない環境だけ。回せたら 0 の RESULT がこれに当たるので、くり返さない）：browser の console で、文字の大きさの種類・12px 未満の文字・本文1行の字数を数える
+2. **検索**（同上。`--src` が同じ物を数える）：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono`、`scale(0)`、UI の `ease-in`（`ease-in-out` を除く）の件数を数える
 3. **目視**：1440 / 768 / 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る。仕上げは `skills/vendor/vercel-labs/web-interface-guidelines/command.md` で点検する。計測・検索の出力、スクショ、操作結果を残す 撮った中でいちばん弱い1枚を名指しし、そこから直す（全部を少しずつ直すより、いちばん弱い所が全体の印象を決める）
 
 ## 10.4 Web

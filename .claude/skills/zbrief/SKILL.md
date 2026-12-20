@@ -37,6 +37,7 @@ description: 新しい動画・Web サイト・アプリ・大きな機能を作
 ## 次に読む物
 - 動画 → `rules/content.md`。Web → `rules/design.md`・`design-web.md`・`launch.md`。アプリ → `rules/app-flow.md` の 0章と 1章（新しいアプリは「新しいアプリを始める日」）
 - 参考のサイト・動画を渡されたら `rules/design.md` 0章「参考のサイト・画面を渡されたとき」、`rules/content.md` 3.6
+- 依頼書のあとの順番：動画は `/zvideo`、Web は `/zweb`、アプリは `/zapp`
 - 重い設計の判断が要るなら `/zplan`
 
 ## よくある失敗

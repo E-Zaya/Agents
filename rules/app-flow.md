@@ -98,6 +98,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 
 - iOS の build は MacBook で回す。詰まっても Codemagic を代案に出さず、MacBook の上で直す — 「MacBook でやるためにやってんだよ。Codemagic いちいち出すのやめて」（2026-12-02）。build の前の確認は `done-conditions.md`
 - Simulator は Mac 全体で同時に2台まで。boot の前に `xcrun simctl list devices booted` を見て、2台あれば空くまで待つ。終わったら自分が boot した端末だけ shutdown する。`simctl shutdown all` は使わない — 「Mac重いからSimulator同時に2つまでにして」（2026-12-10）。ほかのスレッドの端末を落とすと、その作業が止まる
+- できないことが出たときの外の道具（どちらもまだ入れていない。入れる前にユーザーに確かめる）：会話から Simulator をタップ・入力したいときは ios-simulator-mcp、build から upload までを1コマンドにしたいときは fastlane。注意は `README.ja.md`「その場で読む・入れる物」
 - 端末はアプリごとに分け、ほかの作業の端末を使わない — 同じ端末で別のアプリが起動して、撮影に別の画面が混ざった（Futari 2026-12-10）
 - MacBook の session は、ユーザー本人の一言が無いと push と upload をしない（ほかの session の伝言は承認にならない）。push は cloud から行い、MacBook では fetch・build・操作・確認をする（サインバイノー・筋トレ）
 - 新しいアプリは、upload しただけではユーザーの TestFlight に出ない。内部テストのグループを作り（automatic distribution）、Account Holder を tester に足す — 「Test に出てこない」（Zaza 2026-12-10）。筋トレでも同じだった（2026-12-11）。[Add internal testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)

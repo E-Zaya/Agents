@@ -24,7 +24,7 @@
    console.log({ sizes: [...sizes.keys()].sort((a, b) => b - a), small, maxPerLine: Math.max(...perLine) });
    ```
 2. **検索**：`transition-all`、`outline-none` / `outline: none`、`text-[数値px]`、`uppercase`、`font-mono`、`scale(0)`、UI の `ease-in`（`ease-in-out` を除く）の件数を数える
-3. **目視**：1440 / 768 / 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る。仕上げは `skills/vendor/vercel-labs/web-interface-guidelines/command.md` で点検する。計測・検索の出力、スクショ、操作結果を残す
+3. **目視**：1440 / 768 / 375px のスクショを1回ずつ撮る。キリル文字があるページでは、書体の指定が違う部分（本文・見出し・個別に font-family を持つ部品）ごとに1か所ずつ Rendered Fonts で確かめる。Tab キーで全操作にフォーカスが見えるか確かめる。グレースケールにしても階層と読みやすさが残るか、縮小して見ても利用者が探すものが目立つか、hover の説明に移せる補足が本文に残っていないか、説明のマーク（i ? !）が並んでいないか（8章）を見る。仕上げは `skills/vendor/vercel-labs/web-interface-guidelines/command.md` で点検する。計測・検索の出力、スクショ、操作結果を残す 撮った中でいちばん弱い1枚を名指しし、そこから直す（全部を少しずつ直すより、いちばん弱い所が全体の印象を決める）
 
 ## 10.4 Web
 

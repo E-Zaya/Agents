@@ -92,6 +92,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 既存の code に formatter をかけない。かけるのは新しいファイルだけ — ファイル全体が書き換わって差分が読めなくなる（サインバイノー・Zaza）
 - 公開したアプリで、端末に保存するデータの形（SwiftData のモデル、Flutter の保存の形、DB の列）を変えるときは、前の版の形のデータを読めることを test 1 本で確かめる。SwiftData は `VersionedSchema` と `SchemaMigrationPlan` で版を持つ — 5 アプリとも 2026-12-13 に初版を出し、次からはすべて「更新」になる。筋トレの記録は端末の中だけで、消えたら戻せない。[SchemaMigrationPlan](https://developer.apple.com/documentation/swiftdata/schemamigrationplan)
 - Swift を書く前に、触る所の外部 skill を読む：SwiftData のモデル・保存の形は `swiftdata-pro`、async・actor・`Sendable` は `swift-concurrency-pro`、Swift Testing の test は `swift-testing-pro`、画面は `swiftui-pro`。skill の一覧に無いとき（cloud のスレッドなど）は `$ZAYA_DIR/skills/vendor/twostraws/skills/<名前>/SKILL.md` を直接読み、そこが指す `references/` は触る所の分だけ開く。食い違ったらこのファイルとその repo の `AGENTS.md` が正（最低 iOS・Swift の版など）— cloud では compile できないので、actor の隔離や SwiftData の制約は書く前に確かめるのがいちばん安い
+- 上の skill に無い分野（StoreKit・WidgetKit・ActivityKit・通知・多言語の String Catalog など）で詰まったら、`dpearson2699/swift-ios-skills` のその分野の `SKILL.md` をその場で読む（`git clone --depth 1` で取れる）。license（PolyForm Perimeter）が配り直しを縛るので、この repo には写さない。食い違ったら、このファイルとアプリの repo の `AGENTS.md` が先
 
 ## 6. build・Simulator・TestFlight
 

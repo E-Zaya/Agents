@@ -201,6 +201,7 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 | --- | --- | --- |
 | [heydamir/unslop](https://github.com/heydamir/unslop)（`8091f22`、2026-12-05 に調べた） | CC-BY-4.0 | AI っぽさの印の多くは design.md 6章・11章と重なる。灰色の段と主色を hex で選ぶ（「色は素材から」と食い違う）、見出しを 400/500 にする、メタ情報を等幅にする、が決まりと合わず、対象は Web だけ。足りなかった5つ（直す前の判定、方向の4行、「!」と挨拶の見出し、比べた相手、グラフ）は design.md 0・6・8章と design-web.md 10.4 に自分の言葉で書いた。考え方の出典は Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）の unslop |
 | [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic)（`3f7836b`、2026-12-20 に調べた） | MIT | 製品の紹介 film を Remotion で作る skill と一式。丸ごとは入れない：30〜45秒の横長の film が前提、書体と配色を自分で決める（「色は素材から」と別）、効果音・曲・他社のロゴを外から取る script が付く（音源ごとに規約が違う）。演出の決まりを自分の言葉で `content.md` 3.7 に取った。確認の道具の考え方（つなぎと一瞬を連続したコマで見る、1つの命令で書き出しから検査まで、音の大きさを直線の gain でそろえる）は、書き直して `templates/video/scripts/` に入れた（code は写していない） |
+| [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill)（`bada7b7`、2026-12-20 に調べた） | MIT | Web ページの方向決め・文・browser での確認までの skill。丸ごとは入れない：業種から配色・書体・Hero の形を script が選ぶ（「色は素材から」と別）、Stop hook が付く（cloud では動かず、PC では毎回走る）、130 MB。避ける物の一覧（アイブロウ・01/02・カード3列・グロー）と3秒の確認は design.md 11章にもうある。browser での確認は `tools/web-check.mjs`。「いちばん弱い1枚から直す」だけ `design-web.md` 9章に取った |
 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | 中身は良いが、skill が初回にバイナリを download して実行する。PRODUCT.md / DESIGN.md を repo に作る・`colorize` で色を選ぶ、が zaya の決まりと合わない。iOS / Android の要点は design.md 10章に移した |
 | [anthropics/skills の frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Apache-2.0 | 「配色を 4〜6 色の hex で決める」手順が「色は選ばない」と食い違う。AI っぽさの一覧と文言の決まりは design.md 6章・8章に入っている |
 | [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |
@@ -208,6 +209,21 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 | [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | MIT | twostraws の `swiftui-pro` と役割が重なる。1つに絞った |
 | [Dimillian/Skills](https://github.com/Dimillian/Skills) | MIT | `swiftui-liquid-glass` などは `swiftui-pro` と design-ios.md（design.md 10.2）で足りる |
 | Apple HIG・Material 3 | 公式の文書 | 同梱できる skill ではない。数値（文字の段・タップ領域・幅の段・spring）を design.md 10章に書いた |
+
+### その場で読む・入れる物（この repo には写していない）
+
+2026-12-20 に clone して中身と license を読んだ。必要になった作業のその場で使う。ルールからは `content.md` 3.1・`app-flow.md` 5章・`marketing.md` 4章が指す。入れるのが Mac・PC への install になる物は、入れる前にユーザーに確かめる。
+
+| 物 | license | いつ使うか・使い方 | 注意 |
+| --- | --- | --- | --- |
+| [Remocn/remocn](https://github.com/Remocn/remocn)（`7a7e03f`） | MIT | 動画の動きの部品（文字の出し方・つなぎ・字幕・図）が `templates/video` に無いとき。Mac・PC では `npx shadcn@latest add @remocn/<名前>`。cloud は `remocn.dev` に届かないので、`git clone --depth 1` して `registry/remocn/<名前>/` を見本として読む | 部品は自分の書体（Google Fonts）と色を持つ。色と書体はアプリのトークンに置き換える。写すときは MIT の表示を残す。画面ごとに落ち着いた所の静止画を実寸で見る考え方は `templates/video` の `frames.mjs stills` に取った |
+| [remotion-dev/skills](https://github.com/remotion-dev/skills)（`5aa7ec5`） | 表示なし（Remotion 本体の一部） | Remotion の API の書き方で迷ったとき。動画の作業場所で `npx remotion skills add` | repo に license が無いので写さない。Remotion 自体は個人と小さな会社が無料（`content.md` 3.1） |
+| [remotion-dev/template-tiktok](https://github.com/remotion-dev/template-tiktok)（`e1e0d15`） | UNLICENSED（Remotion の規約） | 声のある動画に、話した言葉の字幕を自動で付けるとき。`@remotion/install-whisper-cpp` と `@remotion/captions` を使う型 | 最初の model は英語だけ（`medium.en`）。日本語は多言語の model に替える。モンゴル語の精度は未確認なので、出た字幕は本人が読む |
+| [QwenLM/Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)（`022e286`） | Apache-2.0 | ユーザーが読み上げの声を使うと決めたとき（`content.md` 3.3）の、日本語・英語の声 | 対応は10言語で、モンゴル語は無い。モンゴル語は本人の録音。本物に聞こえる声を AI で作ったら、SNS 側の AI 表示が要る（`content.md` 3.5）。model は数 GB で GPU か Apple Silicon が要る |
+| [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots)（`ce4c9a6`） | MIT | ストア画像の文字と配置を、言語ごとに手で動かして直したいとき（Next.js の編集画面を作る skill） | 今のストア画像は各アプリの `tool/store/` などの code で作っている。置き換えではなく、手で触りたいときの道具。見出しの案の出し方だけ `marketing.md` 4章に取った |
+| [dpearson2699/swift-ios-skills](https://github.com/dpearson2699/swift-ios-skills)（`0f7263c`） | PolyForm Perimeter 1.0.0 | `skills/vendor/twostraws/` に無い iOS の分野（StoreKit・WidgetKit・ActivityKit・通知・String Catalog・審査など 86 分野）。`git clone --depth 1` して、その分野の `SKILL.md` を読む | 自分のアプリを作るために読むのは許されている。配り直して競合する物を作るのは禁止なので、この repo には写さない・要約もしない |
+| [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)（`4cae3ff`） | GPL-3.0-or-later（2.4.0 から） | 3D のモデル（ボトゴなど）を、Mac の Blender を会話で動かして直すとき | Mac への install。既定で匿名の利用記録を送るので `DISABLE_TELEMETRY=true` を付けて起動する。外の 3D 素材を取る機能は、素材ごとの規約を見る。cloud では `pip install bpy` で Blender が動くので、MCP なしでも書き出しまではできる |
+| [MengTo/Skills](https://github.com/MengTo/Skills)（`b94a46d`） | MIT | Web・3D・動画・Mac アプリの skill 約 200 本の棚。やり方が分からない表現（3D、手続きの映像など）を探すとき | 228 MB あるので丸ごとは入れない。使った skill が決まりと食い違ったら `rules/` が先 |
 
 ## 動作確認（5分）
 

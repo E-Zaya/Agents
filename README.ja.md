@@ -55,6 +55,7 @@ zaya/
     merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
     ui-text-check.mjs    ← ボタン・タブ・見出しの長さと説明文の形の検査（design.md 8章）。`node tools/ui-text-check.mjs <file>`
+    sim-record.sh        ← boot 済みの iOS Simulator の画面を、コマンド（UI test や起動引数）が動いている間だけ録って mp4 にする（時計を 9:41 に。boot・shutdown・install はしない。content.md 3.1 の B）。`tools/sim-record.sh <udid> <out.mp4> [--size 886x1920] -- <コマンド>`。Mac と Xcode が要る。`ffmpeg` が無い Mac では raw の .mov が残り、`tools/sim-record.sh convert <raw.mov> <out.mp4>` を cloud でかける
     video-check.mjs      ← 書き出した mp4 の検査（大きさ・fps・最初と最後のコマ・黒いコマ・止まった所・音の大きさ。安全な枠つきのコマの一覧を書き出す。content.md 7章）。`node tools/video-check.mjs <mp4>`。`ffmpeg` が要る
     web-check.mjs        ← Web のページを実際の browser で開く検査（3幅・ライトとダーク。はみ出し・文字の大きさ・コントラスト・フォーカス・リンク切れ・OGP・禁止の書き方。design-web.md 9章）。`node tools/web-check.mjs <url> --src <folder>`。`playwright` が要る（cloud には入っている）
   templates/

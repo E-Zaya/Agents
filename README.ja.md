@@ -93,6 +93,11 @@ zaya/
    - Xcode → Settings → Accounts → 「+」→ Apple ID でログイン
    - 各アプリの target → Signing & Capabilities で「Automatically manage signing」をオンにし、Team に自分の個人 Team を選ぶ。署名証明書は Xcode が作る（自分で作って入れない）
 4. Windows だけ：下の「導入」の `install.ps1` と `doctor.ps1` を実行する
+5. Mac だけ：会話から Simulator の build・起動・log・スクショを扱えるようにする（MCP。MacBook には 2026-12-20 時点でまだ入れていない。下の2行は公式の文書のとおりで、この Mac では未実行）
+   - `claude mcp add -s user MobileBuildMCP -e MOBILEBUILDMCP_SENTRY_DISABLED=true -- npx -y mobilebuildmcp@2.7.1 mcp`（[getsentry/MobileBuildMCP](https://github.com/getsentry/MobileBuildMCP)、MIT。前の名前は XcodeBuildMCP。`-e` の行で Sentry への error の送信を止める。版は固定し、上げるときは CHANGELOG を読んでから）
+   - Xcode 26.3 以上：`claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`（Xcode で project を開いている間、build の error・Preview の絵・Apple の文書の検索を読める）
+   - Remote Control の session からは、安全確認がこの2行を止める（設定に MCP を足す操作のため）。ユーザーが MacBook のターミナルで自分で打つ。`claude` が PATH に無ければ先に CLI を入れる。Node は 18 以上
+   - 既定で出る tool は Simulator の組だけ。UI の操作や debugger が要るときは、その project の設定で `enabledWorkflows` に `ui-automation`・`debugging` を足す
 
 確かめ方（全部通れば準備完了）：
 
@@ -102,7 +107,7 @@ git config --global user.name   # E-Zaya
 git ls-remote https://github.com/E-Zaya/Agents HEAD   # 認証付きで読める
 ```
 
-Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること。
+Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること。5 を入れたら、`claude mcp list` に `MobileBuildMCP` と `xcode` が出ていること。
 
 ## 導入（Windows・5分）
 
@@ -213,7 +218,7 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 
 ### その場で読む・入れる物（この repo には写していない）
 
-2026-12-20 に clone して中身と license を読んだ。必要になった作業のその場で使う。ルールからは `content.md` 3.1・`app-flow.md` 5章・`marketing.md` 4章が指す。入れるのが Mac・PC への install になる物は、入れる前にユーザーに確かめる。
+2026-12-20 に clone して中身と license を読んだ。必要になった作業のその場で使う。ルールからは `content.md` 3.1・`app-flow.md` 5章と6章・`marketing.md` 4章が指す。入れるのが Mac・PC への install になる物は、入れる前にユーザーに確かめる。
 
 | 物 | license | いつ使うか・使い方 | 注意 |
 | --- | --- | --- | --- |
@@ -224,6 +229,8 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots)（`ce4c9a6`） | MIT | ストア画像の文字と配置を、言語ごとに手で動かして直したいとき（Next.js の編集画面を作る skill） | 今のストア画像は各アプリの `tool/store/` などの code で作っている。置き換えではなく、手で触りたいときの道具。見出しの案の出し方だけ `marketing.md` 4章に取った |
 | [dpearson2699/swift-ios-skills](https://github.com/dpearson2699/swift-ios-skills)（`0f7263c`） | PolyForm Perimeter 1.0.0 | `skills/vendor/twostraws/` に無い iOS の分野（StoreKit・WidgetKit・ActivityKit・通知・String Catalog・審査など 86 分野）。`git clone --depth 1` して、その分野の `SKILL.md` を読む | 自分のアプリを作るために読むのは許されている。配り直して競合する物を作るのは禁止なので、この repo には写さない・要約もしない |
 | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)（`4cae3ff`） | GPL-3.0-or-later（2.4.0 から） | 3D のモデル（ボトゴなど）を、Mac の Blender を会話で動かして直すとき | Mac への install。既定で匿名の利用記録を送るので `DISABLE_TELEMETRY=true` を付けて起動する。外の 3D 素材を取る機能は、素材ごとの規約を見る。cloud では `pip install bpy` で Blender が動くので、MCP なしでも書き出しまではできる |
+| [joshuayoes/ios-simulator-mcp](https://github.com/joshuayoes/ios-simulator-mcp)（`3a7d154`） | MIT | Simulator の画面を会話からタップ・スワイプ・文字入力したいのに、MobileBuildMCP の `ui-automation` の組では足りなかったとき | まだ入れていない（2026-12-20 ユーザー：できないことが出たら使う）。Mac への install で、Facebook の idb（`idb_companion` と `fb-idb`）も要る。くり返す操作は UI test に書く方が残る |
+| [fastlane/fastlane](https://github.com/fastlane/fastlane)（`143e377`） | MIT | build から TestFlight への upload、ストアの画像と文の入れ替えを、1コマンドにまとめたくなったとき | まだ入れていない（同上）。今は `xcodebuild` と `tools/asc.mjs`・`release.mjs` で足りている。入れても、build と upload を毎回ユーザーに確かめる決まり（`app-flow.md` 6章）は同じ。Ruby の install |
 | [MengTo/Skills](https://github.com/MengTo/Skills)（`b94a46d`） | MIT | Web・3D・動画・Mac アプリの skill 約 200 本の棚。やり方が分からない表現（3D、手続きの映像など）を探すとき | 228 MB あるので丸ごとは入れない。使った skill が決まりと食い違ったら `rules/` が先 |
 
 ## 動作確認（5分）

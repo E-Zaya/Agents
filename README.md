@@ -29,7 +29,7 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | `.claude/skills/` | `zbrief` (turn a short request for something new into a one-page brief, at most three questions), `zplan` (one simple design, several only when they really differ), `zverify` (evidence bundle), `digest`, `ln` (learning note) |
 | `.claude/agents/` | Subagents: a skeptical `reviewer` for high-risk changes, and marketer, analyst and content agents |
 | `skills/vendor/` | Third-party skills, kept exactly as imported, with source, commit and license recorded |
-| `tools/` | Node 18+ scripts with no dependencies: `merge-check.mjs` (read-only checks before a merge), `content-check.mjs` (lengths, reading speed, Latin letters hidden in Cyrillic), and App Store Connect helpers. `web-check.mjs` opens a page in a real browser at three widths, light and dark, and reports overflow, small text, contrast, invisible focus and broken links (it needs `playwright`) |
+| `tools/` | Node 18+ scripts with no dependencies: `merge-check.mjs` (read-only checks before a merge), `content-check.mjs` (lengths, reading speed, Latin letters hidden in Cyrillic), and App Store Connect helpers. `web-check.mjs` opens a page in a real browser at three widths, light and dark, and reports overflow, small text, contrast, invisible focus and broken links (it needs `playwright`). `video-check.mjs` reads a rendered mp4: size, frame rate, an empty first frame, black or frozen stretches, loudness (it needs `ffmpeg`) |
 | `templates/` | A starter `AGENTS.md` for project repos, design tokens, a dashboard template, `STATE.md` |
 | `tests/` | Tests that try to break each rule and check that it is stopped, and that everyday work is not |
 
@@ -85,6 +85,7 @@ Two things live in the cloud environment, not in the repo: the variable `ZAYA_DI
 bash tests/pre-tool-guard.Tests.sh
 bash tests/content-check.Tests.sh
 bash tests/web-check.Tests.sh
+bash tests/video-check.Tests.sh
 node tests/merge-check.Tests.mjs
 pwsh -File tests/install.Tests.ps1
 ```

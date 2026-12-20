@@ -55,6 +55,7 @@ zaya/
     merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
     ui-text-check.mjs    ← ボタン・タブ・見出しの長さと説明文の形の検査（design.md 8章）。`node tools/ui-text-check.mjs <file>`
+    sim-record.sh        ← boot 済みの iOS Simulator の画面を、コマンド（UI test や起動引数）が動いている間だけ録って mp4 にする（時計を 9:41 に。boot・shutdown・install はしない。content.md 3.1 の B）。`tools/sim-record.sh <udid> <out.mp4> [--size 886x1920] -- <コマンド>`。Mac と Xcode が要る。`ffmpeg` が無い Mac では raw の .mov が残り、`tools/sim-record.sh convert <raw.mov> <out.mp4>` を cloud でかける
     video-check.mjs      ← 書き出した mp4 の検査（大きさ・fps・最初と最後のコマ・黒いコマ・止まった所・音の大きさ。安全な枠つきのコマの一覧を書き出す。content.md 7章）。`node tools/video-check.mjs <mp4>`。`ffmpeg` が要る
     web-check.mjs        ← Web のページを実際の browser で開く検査（3幅・ライトとダーク。はみ出し・文字の大きさ・コントラスト・フォーカス・リンク切れ・OGP・禁止の書き方。design-web.md 9章）。`node tools/web-check.mjs <url> --src <folder>`。`playwright` が要る（cloud には入っている）
   templates/
@@ -92,9 +93,10 @@ zaya/
    - Xcode → Settings → Accounts → 「+」→ Apple ID でログイン
    - 各アプリの target → Signing & Capabilities で「Automatically manage signing」をオンにし、Team に自分の個人 Team を選ぶ。署名証明書は Xcode が作る（自分で作って入れない）
 4. Windows だけ：下の「導入」の `install.ps1` と `doctor.ps1` を実行する
-5. Mac だけ：会話から Simulator の build・起動・log・スクショを扱えるようにする（MCP。2026-12-20 に MacBook へ入れた）
+5. Mac だけ：会話から Simulator の build・起動・log・スクショを扱えるようにする（MCP。MacBook には 2026-12-20 時点でまだ入れていない。下の2行は公式の文書のとおりで、この Mac では未実行）
    - `claude mcp add -s user MobileBuildMCP -e MOBILEBUILDMCP_SENTRY_DISABLED=true -- npx -y mobilebuildmcp@2.7.1 mcp`（[getsentry/MobileBuildMCP](https://github.com/getsentry/MobileBuildMCP)、MIT。前の名前は XcodeBuildMCP。`-e` の行で Sentry への error の送信を止める。版は固定し、上げるときは CHANGELOG を読んでから）
    - Xcode 26.3 以上：`claude mcp add -s user --transport stdio xcode -- xcrun mcpbridge`（Xcode で project を開いている間、build の error・Preview の絵・Apple の文書の検索を読める）
+   - Remote Control の session からは、安全確認がこの2行を止める（設定に MCP を足す操作のため）。ユーザーが MacBook のターミナルで自分で打つ。`claude` が PATH に無ければ先に CLI を入れる。Node は 18 以上
    - 既定で出る tool は Simulator の組だけ。UI の操作や debugger が要るときは、その project の設定で `enabledWorkflows` に `ui-automation`・`debugging` を足す
 
 確かめ方（全部通れば準備完了）：
@@ -105,7 +107,7 @@ git config --global user.name   # E-Zaya
 git ls-remote https://github.com/E-Zaya/Agents HEAD   # 認証付きで読める
 ```
 
-Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること、`claude mcp list` に `MobileBuildMCP` と `xcode` が出ていること。
+Mac はさらに Xcode → Settings → Accounts に自分の Apple ID と Team が出ていること。5 を入れたら、`claude mcp list` に `MobileBuildMCP` と `xcode` が出ていること。
 
 ## 導入（Windows・5分）
 

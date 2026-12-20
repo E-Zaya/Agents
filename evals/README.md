@@ -31,5 +31,8 @@
 | marketer | Futari の集客計画 1 週分 | `marketer/rubric.md` | 2026-11-30、ルールあり。直した後の再比較はまだ |
 | content | サインバイノーの SNS 投稿 1 週分 | `content/rubric.md` | 2026-11-30、直した後にルールあり |
 | 課金画面を作る（ルールの置き場所を変えたとき） | 架空のアプリの買い切りの課金画面（`design-paywall/task.md`） | `design-paywall/rubric.md` | 2026-12-11、分ける前と後で同点（`reviews/2026-12-11-design-split-ab.md`） |
+| 短い動画を作る（model が変わったとき） | 架空のひらがなアプリの 12〜15 秒の縦動画（`video-short/task.md`） | `video-short/rubric.md` | 2026-12-20（Fable 5.2）、客観は同点、採点者はルールあり |
+| Web のページを作る（同上） | 架空の陶芸教室の予約ページ（`web-landing/task.md`） | `web-landing/rubric.md` | 2026-12-20、客観は同点、違反はあり 2・なし 5、採点者は「直してからならなし」 |
+| アプリの画面を作る（同上） | 架空の水の記録アプリのきょうの画面（HTML の試作、`app-screen/task.md`） | `app-screen/rubric.md` | 2026-12-20、客観は同点、違反はあり 0・なし 4、採点者はなし（ルールの 1 行が裏目） |
 
-結果の全文は `reviews/2026-11-30-agent-ab.md`。
+結果の全文は `reviews/2026-11-30-agent-ab.md`。2026-12-20 の 3 つと、ルールが縛っていた所は `reviews/2026-12-20-fable-5-2-ab.md`。

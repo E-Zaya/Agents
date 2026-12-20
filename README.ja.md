@@ -63,6 +63,7 @@ zaya/
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
     AGENTS.app.md        ← アプリの repo に置く AGENTS.md の雛形（test・画面の状態の出し方・build の決まり）
+    video/               ← 文字と動きの短い縦動画の始まりの型（Remotion）。`edits/*.json` を書いて `scripts/build.mjs` で書き出しと検査まで、`scripts/frames.mjs` でつなぎを連続したコマで見る（content.md 3.1・3.7）
   settings/
     settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
     settings.automation.json ← push と squash merge を自動で進める PC だけに入れる allow・ask・deny と auto mode の文（`install.ps1 -Automation`）
@@ -199,7 +200,7 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 | 候補 | license | 入れなかった理由 |
 | --- | --- | --- |
 | [heydamir/unslop](https://github.com/heydamir/unslop)（`8091f22`、2026-12-05 に調べた） | CC-BY-4.0 | AI っぽさの印の多くは design.md 6章・11章と重なる。灰色の段と主色を hex で選ぶ（「色は素材から」と食い違う）、見出しを 400/500 にする、メタ情報を等幅にする、が決まりと合わず、対象は Web だけ。足りなかった5つ（直す前の判定、方向の4行、「!」と挨拶の見出し、比べた相手、グラフ）は design.md 0・6・8章と design-web.md 10.4 に自分の言葉で書いた。考え方の出典は Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）の unslop |
-| [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic)（`3f7836b`、2026-12-20 に調べた） | MIT | 製品の紹介 film を Remotion で作る skill と一式。丸ごとは入れない：30〜45秒の横長の film が前提、書体と配色を自分で決める（「色は素材から」と別）、効果音・曲・他社のロゴを外から取る script が付く（音源ごとに規約が違う）。演出の決まりを自分の言葉で `content.md` 3.7 に取った |
+| [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic)（`3f7836b`、2026-12-20 に調べた） | MIT | 製品の紹介 film を Remotion で作る skill と一式。丸ごとは入れない：30〜45秒の横長の film が前提、書体と配色を自分で決める（「色は素材から」と別）、効果音・曲・他社のロゴを外から取る script が付く（音源ごとに規約が違う）。演出の決まりを自分の言葉で `content.md` 3.7 に取った。確認の道具の考え方（つなぎと一瞬を連続したコマで見る、1つの命令で書き出しから検査まで、音の大きさを直線の gain でそろえる）は、書き直して `templates/video/scripts/` に入れた（code は写していない） |
 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | 中身は良いが、skill が初回にバイナリを download して実行する。PRODUCT.md / DESIGN.md を repo に作る・`colorize` で色を選ぶ、が zaya の決まりと合わない。iOS / Android の要点は design.md 10章に移した |
 | [anthropics/skills の frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Apache-2.0 | 「配色を 4〜6 色の hex で決める」手順が「色は選ばない」と食い違う。AI っぽさの一覧と文言の決まりは design.md 6章・8章に入っている |
 | [vercel-labs/agent-skills の web-design-guidelines](https://github.com/vercel-labs/agent-skills) | 表示なし | repo に license が無い。中身は上の web-interface-guidelines（MIT）と同じなので、そちらを入れた |

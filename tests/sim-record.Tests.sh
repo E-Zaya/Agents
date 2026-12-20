@@ -55,4 +55,25 @@ start=$(date +%s); run AAAA-1111 "$tmp/f.mp4" --max 1 -- sleep 30 >/dev/null 2>&
 start=$(date +%s); out="$(XCRUN_DEAF=1 run AAAA-1111 "$tmp/g.mp4" -- true 2>&1)"; code=$?; took=$(( $(date +%s) - start ))
 [ $code = 2 ] && [ $took -lt 30 ] && [ ! -e "$tmp/g.mp4" ] && echo "$out" | grep -q "did not stop on SIGINT" && ok "a recorder that ignores SIGINT is stopped instead of hanging, and no mp4 is claimed" || ng "deaf recorder (exit $code, ${took}s): $out"
 
+# a Mac without ffmpeg: the raw recording stays and the script says how to finish it elsewhere
+mkdir -p "$tmp/noff"; for b in bash node dirname mkdir rm sleep grep sed cat seq kill date env printf; do ln -sf "$(command -v $b)" "$tmp/noff/$b"; done
+cat > "$tmp/bin/xcrun-noff" <<'FAKE2'
+#!/usr/bin/env node
+const fs = require("fs"); const a = process.argv.slice(2);
+if (a.slice(0, 4).join(" ") === "simctl list devices booted") console.log("    SNS 17 Pro Max (AAAA-1111) (Booted)");
+else if (a[3] === "recordVideo") { process.on("SIGINT", () => { fs.copyFileSync(process.env.RAW_SAMPLE, a[a.length - 1]); process.exit(0); }); process.stderr.write("Recording started\n"); setInterval(() => {}, 1000); }
+FAKE2
+chmod +x "$tmp/bin/xcrun-noff"; cp "$tmp/bin/xcrun-noff" "$tmp/noff/xcrun"
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=660x1434:r=24:d=1" -c:v libx264 -pix_fmt yuv420p "$tmp/sample.mov"
+out="$(PATH="$tmp/noff" RAW_SAMPLE="$tmp/sample.mov" bash tools/sim-record.sh AAAA-1111 "$tmp/h.mp4" --size 886x1920 -- sleep 0.2 2>&1)"; code=$?
+[ $code = 0 ] && [ -s "$tmp/h.raw.mov" ] && [ ! -e "$tmp/h.mp4" ] && echo "$out" | grep -q "sim-record.sh convert $tmp/h.raw.mov $tmp/h.mp4 --size 886x1920" && ok "without ffmpeg it keeps the raw recording and names the convert command" || ng "without ffmpeg (exit $code): $out"
+
+bash tools/sim-record.sh convert "$tmp/h.raw.mov" "$tmp/h.mp4" --size 886x1920 >/dev/null 2>&1; code=$?
+dim="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$tmp/h.mp4" 2>/dev/null)"
+[ $code = 0 ] && [ "$dim" = "886,1920,30/1" ] && [ -s "$tmp/h.raw.mov" ] && ok "convert turns a raw recording into the sized 30 fps mp4 and leaves the raw file" || ng "convert (exit $code, $dim)"
+bash tools/sim-record.sh convert "$tmp/missing.mov" "$tmp/i.mp4" >/dev/null 2>&1; [ $? = 2 ] && ok "convert refuses a missing recording" || ng "convert refuses a missing recording"
+
+out="$(run AAAA-1111 "$tmp/j.mp4" --max 1 -- sleep 30 2>&1)"
+echo "$out" | grep -q "Terminated" && ng "--max leaves no stray 'Terminated' line: $out" || ok "--max leaves no stray 'Terminated' line"
+
 exit $fail

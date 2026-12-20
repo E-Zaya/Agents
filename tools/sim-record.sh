@@ -10,6 +10,11 @@
 #   --size   scale the result (886x1920 is the app preview size for the large iPhones); default: the device's pixels
 #   --max    stop the command after this many seconds (default 120)
 #
+#   tools/sim-record.sh convert <raw.mov> <out.mp4> [--size 886x1920]
+#
+#   The second half on its own: turn a raw recording into the mp4 (30 fps, H.264, no sound). For a Mac without
+#   ffmpeg: record there, which leaves <out>.raw.mov, and convert where ffmpeg is (the cloud has it).
+#
 # What it does not do, on purpose:
 # - It does not boot or shut down a Simulator. The Mac runs two at most (rules/app-flow.md 6章), so the caller
 #   picks a device that is already booted, or boots one after looking at `xcrun simctl list devices booted`.
@@ -19,7 +24,28 @@
 # Exit code: the command's own exit code, or 2 when the recording could not be made. macOS with Xcode only.
 set -u
 
-usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# raw recording -> mp4. The Simulator records at a changing frame rate (about 20 to 24 fps on the MacBook), so fix it at 30.
+convert() {
+  local raw="$1" out="$2" size="$3" vf="fps=30"
+  [ -n "$size" ] && vf="$vf,scale=${size%x*}:${size#*x}:flags=lanczos"
+  ffmpeg -v error -y -i "$raw" -an -vf "$vf" -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$out"
+}
+check_size() { case "$1" in ''|*[!0-9x]*|x*|*x) return 1 ;; *x*) return 0 ;; *) return 1 ;; esac; }
+
+if [ "${1:-}" = "convert" ]; then
+  shift; [ $# -ge 2 ] || usage
+  raw="$1"; out="$2"; shift 2; size=""
+  while [ $# -gt 0 ]; do case "$1" in --size) size="${2:-}"; shift 2 ;; *) echo "unknown option: $1" >&2; usage ;; esac; done
+  [ -s "$raw" ] || { echo "no recording at $raw" >&2; exit 2; }
+  case "$out" in *.mp4) ;; *) echo "the output must end in .mp4" >&2; exit 2 ;; esac
+  if [ -n "$size" ]; then check_size "$size" || { echo "--size needs WIDTHxHEIGHT" >&2; exit 2; }; fi
+  command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg not found" >&2; exit 2; }
+  mkdir -p "$(dirname "$out")"
+  convert "$raw" "$out" "$size" || { echo "ffmpeg could not write $out" >&2; exit 2; }
+  echo "$out"; exit 0
+fi
 
 [ $# -ge 2 ] || usage
 udid="$1"; out="$2"; shift 2
@@ -35,7 +61,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -ge 1 ] || { echo "no command after --" >&2; usage; }
 case "$max" in ''|*[!0-9]*) echo "--max needs a number of seconds" >&2; exit 2 ;; esac
-if [ -n "$size" ]; then case "$size" in *[!0-9x]*|x*|*x) echo "--size needs WIDTHxHEIGHT" >&2; exit 2 ;; *x*) ;; *) echo "--size needs WIDTHxHEIGHT" >&2; exit 2 ;; esac; fi
+if [ -n "$size" ]; then check_size "$size" || { echo "--size needs WIDTHxHEIGHT" >&2; exit 2; }; fi
 case "$out" in *.mp4) ;; *) echo "the output must end in .mp4" >&2; exit 2 ;; esac
 
 command -v xcrun >/dev/null 2>&1 || { echo "xcrun not found: this runs on a Mac with Xcode" >&2; exit 2; }
@@ -83,7 +109,7 @@ cmd_pid=$!
 # the timer's own sleep is stopped with it; left running it would hold the caller's pipe open until --max is over
 ( trap 'kill "$nap" 2>/dev/null; exit 0' TERM; sleep "$max" & nap=$!; wait "$nap" && kill -TERM "$cmd_pid" 2>/dev/null ) >/dev/null 2>&1 &
 timer_pid=$!
-wait "$cmd_pid"; code=$?
+{ wait "$cmd_pid"; code=$?; } 2>/dev/null   # without the redirect bash prints "Terminated: 15" when --max stops it
 kill -TERM "$timer_pid" 2>/dev/null; wait "$timer_pid" 2>/dev/null
 [ "$code" = 143 ] && echo "the command was stopped after ${max}s (--max)" >&2
 
@@ -92,12 +118,11 @@ stop_recording
 rm -f "${raw}.log"
 
 if command -v ffmpeg >/dev/null 2>&1; then
-  vf="fps=30"; [ -n "$size" ] && vf="$vf,scale=${size%x*}:${size#*x}:flags=lanczos"
-  ffmpeg -v error -y -i "$raw" -an -vf "$vf" -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$out" || { echo "ffmpeg could not write $out; the raw recording is $raw" >&2; exit 2; }
+  convert "$raw" "$out" "$size" || { echo "ffmpeg could not write $out; the raw recording is $raw" >&2; exit 2; }
   rm -f "$raw"
   echo "$out"
 else
-  echo "ffmpeg not found: left the raw recording at $raw (no scaling, no mp4)" >&2
+  echo "ffmpeg not found: left the raw recording at $raw. Where ffmpeg is: tools/sim-record.sh convert $raw $out${size:+ --size $size}" >&2
   echo "$raw"
 fi
 [ "$code" = 0 ] || echo "the command exited with $code: look at the recording before using it" >&2

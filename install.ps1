@@ -351,7 +351,7 @@ else {
 
 $skillsDir = Join-Path $resolvedClaudeDir 'skills'
 New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
-foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief')) {
+foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief', 'zvideo', 'zweb', 'zapp')) {
     # The own skills and the agents live under .claude\ in this repo, so a cloud thread that
     # only clones the repo loads them too. A PC still gets its copies from here.
     $sourceSkill = Join-Path $resolvedZayaDir ".claude\skills\$skillName"
@@ -419,7 +419,7 @@ if ($removedDenyRules -gt 0) {
 }
 Write-Output "[PASS] global rule registered: $claudeRulesPath"
 Write-Output "[PASS] global rule copied for Codex: $codexRulesPath"
-Write-Output "[PASS] skills copied: ln digest zplan zverify zbrief"
+Write-Output "[PASS] skills copied: ln digest zplan zverify zbrief zvideo zweb zapp"
 Write-Output "[PASS] vendor skills copied: $($vendorInstalled.Count)"
 foreach ($skippedName in $vendorSkipped) {
     Write-Output "[SKIP] vendor skill $skippedName : a skill with this name already exists and is not from zaya"

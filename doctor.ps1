@@ -94,7 +94,7 @@ else {
     Report-Fail 'global rule is not registered'
 }
 
-foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify')) {
+foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief')) {
     $skillPath = Join-Path $resolvedClaudeDir "skills\$skillName\SKILL.md"
     if (Test-Path -LiteralPath $skillPath -PathType Leaf) {
         Report-Pass "skill: $skillName"

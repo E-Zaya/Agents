@@ -6,6 +6,9 @@
 //   node scripts/frames.mjs joins <video.mp4> <edit.json> [--out out/joins]
 //        one image per join: every frame from 9 before the next screen starts to 14 after it (the leave, the
 //        cut and the arrival), six frames a row. Look at every cell before the final, and again after a fix.
+//   node scripts/frames.mjs stills <video.mp4> <edit.json> [--out out/stills]
+//        one image per screen at real size: the frame where its lines have settled and the last frame before
+//        it leaves. Read every word here; a contact sheet is too small to show a cut-off or cramped line.
 //   node scripts/frames.mjs strip <video.mp4> --at <seconds> [--dur 1] [--out out/strip.jpg]
 //        every frame of one moment, six a row (an entrance, a counter, the ending).
 //
@@ -59,6 +62,25 @@ if (cmd === 'joins') {
     console.log(`${out}: screen ${i + 2} starts at frame ${start} (${(start / fps).toFixed(2)} s)\n${tile(file, fps, from, count, out)}`);
   });
   console.log('Look for: a frame with nothing on it, a cross-fade, something that stops dead before the cut, a pop.');
+} else if (cmd === 'stills') {
+  const [file, editPath] = [args[1], args[2]];
+  need(file); need(editPath);
+  const edit = JSON.parse(fs.readFileSync(editPath, 'utf8'));
+  const {starts, total} = timeline(edit);
+  const dir = opt('out', 'out/stills');
+  fs.mkdirSync(path.resolve(dir), {recursive: true});
+  starts.forEach((start, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1] : total;
+    // the numbers follow src/Short.tsx: a line takes 18 frames to arrive, lines start 4 apart, a screen leaves over 7
+    const settled = Math.min(end - 1, start + 18 + (edit.screens[i].lines.length - 1) * 4);
+    const last = Math.max(settled, end - (i + 1 < starts.length ? 8 : 1));
+    const out = path.join(dir, `screen-${String(i + 1).padStart(2, '0')}.jpg`);
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-vf', `select='eq(n\\,${settled})+eq(n\\,${last})',tile=2x1:padding=8:color=0x808080`,
+      '-frames:v', '1', '-q:v', '2', out], {encoding: 'utf8'});
+    if (r.status !== 0) { console.error(r.stderr || 'ffmpeg failed'); process.exit(2); }
+    console.log(`${out}: screen ${i + 1}, frames ${settled} (settled) and ${last} (before it leaves)`);
+  });
+  console.log('Look for: a line cut off or outside the safe area, a wrong line break, a fallback font, text too small to read on a phone.');
 } else if (cmd === 'strip') {
   const file = args[1];
   need(file);
@@ -69,6 +91,6 @@ if (cmd === 'joins') {
   const out = opt('out', 'out/strip.jpg');
   console.log(`${out}: ${dur} s from ${at} s\n${tile(file, fps, Math.round(at * fps), Math.max(1, Math.round(dur * fps)), out)}`);
 } else {
-  console.error('usage:\n  node scripts/frames.mjs joins <video.mp4> <edit.json> [--out out/joins]\n  node scripts/frames.mjs strip <video.mp4> --at <seconds> [--dur 1] [--out out/strip.jpg]');
+  console.error('usage:\n  node scripts/frames.mjs joins <video.mp4> <edit.json> [--out out/joins]\n  node scripts/frames.mjs stills <video.mp4> <edit.json> [--out out/stills]\n  node scripts/frames.mjs strip <video.mp4> --at <seconds> [--dur 1] [--out out/strip.jpg]');
   process.exit(2);
 }

@@ -10,6 +10,8 @@ App Store に出す場合は [審査前チェック](app-store-review.md) も使
 
 ## A. 公開前（本番と同じ build の preview で）
 
+preview の URL に `node "$ZAYA_DIR/tools/web-check.mjs" <url> --lighthouse` をページごとにかけると、1・2 の有無、3 の `x-default`、4 の LCP と CLS、5 のページ内のリンク切れが出る。固有かどうか・訳し漏れ・404 ページ・INP は道具では見られないので、下のとおり確かめる。
+
 1. title と description — 検索に出すページごとに固有。`<html lang>` がその言語（mn / en）になっている
 2. OGP — `og:title` `og:description` `og:image`（1200×630、絶対 URL）がある（HTML を見て確かめる。Sharing Debugger は外から見えない preview には使えないので B で本番 URL にかける）
 3. 多言語 — 各言語ページが `hreflang` で相互に指し、`x-default` がある。言語を切り替えると同じページの別言語に移る。訳し漏れ（別言語の文字列や TODO）を検索して0件

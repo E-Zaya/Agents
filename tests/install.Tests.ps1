@@ -63,7 +63,7 @@ try {
     Assert-True ($settingsRawAfterInstall -notmatch 'stop-guard') 'does not register a zaya Stop guard'
     Assert-True (@($settings.hooks.Stop).Count -eq 1) 'keeps the user Stop hook and adds none'
     Assert-True ($settings.hooks.Stop[0].hooks[0].command -eq 'echo user-owned-stop') 'leaves the user Stop hook untouched'
-    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief')) {
+    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief', 'zvideo', 'zweb', 'zapp')) {
         Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir "skills\$skillName\SKILL.md")) "copies skill $skillName"
     }
     Assert-True (Test-Path -LiteralPath (Join-Path $claudeDir 'skills\emil-design-eng\SKILL.md')) 'copies vendor skill emil-design-eng'
@@ -79,7 +79,7 @@ try {
     # that thread without any error, so the layout is pinned here.
     $repoClaudeMd = Get-Content -LiteralPath (Join-Path $repoRoot 'CLAUDE.md') -Raw
     Assert-True ($repoClaudeMd -match '(?m)^@rules/global\.md\s*$') 'repo CLAUDE.md imports rules/global.md for a thread that only clones the repo'
-    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief')) {
+    foreach ($skillName in @('ln', 'digest', 'zplan', 'zverify', 'zbrief', 'zvideo', 'zweb', 'zapp')) {
         $repoSkill = Get-Content -LiteralPath (Join-Path $repoRoot ".claude\skills\$skillName\SKILL.md") -Raw
         Assert-True ($repoSkill -match "(?m)^name:\s*$skillName\s*$") "repo keeps skill $skillName under .claude/skills"
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot "skills\$skillName"))) "repo has no second copy of skill $skillName at the old place"

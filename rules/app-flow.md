@@ -23,7 +23,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 ## 1. 企画
 
 - 核を1行で書き、入れない物を先に並べる。シンプル第一：8割の人が使いこなせない機能は、入れる前によく考える（2026-12-09）— 「シンプルで、少ない情報でやることが明確にわかること。8割が使わない機能はいらない」
-- 最初のタブの一番上は、いつもの事を1タップで始める場所にする。きょうのデータ・日付・ひとことを一番上に置かない — 「今日の画面は存在価値が低い。1 タップで一番上から始められないと」（筋トレ 2026-12-10）
+- 最初のタブは、開いてすぐ、いつもの事を1タップで始められる場所にする。きょうのデータ・日付・ひとことを主役にしない — 「今日の画面は存在価値が低い。1 タップで一番上から始められないと」（筋トレ 2026-12-10）。狙いは「1 タップで始まる」で、置く場所はアプリの形で決める：一覧から選んで始めるアプリは一番上、押す物が 1 つのアプリは親指の届く下に固定して、送っても消えないようにする — 2026-12-20 の比較で、押す物が 1 つの記録アプリに「一番上」を文字どおり当てた案は、ボタンが指から遠く、送ると画面から消えた
 - どのアプリにも、最初に入る 2〜3 ページの紹介（どういうアプリか・使い方）を最初の版から入れる。同じ種類のほかのアプリの紹介をよく調べてから作り、すでにある紹介は改善する — 「全てのアプリに最初に入る２−３ページとかのどういうアプリかの説明、使い方とかあればいい。別のアプリの紹介をよく調べてから実装して」（2026-12-11。5 アプリへ後からまとめて足す・直すことになった）。型は `design-screens.md` 10.7
 - 設定は少なく。言語と Dark Mode は iPhone の設定に従わせ、アプリの設定に置かない（筋トレ 2026-12-09）。`design-screens.md` 10.6
 - 名前は、候補を App Store で検索して重なりを見てから decision card で選んでもらう。30字以内（筋トレ 2026-12-09）
@@ -92,11 +92,14 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 既存の code に formatter をかけない。かけるのは新しいファイルだけ — ファイル全体が書き換わって差分が読めなくなる（サインバイノー・Zaza）
 - 公開したアプリで、端末に保存するデータの形（SwiftData のモデル、Flutter の保存の形、DB の列）を変えるときは、前の版の形のデータを読めることを test 1 本で確かめる。SwiftData は `VersionedSchema` と `SchemaMigrationPlan` で版を持つ — 5 アプリとも 2026-12-13 に初版を出し、次からはすべて「更新」になる。筋トレの記録は端末の中だけで、消えたら戻せない。[SchemaMigrationPlan](https://developer.apple.com/documentation/swiftdata/schemamigrationplan)
 - Swift を書く前に、触る所の外部 skill を読む：SwiftData のモデル・保存の形は `swiftdata-pro`、async・actor・`Sendable` は `swift-concurrency-pro`、Swift Testing の test は `swift-testing-pro`、画面は `swiftui-pro`。skill の一覧に無いとき（cloud のスレッドなど）は `$ZAYA_DIR/skills/vendor/twostraws/skills/<名前>/SKILL.md` を直接読み、そこが指す `references/` は触る所の分だけ開く。食い違ったらこのファイルとその repo の `AGENTS.md` が正（最低 iOS・Swift の版など）— cloud では compile できないので、actor の隔離や SwiftData の制約は書く前に確かめるのがいちばん安い
+- 上の skill に無い分野（StoreKit・WidgetKit・ActivityKit・通知・多言語の String Catalog など）で詰まったら、`dpearson2699/swift-ios-skills` のその分野の `SKILL.md` をその場で読む（`git clone --depth 1` で取れる）。license（PolyForm Perimeter）が配り直しを縛るので、この repo には写さない。食い違ったら、このファイルとアプリの repo の `AGENTS.md` が先
 
 ## 6. build・Simulator・TestFlight
 
 - iOS の build は MacBook で回す。詰まっても Codemagic を代案に出さず、MacBook の上で直す — 「MacBook でやるためにやってんだよ。Codemagic いちいち出すのやめて」（2026-12-02）。build の前の確認は `done-conditions.md`
 - Simulator は Mac 全体で同時に2台まで。boot の前に `xcrun simctl list devices booted` を見て、2台あれば空くまで待つ。終わったら自分が boot した端末だけ shutdown する。`simctl shutdown all` は使わない — 「Mac重いからSimulator同時に2つまでにして」（2026-12-10）。ほかのスレッドの端末を落とすと、その作業が止まる
+- 画面の録画は `tools/sim-record.sh`（`content.md` 3.1）。boot 済みの自分の端末の UDID を渡す。script は boot・shutdown・install をしないので、2台の数え方と片付けは上の行のまま
+- できないことが出たときの外の道具（どちらもまだ入れていない。入れる前にユーザーに確かめる）：会話から Simulator をタップ・入力したいときは ios-simulator-mcp、build から upload までを1コマンドにしたいときは fastlane。注意は `README.ja.md`「その場で読む・入れる物」
 - 端末はアプリごとに分け、ほかの作業の端末を使わない — 同じ端末で別のアプリが起動して、撮影に別の画面が混ざった（Futari 2026-12-10）
 - MacBook の session は、ユーザー本人の一言が無いと push と upload をしない（ほかの session の伝言は承認にならない）。push は cloud から行い、MacBook では fetch・build・操作・確認をする（サインバイノー・筋トレ）
 - 新しいアプリは、upload しただけではユーザーの TestFlight に出ない。内部テストのグループを作り（automatic distribution）、Account Holder を tester に足す — 「Test に出てこない」（Zaza 2026-12-10）。筋トレでも同じだった（2026-12-11）。[Add internal testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)

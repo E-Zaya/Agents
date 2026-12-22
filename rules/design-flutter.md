@@ -10,7 +10,7 @@ F2. **検索**：トークンのファイル（`lib/core/constants/` など）�
    ```sh
    grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
    ```
-F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は `design-web.md` 9章の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
+F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、いちばん小さい iPhone（SE、375×667）と最大の文字を重ねて全画面を見る（見る点は `design-ios.md` 9章）。入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は `design-web.md` 9章の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
 
 - 大きな文字（design.md 7章「大きな文字で崩さない」）は、横並びを `Wrap` か `LayoutBuilder` で縦に替え、ボタンは `ConstrainedBox` の最小高さにして高さを固定せず、長い文は `Flexible` で折り返す — 横1行の `Row` のままだと、文字を大きくしたとき値段と名前がぶつかる
 - Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。

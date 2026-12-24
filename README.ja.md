@@ -52,7 +52,7 @@ zaya/
     asc.mjs              ← App Store Connect API の client（Node、依存なし。鍵は環境変数。CLI は GET だけ）
     metrics.mjs          ← 週の数字を ASC から読む・metrics.csv に積む・前週比が誤差かを判定する（analyst の道具）
     release.mjs          ← ストア文言の検査（marketer が使う）。App Store Connect の今と提出前の不足を読むこともできる（release 担当は 2026-11-30 に廃止、`archive/`）
-    merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
+    merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green、Actions の無い repo では全部の test の記録がある・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
     ui-text-check.mjs    ← ボタン・タブ・見出しの長さと説明文の形の検査（design.md 8章）。`node tools/ui-text-check.mjs <file>`
     sim-record.sh        ← boot 済みの iOS Simulator の画面を、コマンド（UI test や起動引数）が動いている間だけ録って mp4 にする（時計を 9:41 に。boot・shutdown・install はしない。content.md 3.1 の B）。`tools/sim-record.sh <udid> <out.mp4> [--size 886x1920] -- <コマンド>`。Mac と Xcode が要る。`ffmpeg` が無い Mac では raw の .mov が残り、`tools/sim-record.sh convert <raw.mov> <out.mp4>` を cloud でかける

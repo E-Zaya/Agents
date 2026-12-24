@@ -141,7 +141,31 @@ test('a pending commit status stops', () => {
 });
 test('no check at all stops, unless --no-checks', () => {
   assert.ok(has(broken((s) => { s.checkRuns = []; }).stops, /check が1つも無い/));
-  assert.deepEqual(broken((s) => { s.checkRuns = []; }, { noChecks: true }).stops, []);
+  assert.deepEqual(broken((s) => { s.checkRuns = []; s.pr.body += '\n\n全部の test: a1b2c3d で 1,269 件 pass、0 件 fail（flutter test）'; }, { noChecks: true }).stops, []);
+});
+// 全部の test の記録（Actions の無い repo）。関係する test だけ流して、落ちたまま main に入ったことが3回あった
+const recorded = (line, more = () => {}) => broken((s) => { s.checkRuns = []; s.pr.body += `\n\n${line}`; more(s); }, { noChecks: true }).stops;
+test('--no-checks without a full test record stops', () => {
+  assert.ok(has(recorded('関係する test 12 件 pass'), /全部の test の記録が無い/));
+});
+test('a full test record from an older commit stops', () => {
+  assert.ok(has(recorded('全部の test: 0f9e8d7 で 1269 件 pass、0 件 fail'), /今の head a1b2c3d の物でない/));
+});
+test('a full test record with failures, or without both numbers, stops', () => {
+  assert.ok(has(recorded('全部の test: a1b2c3d で 1268 件 pass、1 件 fail'), /通っていない/));
+  assert.ok(has(recorded('全部の test: a1b2c3d で pass'), /数が無い/));
+  assert.ok(has(recorded('全部の test: a1b2c3d で 0 件 pass、0 件 fail'), /数が無い/));
+  assert.ok(has(recorded('全部の test: a1b2c3d で 1269 件 pass'), /数が無い/));
+});
+test('a full test record in someone else’s comment does not count, in my own it does', () => {
+  const by = (login) => (s) => { s.comments = [{ user: { login }, body: 'All tests: a1b2c3d4e5 1269 passed, 0 failed (flutter test)' }]; };
+  assert.ok(has(recorded('', by('someone')), /記録が無い/));
+  assert.deepEqual(recorded('', by('E-Zaya')), []);
+});
+test('a PR that only edits .md needs no full test record; one code file more does', () => {
+  const md = (s) => { s.files = [{ filename: 'rules/design.md', status: 'modified' }]; s.pr.changed_files = 1; };
+  assert.deepEqual(recorded('', md), []);
+  assert.ok(has(recorded('', (s) => { md(s); s.files.push({ filename: 'tools/a.mjs', status: 'modified' }); s.pr.changed_files = 2; }), /記録が無い/));
 });
 test('--no-checks does not hide a failed check', () => {
   assert.ok(has(broken((s) => { s.checkRuns = [{ name: 'build', status: 'completed', conclusion: 'failure' }]; }, { noChecks: true }).stops, /failure/));

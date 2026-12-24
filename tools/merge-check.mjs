@@ -4,7 +4,7 @@
 //
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号>            一言なしで merge してよいか
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号> --body     PR を作った直後: 名前と署名だけ見る（3節）
-//   node tools/merge-check.mjs <owner>/<repo> <PR番号> --no-checks  Actions の無い repo で、check が1つも無いことを通す
+//   node tools/merge-check.mjs <owner>/<repo> <PR番号> --no-checks  Actions の無い repo。check の代わりに、全部の test の記録を見る
 //
 // 終了コード: 0 = 見た範囲では止まる理由が無い / 1 = 止まって聞く（理由を出す）/ 2 = 読めなかった
 //
@@ -13,6 +13,7 @@
 //   0 が出ても diff を読んで判断する決まり（automation.md 1節 4）は残る。1 が出たら、名前だけの一致でも聞く。
 // - 「適用済みの migration」かどうかは分からない。既にある migration ファイルの変更・削除は全部止める。
 // - 「必須の check」は branch protection を読めないので分からない。head の check が全部 green であることを求める。
+// - 全部の test の記録（--no-checks のとき）は書いてあることを読むだけで、test は流さない。記録が本当かは書いた人の責任。
 // - squash の message は merge のときに自分で渡すものなので、ここでは見られない。渡す前に同じ語で確かめる。
 // - 語の一覧は hooks/signature-words.sh。列挙は必ず漏れる（README「AI 署名を止める」）。
 
@@ -138,6 +139,33 @@ export function classifyFile(file) {
   return reasons;
 }
 
+// 全部の test の記録。PR の本文か自分の comment に1行で書く（automation.md 1節 1）:
+//   全部の test: 949e83a で 1269 件 pass、0 件 fail（flutter test）
+//   All tests: 949e83a 1269 passed, 0 failed (flutter test)
+const RECORD = /^[ \t>*_-]*(?:全部の\s*test|all tests)[ \t*_]*[:：](.+)$/gim;
+const count = (text, word) => {
+  const m = text.match(new RegExp(`(\\d[\\d,]*)\\s*(?:件|本)?\\s*(?:の\\s*)?${word}`, 'i'));
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+};
+
+/** 全部の test の記録を読む。head の commit で全部通ったと読めれば { ok }、読めなければ { stop } を返す。 */
+export function fullTestRecord(texts, headSha) {
+  const head = String(headSha ?? '').toLowerCase();
+  const lines = texts.flatMap((t) => [...String(t ?? '').matchAll(RECORD)].map((m) => m[1].trim()));
+  if (!lines.length) {
+    return { stop: `全部の test の記録が無い。全部を流して、本文に「全部の test: ${head.slice(0, 7)} で N 件 pass、0 件 fail（コマンド）」と書く。関係する test だけでは足りない` };
+  }
+  const forHead = lines.filter((l) => (l.toLowerCase().match(/\b[0-9a-f]{7,40}\b/g) ?? []).some((sha) => head.startsWith(sha)));
+  if (!forHead.length) return { stop: `全部の test の記録が、今の head ${head.slice(0, 7)} の物でない: 「${lines.at(-1).slice(0, 80)}」。流し直して書き直す` };
+  for (const line of forHead) {
+    const pass = count(line, 'pass');
+    const fail = count(line, 'fail');
+    if (!pass || fail === null) return { stop: `全部の test の記録に、pass と fail の数が無い: 「${line.slice(0, 80)}」` };
+    if (fail > 0) return { stop: `全部の test が通っていない: 「${line.slice(0, 80)}」` };
+  }
+  return { ok: forHead.at(-1) };
+}
+
 const GREEN = new Set(['success', 'skipped', 'neutral']);
 
 /**
@@ -195,8 +223,16 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
     for (const r of notGreen) stops.push(`check「${r.name}」が green でない: ${r.status === 'completed' ? r.conclusion : r.status}`);
     for (const s of badStatus) stops.push(`status「${s.context}」が green でない: ${s.state}`);
   } else if (checkRuns.length + statuses.length === 0) {
-    if (noChecks) passes.push('checks: この repo には check が無い（--no-checks）');
-    else stops.push('head に check が1つも無い。まだ始まっていないか、Actions の無い repo（その場合は --no-checks）');
+    if (noChecks) {
+      const own = comments.filter((c) => !pr.user?.login || c.user?.login === pr.user.login).map((c) => c.body);
+      if (files.length && files.every((f) => /\.md$/i.test(f.filename ?? '') && f.status !== 'renamed')) {
+        passes.push('checks: この repo には check が無く、変えたのは .md だけ（--no-checks）');
+      } else {
+        const record = fullTestRecord([pr.body, ...own], pr.head?.sha);
+        if (record.ok) passes.push(`checks: この repo には check が無い（--no-checks）。全部の test の記録: ${record.ok.slice(0, 80)}`);
+        else stops.push(record.stop);
+      }
+    } else stops.push('head に check が1つも無い。まだ始まっていないか、Actions の無い repo（その場合は --no-checks）');
   } else {
     passes.push(`checks: head ${String(pr.head?.sha ?? '').slice(0, 7)} の ${checkRuns.length + statuses.length}件がすべて green`);
   }

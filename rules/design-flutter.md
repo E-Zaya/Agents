@@ -10,6 +10,7 @@ F2. **検索**：トークンのファイル（`lib/core/constants/` など）�
    ```sh
    grep -rnE 'Color\(0x|fontSize: *[0-9]|EdgeInsets\.(all|symmetric|only)\([^)]*[0-9]|SizedBox\((height|width): *[0-9]|TextScaler\.noScaling|textScaleFactor:|MaterialTapTargetSize\.shrinkWrap|resizeToAvoidBottomInset: *false' lib --include='*.dart' | grep -v 'core/constants/'
    ```
+   続けて `node "$ZAYA_DIR/tools/app-check.mjs" <repo>` を `fail=0` にし、`[WARN]` に出た画面には閉じる test を足す（やめられない画面・読み上げに混ざる見えない字を、書き方で見つける）
 F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文字サイズは 1.3 倍と端末の最大で確認し、いちばん小さい iPhone（SE、375×667）と最大の文字を重ねて全画面を見る（見る点は `design-ios.md` 9章）。入力欄はキーボード表示時、ダーク対応ならライト／ダーク両方で見る。グレースケール・縮小・補足の確認は `design-web.md` 9章の 3 と同じ。F1・F2 の出力、スクショ、操作結果を残す
 
 - 大きな文字（design.md 7章「大きな文字で崩さない」）は、横並びを `Wrap` か `LayoutBuilder` で縦に替え、ボタンは `ConstrainedBox` の最小高さにして高さを固定せず、長い文は `Flexible` で折り返す — 横1行の `Row` のままだと、文字を大きくしたとき値段と名前がぶつかる
@@ -33,6 +34,6 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 - 起動画面の地の色（iOS は `LaunchBackground`、Android は `launch_background` と Android 12 以降の splash の `windowSplashScreenBackground`）は、最初に開く画面の地の色と同じにし、ライトとダークの対で持つ。Flutter の初期の白のまま残さない — サインバイノーはアプリの色に変えてある（Futari の iOS でも #266 で直した、2026-12-18）
 - 奥行きは surface の色の段（tonal elevation）で付け、任意の影を足さない
 - 動き（Material 3 の spring、damping / stiffness）：小さい部品 0.9 / 1400、画面の一部（シート・drawer）0.9 / 700、全画面 0.9 / 300。色・透明度は damping 1.0（3800 / 1600 / 800）。時間で書くなら `Durations.short4`（200ms）〜`medium2`（300ms）と `Easing.emphasizedDecelerate`（出る）/ `emphasizedAccelerate`（消える、出るより短く）。`MediaQuery.disableAnimations` で切る
-- 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける
+- 戻る：predictive back を有効にし（`android:enableOnBackInvokedCallback="true"`）、`PopScope` で未保存のときだけ止める。閉じると決めた後は `pop` で閉じる（`maybePop` は同じ `PopScope` にもう一度止められ、画面が固まる）。止める画面には、何もせずに ×・途中で ×・端末の戻るの 3 つで閉じられる test を必ず付ける（`templates/flutter-test/app_checks.dart` の `expectCloses`）— サインバイノーの力試しは、1 問も答えずに × を押すと固まった。公開した版に入った（#463、2026-12-24）。edge-to-edge にして `SafeArea` / inset で system bar とキーボードを避ける
 - 主操作が1つの画面は FAB を1つ。一時的な知らせは `SnackBar`（取り消し付き）、割り込むのは判断が要るときの dialog だけ
 - 確かめる：上の 9章。

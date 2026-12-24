@@ -27,6 +27,7 @@ bash tests/pre-tool-guard.Tests.sh
 bash tests/content-check.Tests.sh
 node tests/merge-check.Tests.mjs
 bash tests/flutter-test-samples.Tests.sh
+node tests/app-check.Tests.mjs
 pwsh -File tests/install.Tests.ps1
 pwsh -File tests/commit-msg.Tests.ps1
 ```

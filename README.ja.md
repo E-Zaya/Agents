@@ -61,6 +61,7 @@ zaya/
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
     design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
+    flutter-test/        ← Flutter の test の見本（語の途中の折れ・閉じられない画面・入力欄・長く続けた人）。`app_checks.dart` をアプリの `test/support/` に写す
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
     AGENTS.app.md        ← アプリの repo に置く AGENTS.md の雛形（test・画面の状態の出し方・build の決まり）

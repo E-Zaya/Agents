@@ -36,7 +36,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - repo の直下の `AGENTS.md` を `templates/AGENTS.app.md` から作る（`global.md` 1章）
 - 最初に入る紹介 2〜3 ページ（この章の上、`design-screens.md` 10.7）
 - 色・余白・動きのトークンをライトとダークの対で持ち、起動画面の地の色も合わせる（`design-ios.md` 10.2）
-- 画面の状態ごとの Debug の起動引数と、主な道筋の test 3〜5 本、読み上げ・大きな文字の自動監査（5章、`design-ios.md` 9章）
+- 画面の状態ごとの Debug の起動引数と、主な道筋の test 3〜5 本、読み上げ・大きな文字の自動監査（5章、`design-ios.md` 9章）。Flutter は `templates/flutter-test/app_checks.dart` の 4 つも（`design-flutter.md` 9章）
 - 端末に保存するデータに版を持たせる（5章。SwiftData は `VersionedSchema`）
 - 2言語以上なら最初から全言語と `UIPrefersShowingLanguageSettings`（8章）
 - Feedback の窓（名前は「Feedback を送る」のまま。4章）と、プライバシーポリシーの節（8章）
@@ -86,6 +86,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 画面や機能を作る前に、受け入れの場面（「〇〇の状態で △ を押すと □ が見える」を 5〜15 行）を書き、別 context に足りない場面を足させてから作る。書き方は `done-conditions.md`「画面・機能の受け入れの場面」（2026-12-18 ユーザーが採った案）
 - Web 版や試作を元にアプリを作る・そろえるときは、元の全画面を1機能ずつ突き合わせ、「元にあってアプリに無い物」の一覧を先に出す。入れない物には理由を書く。文言は元の訳を使う — 「futariのWeb版をResponsive designで本当にみた？大事なところ結構抜けてる」。19 件抜けていた（Futari 2026-12-11）
 - 画面の状態（空・読み込み中・権限なし・買えない・結果）ごとに Debug の起動引数を作る — 全状態を撮れて、レビューとストア画像に使える（TypeMon・筋トレ・Futari）
+- 長く続けた人の画面を、時計を進めたデータで作って見る：30 日・90 日続けた・中身を全部終えた・10 日休んで戻った。最初の画面に次にやる事があり、「今日の分」が終わる数で区切られ、日数で育つ物・替わる物が止まっていないこと。Flutter は `expectEveryLongUser`（`design-flutter.md` 9章）、iOS は日数を渡す起動引数 — 決まりは初日と 1 件だけまでで、4 アプリとも続けた人の側に穴があった：復習が 90 日で約 490 個たまる（サインバイノー #457）、全 19 章を終えるとやる事が無い（#423）、しろまるの育ちが 30 日で止まる（筋トレ #122）、写真の Widget が 7 枚から替わらない（Futari #347、2026-12-24）
 - アプリごとに主な道筋を 3〜5 本決め（はじめて起動 → 紹介 → 最初の 1 本を終える／次の日に開いて続きから／有料の所 → 課金画面 → やめて戻る／復元）、XCUITest か Flutter の `integration_test` で押して進め、最後の画面の文字まで確かめる。別 context のレビューには画像だけでなく、この結果と録画を渡す — 状態ごとの画面を 1 枚ずつ採点しても、押したあと次へ進めるかは分からない。Anthropic の実験では、評価役が動くアプリを実際に操作して初めて見つかった不具合があった。[Harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps)・[Flutter integration tests](https://docs.flutter.dev/testing/integration-tests)
 - cloud で compile できない Swift の UI は、PR に「Xcode build 未確認」と書き、MacBook の Archive まで通してから完了と言う — `swiftc -parse` は通って Archive で落ちた：`catch` の中の `@State` に `self.` が無い、closure の中で同名の `@State` に代入、actor の隔離、`Transaction` の曖昧さ（Futari 2026-11-30〜12-10）
 - Simulator で見ただけの物は「実機未確認」と書く。キーボードは Release build を速打ち（30〜60ms 間隔）でも確かめる — 写真背景は Simulator で出て実機で真っ白（TypeMon build 11）、固まりは 200ms 間隔では出なかった（TypeMon 2026-12-11）

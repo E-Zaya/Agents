@@ -10,6 +10,7 @@
 - **MacBook の session に MCP があるとき** — build・起動・log・スクショは MobileBuildMCP、build の error と Preview の絵は Xcode の MCP で扱ってよい（入れ方は `README.ja.md`「新しい端末の準備」）。無いとき・合わないときは `xcodebuild` と `simctl`。どちらの道でも、残す証拠（端末・OS・build・操作結果）と Simulator は2台までの決まりは同じ — 道具は手数を減らすためで、確かめる中身は変わらない
 - **Simulator が使えない場合** — Linux でプロジェクトの type-check（例：`scripts/typecheck-ui/run.sh`）を実行し、コマンドと出力を残す。実機では同じ変更を含む build で見た目と操作を確認し、端末・OS・build、スクショまたは録画と操作結果を残す。実行できなかった型検査や端末・表示条件は個別に未検証と書く。shim が通っても Apple SDK での build や見た目の確認にはならない
 - **読み上げ・大きな文字の自動監査** — XCUITest で主な画面を開くたびに `try app.performAccessibilityAudit()` を呼ぶ（iOS 17 以上）。読み上げの名前が無い・文字が切れる・コントラスト不足・小さい tap 領域を落とす。わざと外すときは種類と理由を test に書く。監査は自動で見つかる物だけなので、VoiceOver で 1 本の道筋を通すのは別に要る — 目で見る確認は、読み上げの名前の抜けと大きな文字での切れを見落とす。[Performing accessibility audits](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/performaccessibilityaudit(for:_:))
+- **XCUITest で操作する 3 つ**（スクショでは見えない。Flutter の `app_checks.dart` に当たる SwiftUI の見本はまだ無い）— 入力欄：枠の端を押す・前の値がある欄に打つ・打つ間も返事をする文が見える・完了を押しても値が残る（Futari #345、2026-12-24）／閉じるのを止める sheet（`interactiveDismissDisabled`）：何もせずに ×・途中で × で閉じる／長く続けた人：起動引数で日数を進めて開く（`app-flow.md` 5章）。語の途中の折れは、小さい iPhone × 最大の文字の画面で見る
 
 ## 10.2 iOS（SwiftUI）
 

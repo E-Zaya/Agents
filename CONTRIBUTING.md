@@ -26,6 +26,7 @@ This is one person's working rule set, published so others can reuse it. Issues 
 bash tests/pre-tool-guard.Tests.sh
 bash tests/content-check.Tests.sh
 node tests/merge-check.Tests.mjs
+bash tests/flutter-test-samples.Tests.sh
 pwsh -File tests/install.Tests.ps1
 pwsh -File tests/commit-msg.Tests.ps1
 ```

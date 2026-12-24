@@ -16,6 +16,11 @@ F3. **目視**：幅 360 / 600 / 840 logical px のスクショを撮る。文�
 - Flutter の主要導線は VoiceOver／TalkBack で完走し、最大文字サイズでも操作でき、入力中に意図せず画面を切り替えない — 見た目だけでは読み上げや入力の中断を検出できないため。
 - 画面の test（golden・スクショの書き出し）では、アプリが使う書体を全部 `FontLoader` で読み込み、OS の書体（Hiragino Sans など）を名前で指している所には同じ字の入った書体を同じ名前で読ませる。読み込まないと文字が「■」の四角になる。「■」を見たら、不具合と書く前に書体を疑う — Zaza の読解の文が四角になり、レビューがアプリの伏せ字と読んだ（Zaza #96、2026-12-13）
 - 主な画面の widget test に `meetsGuideline` を 4 つ入れる：`androidTapTargetGuideline`・`iOSTapTargetGuideline`・`labeledTapTargetGuideline`・`textContrastGuideline`（`tester.ensureSemantics()` のあとで `expectLater(tester, meetsGuideline(...))`）。わざと外すときは理由を test に書く — 押せる大きさ・読み上げの名前・文字のコントラストは、画面を見ても抜けに気づきにくいため。[Accessibility testing](https://docs.flutter.dev/ui/accessibility/accessibility-testing)
+- `templates/flutter-test/app_checks.dart` をアプリの `test/support/` に写し、次の 4 つを test にする。どれも書いた決まりだけでは防げなかったか、スクショでは見えない（2026-12-24 の 4 アプリの直し）
+    - `expectNoBrokenWords`：主な画面・知らせ・確認の文を、幅 320〜402 と文字 1〜2 倍で組み、語の途中の折れで落とす。文を足したら、その画面も通す — 折れの決まり（design.md 1章）があっても、サインバイノーと Zaza で直しが 11 本要った
+    - `expectCloses`：`PopScope` で閉じるのを止める画面。何もせずに ×・途中で ×・端末の戻るの 3 つで閉じる — サインバイノー #463
+    - `expectTypable`：入力欄のある画面。枠の端を押す・前の値がある欄に 1 字ずつ打つ・打つ間も返事をする文が見える・完了を押しても値が残る — 「5,000」に打つと「5,000,128」、「できた」で値が消えた（サインバイノー #453・#462）、返事をする文が隠れた（Futari #345）
+    - `expectEveryLongUser`：最初の画面と、日ごとに数が増える画面（`app-flow.md` 5章「長く続けた人」）
 - Flutter の部品は `flutter-add-widget-preview` で通常・空・読み込み中・エラーと長いモンゴル語を、サイズ・文字倍率・ライト／ダーク別に並べて確認し、Native の動作は実機でも検証する — 状態や翻訳の退行を比較しやすくし、Web の preview で OS の挙動を確認済みにしないため。
 
 ## 10.3 Android（Flutter・Material 3）

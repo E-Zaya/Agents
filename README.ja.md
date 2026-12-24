@@ -55,12 +55,14 @@ zaya/
     merge-check.mjs      ← merge の前に automation.md の条件を確かめる（checks が green、Actions の無い repo では全部の test の記録がある・AI の名前と署名が無い・お金やサインインや migration の変更に当たる path が無い）。`gh api` の GET だけで、何も書き込まない。`node tools/merge-check.mjs <owner>/<repo> <PR番号>`
     content-check.mjs    ← 渡す前の機械の検査（文字数・読む速さ・字幕の重なり・ストアが弾く文字・キリルに混ざったラテン文字）。`node tools/content-check.mjs <file>`
     ui-text-check.mjs    ← ボタン・タブ・見出しの長さと説明文の形の検査（design.md 8章）。`node tools/ui-text-check.mjs <file>`
+    app-check.mjs        ← アプリの repo を読み、書き方だけで分かる欠点を止める（「やめる」が見えない確認・閉じられない画面・読み上げに混ざる見えない字）。`node tools/app-check.mjs <repo>`
     sim-record.sh        ← boot 済みの iOS Simulator の画面を、コマンド（UI test や起動引数）が動いている間だけ録って mp4 にする（時計を 9:41 に。boot・shutdown・install はしない。content.md 3.1 の B）。`tools/sim-record.sh <udid> <out.mp4> [--size 886x1920] -- <コマンド>`。Mac と Xcode が要る。`ffmpeg` が無い Mac では raw の .mov が残り、`tools/sim-record.sh convert <raw.mov> <out.mp4>` を cloud でかける
     video-check.mjs      ← 書き出した mp4 の検査（大きさ・fps・最初と最後のコマ・黒いコマ・止まった所・音の大きさ。安全な枠つきのコマの一覧を書き出す。content.md 7章）。`node tools/video-check.mjs <mp4>`。`ffmpeg` が要る
     web-check.mjs        ← Web のページを実際の browser で開く検査（3幅・ライトとダーク。はみ出し・文字の大きさ・コントラスト・フォーカス・リンク切れ・OGP・禁止の書き方。design-web.md 9章）。`node tools/web-check.mjs <url> --src <folder>`。`playwright` が要る（cloud には入っている）
   templates/
     STATE.md             ← 複数セッション作業のときだけ使う
     design-tokens/       ← 新規 UI の開始時にコピーし、値だけ差し替える（tokens.css / app_tokens.dart）
+    flutter-test/        ← Flutter の test の見本（語の途中の折れ・閉じられない画面・入力欄・長く続けた人）。`app_checks.dart` をアプリの `test/support/` に写す
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
     AGENTS.app.md        ← アプリの repo に置く AGENTS.md の雛形（test・画面の状態の出し方・build の決まり）

@@ -36,7 +36,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - repo の直下の `AGENTS.md` を `templates/AGENTS.app.md` から作る（`global.md` 1章）
 - 最初に入る紹介 2〜3 ページ（この章の上、`design-screens.md` 10.7）
 - 色・余白・動きのトークンをライトとダークの対で持ち、起動画面の地の色も合わせる（`design-ios.md` 10.2）
-- 画面の状態ごとの Debug の起動引数と、主な道筋の test 3〜5 本、読み上げ・大きな文字の自動監査（5章、`design-ios.md` 9章）
+- 画面の状態ごとの Debug の起動引数と、主な道筋の test 3〜5 本、読み上げ・大きな文字の自動監査（5章、`design-ios.md` 9章）。Flutter は `templates/flutter-test/app_checks.dart` の 4 つも（`design-flutter.md` 9章）
 - 端末に保存するデータに版を持たせる（5章。SwiftData は `VersionedSchema`）
 - 2言語以上なら最初から全言語と `UIPrefersShowingLanguageSettings`（8章）
 - Feedback の窓（名前は「Feedback を送る」のまま。4章）と、プライバシーポリシーの節（8章）
@@ -86,12 +86,14 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 - 画面や機能を作る前に、受け入れの場面（「〇〇の状態で △ を押すと □ が見える」を 5〜15 行）を書き、別 context に足りない場面を足させてから作る。書き方は `done-conditions.md`「画面・機能の受け入れの場面」（2026-12-18 ユーザーが採った案）
 - Web 版や試作を元にアプリを作る・そろえるときは、元の全画面を1機能ずつ突き合わせ、「元にあってアプリに無い物」の一覧を先に出す。入れない物には理由を書く。文言は元の訳を使う — 「futariのWeb版をResponsive designで本当にみた？大事なところ結構抜けてる」。19 件抜けていた（Futari 2026-12-11）
 - 画面の状態（空・読み込み中・権限なし・買えない・結果）ごとに Debug の起動引数を作る — 全状態を撮れて、レビューとストア画像に使える（TypeMon・筋トレ・Futari）
+- 長く続けた人の画面を、時計を進めたデータで作って見る：30 日・90 日続けた・中身を全部終えた・10 日休んで戻った。最初の画面に次にやる事があり、「今日の分」が終わる数で区切られ、日数で育つ物・替わる物が止まっていないこと。Flutter は `expectEveryLongUser`（`design-flutter.md` 9章）、iOS は日数を渡す起動引数 — 決まりは初日と 1 件だけまでで、4 アプリとも続けた人の側に穴があった：復習が 90 日で約 490 個たまる（サインバイノー #457）、全 19 章を終えるとやる事が無い（#423）、しろまるの育ちが 30 日で止まる（筋トレ #122）、写真の Widget が 7 枚から替わらない（Futari #347、2026-12-24）
 - アプリごとに主な道筋を 3〜5 本決め（はじめて起動 → 紹介 → 最初の 1 本を終える／次の日に開いて続きから／有料の所 → 課金画面 → やめて戻る／復元）、XCUITest か Flutter の `integration_test` で押して進め、最後の画面の文字まで確かめる。別 context のレビューには画像だけでなく、この結果と録画を渡す — 状態ごとの画面を 1 枚ずつ採点しても、押したあと次へ進めるかは分からない。Anthropic の実験では、評価役が動くアプリを実際に操作して初めて見つかった不具合があった。[Harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps)・[Flutter integration tests](https://docs.flutter.dev/testing/integration-tests)
 - cloud で compile できない Swift の UI は、PR に「Xcode build 未確認」と書き、MacBook の Archive まで通してから完了と言う — `swiftc -parse` は通って Archive で落ちた：`catch` の中の `@State` に `self.` が無い、closure の中で同名の `@State` に代入、actor の隔離、`Transaction` の曖昧さ（Futari 2026-11-30〜12-10）
 - Simulator で見ただけの物は「実機未確認」と書く。キーボードは Release build を速打ち（30〜60ms 間隔）でも確かめる — 写真背景は Simulator で出て実機で真っ白（TypeMon build 11）、固まりは 200ms 間隔では出なかった（TypeMon 2026-12-11）
 - 既存の code に formatter をかけない。かけるのは新しいファイルだけ — ファイル全体が書き換わって差分が読めなくなる（サインバイノー・Zaza）
 - 公開したアプリで、端末に保存するデータの形（SwiftData のモデル、Flutter の保存の形、DB の列）を変えるときは、前の版の形のデータを読めることを test 1 本で確かめる。SwiftData は `VersionedSchema` と `SchemaMigrationPlan` で版を持つ — 5 アプリとも 2026-12-13 に初版を出し、次からはすべて「更新」になる。筋トレの記録は端末の中だけで、消えたら戻せない。[SchemaMigrationPlan](https://developer.apple.com/documentation/swiftdata/schemamigrationplan)
 - 保存は、変えた写しを書き込み、書けてから画面の状態を置きかえる。書けなかったら画面は元のまま、入力は残す。追加・直す・消す・全部消すのどれも、書き込みをわざと失敗させ、もう一度押しても1件だけになることを test で見る — 筋トレは先に画面の状態を変えていて、保存に失敗したあと案内どおり押し直すと、同じセットが2件になった（#99、2026-12-22）
+- server の中身を見せるアプリは、最後に読めた中身を端末（caches）に残し、開いたらまずそれを出して、裏で新しくする。電波が無くても前に見た物は読め、新しくできていないことを1行で言う。ログアウト・退会・相手が変わったときは消し、別の人の中身を出さない。ログインの更新に失敗したときを「中身なし」「はじめての人」にしない。test は「一度開く → 通信を切って開き直す → 前の中身が見える」「ログアウト → 残っていない」の 2 本 — Futari は開くたびに通信を待ち、電波が無いと何も読めず、ログインの更新に失敗すると「手帳なし」の最初の画面になった（#349、2026-12-24）。見本は Futari の `ios/Futari/Core/LastSeen.swift`
 - 日付だけの値（「2026-12-09」）は、書いたときと同じ時刻帯の日付として読み戻す。日付を扱う test は UTC のほかに、進んだ所と遅れた所でも流す（Flutter は `TZ=Asia/Ulaanbaatar`・`TZ=Asia/Tokyo`・`TZ=America/Los_Angeles` を付けて `flutter test`、Swift は `TimeZone` を外から渡す）— UTC で書いた日を端末の0時として読み、日本とモンゴルで1日前にずれた。同じ code がサインバイノー（#401）と Zaza（#146）にあり、UTC だけの test では通っていた（2026-12-22）
 - 「全部消した」「ふたりだけ」「送らない」のような約束を画面やストアに書いたら、破れる場面を並べて試す：写しが別の所にある（キーボード拡張・Widget・別の端末・server）、共有の場所に書けない、消した直後に古い写しが書き戻す、相手や account が入れ替わる、参加する前の記録。約束を守れないなら、code か文のどちらかを直す — TypeMon は全部消しても、キーボードだけが持つ語が戻った（#243）。Futari は相手が離れたあと別の人を招くと、前の相手の日記まで見える作りだった（#306、2026-12-22）
 - Swift を書く前に、触る所の外部 skill を読む：SwiftData のモデル・保存の形は `swiftdata-pro`、async・actor・`Sendable` は `swift-concurrency-pro`、Swift Testing の test は `swift-testing-pro`、画面は `swiftui-pro`。skill の一覧に無いとき（cloud のスレッドなど）は `$ZAYA_DIR/skills/vendor/twostraws/skills/<名前>/SKILL.md` を直接読み、そこが指す `references/` は触る所の分だけ開く。食い違ったらこのファイルとその repo の `AGENTS.md` が正（最低 iOS・Swift の版など）— cloud では compile できないので、actor の隔離や SwiftData の制約は書く前に確かめるのがいちばん安い
@@ -140,7 +142,7 @@ iPhone・Flutter のアプリ（TypeMon・Futari・サインバイノー・Zaza�
 ## 9. 提出の前
 
 - 出す前に 1 回、端の状況を通す。rules にこの確かめが無く、5 アプリとも「今日」「毎日」が中心で、使う人はモンゴルと日本をまたぐ（2026-12-18 ユーザーが採った案）
-    - 機内モードで起動し、主な操作・課金画面・Feedback の窓を開く。止まらず、何ができないかが 1 行で出る
+    - 機内モードで起動し、主な操作・課金画面・Feedback の窓を開く。止まらず、何ができないかが 1 行で出る。前に開いた中身は、そのまま読める（5章）
     - 操作の途中でホームへ出て戻る。強制終了して起動する。書きかけの入力が残る
     - 開いたまま日の区切り（アプリが決めた時刻）をまたぐ。「今日の〜」「連続日数」「1 日の無料回数」「今週」が正しく切り替わる。日付は test で時計を差し替えて確かめる（Swift は今の時刻を外から渡す、Flutter は `clock` の `withClock`）
     - 端末の時間帯をウランバートル ⇔ 東京に変える。連続日数が切れたり増えたりしない

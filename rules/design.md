@@ -155,7 +155,7 @@
 - 押せるものは押した瞬間に 0.96〜0.97 へ縮める（下の Token の「短」＝0.12秒・ease-out。100〜160ms の中で）。0.95 より小さくしない
 - 動かすのは transform / opacity。`transition: all` は禁止（プロパティを列挙する）
 - haptic と音は意味のある瞬間（成功・失敗・確定・吸着）だけ。見た目と同じ瞬間に鳴らす — 何にでも付けると全部無視される
-- `prefers-reduced-motion`（iOS の「視差効果を減らす」、Flutter の `MediaQuery.disableAnimations`）では、移動・spring を短いクロスフェードか動きなしに置き換える
+- `prefers-reduced-motion`（iOS の「視差効果を減らす」。Flutter は `MediaQuery` の `reduceMotion` と `disableAnimations` の両方を見る）では、移動・spring を短いクロスフェードか動きなしに置き換える — Flutter では、iPhone の設定は `reduceMotion` にだけ、Android の「アニメーションを削除」は `disableAnimations` に届く。片方だけ見ると、iPhone で動きが残る
 - 5秒以上自動で動くものには停止手段を付ける
 
 ### 動きの Token（1か所で決めて全画面で使う）

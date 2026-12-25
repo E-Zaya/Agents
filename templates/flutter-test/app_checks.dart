@@ -112,7 +112,8 @@ Future<void> expectNoBrokenWords(
 
 /// [open] で画面を開き、[ways] のやめ方を 1 つずつ試して、どれでも [screen] が消えることを見る。
 /// ways には「何もせずに×」「途中で×」「端末の戻る」を必ず入れる（足りないと落ちる）。確認が出る画面は、「やめる」を押す所まで書く。
-/// 閉じる → 止める → 閉じる、と回り続ける画面でも、test が止まったままにならず落ちる
+/// 閉じる → 止める → 閉じる、と回り続ける画面でも、test が止まったままにならず落ちる。
+/// ways の最後に押したあとは、時間を進めない（進めるのはここでする）。進めると、回り続ける画面が見つかったとき、同じファイルの後ろの test もつられて落ちる
 Future<void> expectCloses(
   WidgetTester tester, {
   required Future<void> Function() open,
@@ -127,19 +128,26 @@ Future<void> expectCloses(
     expect(screen, findsOneWidget, reason: '「$name」の前に、画面が開いていない');
     var steps = 0;
     var looping = false;
+    final cut = Completer<void>();
     // 押したことから始まる処理だけを数える zone で動かす。時間を進めるのは外でする（切ったときに test まで止まらないように）
-    await runZoned(
+    final left = runZoned(
       leave,
       zoneSpecification: ZoneSpecification(
         scheduleMicrotask: (self, parent, zone, f) {
           // 普通の画面は 1 回のやめ方で数千まで。それを大きく超えたら、終わらない輪とみなして切る
-          if (looping = looping || ++steps > 100000) return;
+          if (looping = looping || ++steps > 100000) {
+            if (!cut.isCompleted) cut.complete();
+            return;
+          }
           parent.scheduleMicrotask(zone, f);
         },
       ),
     );
-    await run(tester, 1200);
-    expect(looping, isFalse, reason: '「$name」で、閉じる所と止める所が回り続けて固まる');
+    // leave の中で時間を進めていると、切ったあと leave が終わらない。切ったことも一緒に待つ
+    await Future.any([left, cut.future]);
+    if (!looping) await run(tester, 1200);
+    // expect は、leave の中の pump が終わっていないと別の理由で落ちるので使わない
+    if (looping) fail('「$name」で、閉じる所と止める所が回り続けて固まる');
     expect(screen, findsNothing, reason: '「$name」で閉じない');
   }
 }

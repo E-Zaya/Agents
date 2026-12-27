@@ -4,7 +4,8 @@
 //
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号>            一言なしで merge してよいか
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号> --body     PR を作った直後: 名前と署名だけ見る（3節）
-//   node tools/merge-check.mjs <owner>/<repo> <PR番号> --no-checks  Actions の無い repo。check の代わりに、全部の test の記録を見る
+//   node tools/merge-check.mjs <owner>/<repo> <PR番号> --no-checks  Actions の無い repo。check の代わりに、全部の test の記録と、今の main を含むかを見る
+//   node tools/merge-check.mjs <owner>/<repo> --open               始める前: open の PR と、2本以上が触っている file を読む（知らせるだけ。いつも 0）
 //
 // 終了コード: 0 = 見た範囲では止まる理由が無い / 1 = 止まって聞く（理由を出す）/ 2 = 読めなかった
 //
@@ -14,6 +15,9 @@
 // - 「適用済みの migration」かどうかは分からない。既にある migration ファイルの変更・削除は全部止める。
 // - 「必須の check」は branch protection を読めないので分からない。head の check が全部 green であることを求める。
 // - 全部の test の記録（--no-checks のとき）は書いてあることを読むだけで、test は流さない。記録が本当かは書いた人の責任。
+// - 「今の main を含むか」は commit の並びと file の名前で見る。main で変わったのが .md だけなら通し、main の中身（tree）が
+//   この PR の commit の1つと同じなら通す（前の PR を squash した直後の、積んだ PR）。それ以外で main が先にあれば止める。
+//   fork からの PR は比べられないことがある（そのときは 2）。
 // - squash の message は merge のときに自分で渡すものなので、ここでは見られない。渡す前に同じ語で確かめる。
 // - 語の一覧は hooks/signature-words.sh。列挙は必ず漏れる（README「AI 署名を止める」）。
 
@@ -166,6 +170,25 @@ export function fullTestRecord(texts, headSha) {
   return { ok: forHead.at(-1) };
 }
 
+const mdOnly = (files) => files.every((f) => /\.md$/i.test(f.filename ?? '') && f.status !== 'renamed');
+
+/**
+ * 全部の test の記録が「今の main を含む tree」の物かを見る（automation.md 1節 1）。
+ * behind: { by: main にあって head に無い commit の数, files: main で変わった file, tree: main の先頭の tree }
+ * 返り値: { ok: 通してよい理由 } か { stop: 止める理由 }
+ */
+export function holdsMain(behind, commits = []) {
+  if (!behind || !Number.isInteger(behind.by)) return { stop: 'main との差を読めなかった。head が今の main を含むことを自分で確かめる（git fetch origin main && git merge-base --is-ancestor origin/main HEAD）' };
+  if (behind.by === 0) return { ok: '今の main を含んでいる' };
+  const files = behind.files ?? [];
+  if (!files.length) return { ok: `main が ${behind.by} commit 先に進んでいるが、中身は変わっていない` };
+  if (mdOnly(files)) return { ok: `main が ${behind.by} commit 先に進んでいるが、main で変わったのは .md だけ` };
+  const same = behind.tree ? commits.find((c) => c.commit?.tree?.sha === behind.tree) : null;
+  if (same) return { ok: `main が ${behind.by} commit 先に進んでいるが、main の中身はこの PR の commit ${String(same.sha ?? '').slice(0, 7)} と同じ（前の PR を squash した後の、積んだ PR）` };
+  const names = files.slice(0, 3).map((f) => f.filename).join('、');
+  return { stop: `main が ${behind.by} commit 先に進み、この PR に無い変更がある（${names}${files.length > 3 ? ` ほか ${files.length - 3}件` : ''}）` };
+}
+
 const GREEN = new Set(['success', 'skipped', 'neutral']);
 
 /**
@@ -174,7 +197,7 @@ const GREEN = new Set(['success', 'skipped', 'neutral']);
  * 返り値: { stops: string[], passes: string[], notes: string[] }
  */
 export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words = loadWords() } = {}) {
-  const { pr, commits = [], files = [], checkRuns = [], statuses = [], comments = [] } = snapshot;
+  const { pr, commits = [], files = [], checkRuns = [], statuses = [], comments = [], behind } = snapshot;
   const stops = [];
   const passes = [];
   const notes = [];
@@ -225,7 +248,7 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
   } else if (checkRuns.length + statuses.length === 0) {
     if (noChecks) {
       const own = comments.filter((c) => !pr.user?.login || c.user?.login === pr.user.login).map((c) => c.body);
-      if (files.length && files.every((f) => /\.md$/i.test(f.filename ?? '') && f.status !== 'renamed')) {
+      if (files.length && mdOnly(files)) {
         passes.push('checks: この repo には check が無く、変えたのは .md だけ（--no-checks）');
       } else {
         const record = fullTestRecord([pr.body, ...own], pr.head?.sha);
@@ -235,6 +258,15 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
     } else stops.push('head に check が1つも無い。まだ始まっていないか、Actions の無い repo（その場合は --no-checks）');
   } else {
     passes.push(`checks: head ${String(pr.head?.sha ?? '').slice(0, 7)} の ${checkRuns.length + statuses.length}件がすべて green`);
+  }
+
+  // --- 今の main を含むか（1節 1）。test は head で流した物なので、main が先に進んでいれば、merge した後の tree では誰も流していない。
+  // .md だけの PR は見ない。Actions のある repo では止めない（最新の main を求めるかは、その repo の branch protection が決める）。
+  if (!(files.length && mdOnly(files))) {
+    const main = noChecks || behind ? holdsMain(behind, commits) : null;
+    if (noChecks && main.ok) passes.push(`main: ${main.ok}`);
+    else if (noChecks) stops.push(`${main.stop}。test は、今の main を含まない tree で流した物になる。origin/main を取り込んで（rebase と force-push はしない）、全部を流し直して書き直す`);
+    else if (main?.stop) notes.push(`${main.stop}。check は、今の main を含まない tree で走った物かもしれない`);
   }
 
   // --- 触ったファイル（1節 4）
@@ -288,7 +320,40 @@ export function collect(repo, number, { api = ghGet, bodyOnly = false } = {}) {
   const sha = pr.head.sha;
   const checkRuns = getAll(api, `${base}/commits/${sha}/check-runs`, (j) => j.check_runs);
   const statuses = getAll(api, `${base}/commits/${sha}/status`, (j) => j.statuses);
-  return { pr, commits, files, checkRuns, statuses, comments };
+  // head から見た base の branch: ahead_by は「main にあって head に無い commit」、files は main で変わった file、最後の commit が main の先頭。
+  const cmp = api(`${base}/compare/${sha}...${encodeURIComponent(pr.base?.ref ?? 'main')}`);
+  const behind = { by: cmp.ahead_by, files: cmp.files ?? [], tree: cmp.commits?.at(-1)?.commit?.tree?.sha ?? null };
+  return { pr, commits, files, checkRuns, statuses, comments, behind };
+}
+
+/** open の PR と、それぞれが触る file を読む（--open）。名前を変えた file は、前の名前でも数える。 */
+export function collectOpen(repo, { api = ghGet } = {}) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`repo は owner/name の形で: ${repo}`);
+  const base = `repos/${repo}`;
+  return getAll(api, `${base}/pulls?state=open&sort=created&direction=desc`).map((pr) => ({
+    number: pr.number,
+    ref: pr.head?.ref ?? '',
+    created: String(pr.created_at ?? '').slice(0, 10),
+    draft: Boolean(pr.draft),
+    files: [...new Set(getAll(api, `${base}/pulls/${pr.number}/files`).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)))],
+  }));
+}
+
+/** 2本以上の open の PR が触っている file。多い順。 */
+export function sharedFiles(prs) {
+  const by = new Map();
+  for (const pr of prs) for (const f of pr.files ?? []) by.set(f, [...(by.get(f) ?? []), pr.number]);
+  return [...by].filter(([, n]) => n.length > 1).map(([file, n]) => ({ file, prs: n })).sort((a, b) => b.prs.length - a.prs.length);
+}
+
+export function reportOpen(repo, prs) {
+  const shared = sharedFiles(prs);
+  const lines = [`${repo} open の PR ${prs.length}件`];
+  for (const pr of prs) lines.push(`#${pr.number} ${pr.ref}（${pr.created}、${pr.draft ? 'Draft、' : ''}${pr.files.length} files）`);
+  for (const s of shared) lines.push(`[SHARED] ${s.file}: ${s.prs.map((n) => `#${n}`).join(' ')}`);
+  if (shared.length) lines.push('[NOTE] [SHARED] の file を自分も触るなら、先にその PR のスレッドに知らせて、触る file を分けるか、入る順を決める（app-flow.md 0章）');
+  lines.push(`RESULT open=${prs.length} shared=${shared.length}`);
+  return lines.join('\n');
 }
 
 export function report({ stops, passes, notes }, { bodyOnly = false } = {}) {
@@ -304,10 +369,15 @@ export function report({ stops, passes, notes }, { bodyOnly = false } = {}) {
 function main(argv) {
   const flags = new Set(argv.filter((a) => a.startsWith('--')));
   const [repo, number] = argv.filter((a) => !a.startsWith('--'));
-  const unknown = [...flags].filter((f) => !['--body', '--no-checks'].includes(f));
-  if (!repo || !number || unknown.length) {
-    console.error('使い方: node tools/merge-check.mjs <owner>/<repo> <PR番号> [--body] [--no-checks]');
+  const unknown = [...flags].filter((f) => !['--body', '--no-checks', '--open'].includes(f));
+  const open = flags.has('--open');
+  if (!repo || unknown.length || (open ? number !== undefined || flags.size > 1 : !number)) {
+    console.error('使い方: node tools/merge-check.mjs <owner>/<repo> <PR番号> [--body] [--no-checks]\n        node tools/merge-check.mjs <owner>/<repo> --open');
     process.exit(2);
+  }
+  if (open) {
+    console.log(reportOpen(repo, collectOpen(repo)));
+    return;
   }
   const bodyOnly = flags.has('--body');
   const snapshot = collect(repo, number, { bodyOnly });

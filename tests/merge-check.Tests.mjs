@@ -40,6 +40,7 @@ function good() {
       body: 'Why: a row without its value makes people open it to see the state.\n\nCloses #6',
       user: { login: 'E-Zaya' },
       head: { ref: 'settings-tile-values', sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678' },
+      base: { ref: 'main' },
       changed_files: 2,
     },
     commits: [
@@ -47,6 +48,7 @@ function good() {
         sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
         commit: {
           message: 'Show the current value on each settings tile\n\nA row without its value hides the state.',
+          tree: { sha: 'treeofthehead' },
           author: { name: 'E-Zaya', email: '263893198+E-Zaya@users.noreply.github.com' },
           committer: { name: 'E-Zaya', email: '263893198+E-Zaya@users.noreply.github.com' },
         },
@@ -59,6 +61,7 @@ function good() {
     checkRuns: [{ name: 'build', status: 'completed', conclusion: 'success' }],
     statuses: [],
     comments: [],
+    behind: { by: 0, base: 'main', tip: null, files: [], headTree: null, merge: null },
   };
 }
 const run = (snap, opts = {}) => mc.evaluate(snap, { words, ...opts });
@@ -166,6 +169,34 @@ test('a PR that only edits .md needs no full test record; one code file more doe
   const md = (s) => { s.files = [{ filename: 'rules/design.md', status: 'modified' }]; s.pr.changed_files = 1; };
   assert.deepEqual(recorded('', md), []);
   assert.ok(has(recorded('', (s) => { md(s); s.files.push({ filename: 'tools/a.mjs', status: 'modified' }); s.pr.changed_files = 2; }), /記録が無い/));
+});
+// deploy の status（Vercel）は test ではない。--no-checks は「この repo には test の check が無い」という宣言なので、status があっても記録を求める。
+const deployOnly = (more = () => {}) => broken((s) => { s.checkRuns = []; s.statuses = [{ context: 'Vercel', state: 'success' }]; more(s); }, { noChecks: true });
+test('--no-checks: a green deploy status does not stand in for the full test record', () => {
+  const r = deployOnly();
+  assert.ok(has(r.stops, /全部の test の記録が無い/));
+  assert.ok(has(r.passes, /checks: head a1b2c3d の 1件がすべて green/), 'the status itself is still reported');
+});
+test('--no-checks: a deploy status plus a full test record for the head passes', () => {
+  const r = deployOnly((s) => { s.pr.body += '\n\n全部の test: a1b2c3d で 515 件 pass、0 件 fail（npx vitest run）'; });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /全部の test の記録: a1b2c3d で 515 件/));
+});
+test('--no-checks: a deploy status plus a record for another commit stops', () => {
+  assert.ok(has(deployOnly((s) => { s.pr.body += '\n\n全部の test: 9999999 で 515 件 pass、0 件 fail（npx vitest run）'; }).stops, /今の head a1b2c3d の物でない/));
+});
+test('--no-checks: with a deploy status, a PR that changes only .md still needs no record', () => {
+  const r = deployOnly((s) => { s.files = [{ filename: 'README.md', status: 'modified', patch: '' }]; s.pr.changed_files = 1; });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /変えたのは \.md だけ/));
+});
+test('--no-checks: a failed deploy status and a missing record are both reported', () => {
+  const r = deployOnly((s) => { s.statuses = [{ context: 'Vercel', state: 'failure' }]; });
+  assert.ok(has(r.stops, /status「Vercel」が green でない/));
+  assert.ok(has(r.stops, /全部の test の記録が無い/));
+});
+test('without --no-checks, green checks need no full test record (a repo with real CI)', () => {
+  assert.deepEqual(run(good()).stops, []);
 });
 test('--no-checks does not hide a failed check', () => {
   assert.ok(has(broken((s) => { s.checkRuns = [{ name: 'build', status: 'completed', conclusion: 'failure' }]; }, { noChecks: true }).stops, /failure/));
@@ -296,6 +327,156 @@ test('a missing or malformed word file throws instead of passing with an empty l
   fs.rmSync(dir, { recursive: true });
 });
 
+// --- main が先に進んでいる（1節 1）: test を流した head は、今の main を含む tree でなければならない
+const RECORD_LINE = '全部の test: a1b2c3d で 1,269 件 pass、0 件 fail（flutter test）';
+const HEAD = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+const CODE = [{ filename: 'lib/price.ts', status: 'modified' }];
+const moved = (more = {}) => ({ by: 2, base: 'main', tip: 'tipofmain', files: CODE, headTree: 'treeofthehead', merge: null, ...more });
+const behindBy = (behind, more = () => {}) => broken((s) => { s.checkRuns = []; s.pr.body += `\n\n${RECORD_LINE}`; s.behind = behind; more(s); }, { noChecks: true });
+test('--no-checks: main moved on with a code change, and the PR does not hold it: stops', () => {
+  const r = behindBy(moved());
+  assert.ok(has(r.stops, /main が 2 commit 先に進み.*lib\/price\.ts/));
+  assert.ok(has(r.stops, /origin\/main を取り込んで/));
+});
+test('--no-checks: a PR that holds the current main passes and says so', () => {
+  const r = behindBy(moved({ by: 0, files: [] }));
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /今の main を含んでいる/));
+});
+test('--no-checks: main moved on, but only .md changed there: does not stop', () => {
+  const r = behindBy(moved({ by: 3, files: [{ filename: 'README.md', status: 'modified' }, { filename: 'docs/notes.md', status: 'added' }] }));
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /\.md だけ/));
+});
+test('--no-checks: a code file renamed to .md on main is not ".md only"', () => {
+  const r = behindBy(moved({ by: 1, files: [{ filename: 'lib/price.md', previous_filename: 'lib/price.ts', status: 'renamed' }] }));
+  assert.ok(has(r.stops, /main が 1 commit 先/));
+});
+test('--no-checks: 300 .md files from compare is a cut list, not ".md only"', () => {
+  const r = behindBy(moved({ files: Array.from({ length: 300 }, (_, i) => ({ filename: `docs/a${i}.md`, status: 'modified' })) }));
+  assert.ok(has(r.stops, /main が 2 commit 先.*297件以上/));
+});
+test('--no-checks: main is ahead and the files it changed could not be read: stops instead of "nothing changed"', () => {
+  assert.ok(has(behindBy(moved({ files: null })).stops, /変わった file を読めなかった/));
+});
+test('--no-checks: main is ahead with an empty file list and no test merge to compare: stops', () => {
+  assert.ok(has(behindBy(moved({ files: [] })).stops, /main が 2 commit 先に進み、この PR に無い変更がある。GitHub の試しの merge/));
+});
+const merged = (more = {}) => ({ tree: 'treeofthehead', parents: ['tipofmain', HEAD], ...more });
+test('--no-checks: a stacked PR after its parent was squashed (the test merge has the same tree as the head) does not stop', () => {
+  const r = behindBy(moved({ by: 1, merge: merged() }));
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /merge した結果の中身は head と同じ/));
+  assert.deepEqual(behindBy(moved({ by: 1, files: [], merge: merged() })).stops, []);
+});
+test('--no-checks: a child that undid part of its parent (the test merge differs from the head) stops', () => {
+  // main の先頭の tree が、この PR の親の commit の tree と同じ。前の版はこれだけで通していた（tree は、その版が読んでいた欄）。
+  const r = behindBy(moved({ by: 1, tree: 'treeoftheparent', merge: merged({ tree: 'treewithmainsside' }) }), (s) => {
+    s.commits.unshift({ sha: 'b'.repeat(40), commit: { ...s.commits[0].commit, tree: { sha: 'treeoftheparent' } } });
+  });
+  assert.ok(has(r.stops, /main が 1 commit 先/));
+  assert.ok(!has(r.stops, /試しの merge/), 'the test merge was current, so no hint to try again');
+});
+test('--no-checks: a test merge made against an older main is not trusted, even with the same tree', () => {
+  const r = behindBy(moved({ merge: merged({ parents: ['anoldertip', HEAD] }) }));
+  assert.ok(has(r.stops, /試しの merge が今の物でなく/));
+});
+test('--no-checks: a merge commit that is not head-into-main (a merged PR, another head) is not trusted', () => {
+  assert.ok(has(behindBy(moved({ merge: merged({ parents: ['tipofmain'] }) })).stops, /試しの merge/));
+  assert.ok(has(behindBy(moved({ merge: merged({ parents: ['tipofmain', 'anotherhead'] }) })).stops, /試しの merge/));
+  assert.ok(has(behindBy(moved({ tip: null, merge: merged({ parents: [null, HEAD] }) })).stops, /試しの merge/));
+  assert.ok(has(behindBy(moved({ headTree: null, merge: merged({ tree: null }) })).stops, /main が 2 commit 先/));
+});
+test('--no-checks: when the distance to main was not read, it stops instead of passing', () => {
+  assert.ok(has(behindBy(undefined).stops, /main との差を読めなかった/));
+  assert.ok(has(behindBy({ files: [] }).stops, /main との差を読めなかった/));
+});
+test('--no-checks: the base branch is named as it is, not always "main"', () => {
+  const r = behindBy(moved({ base: 'release/1.2' }));
+  assert.ok(has(r.stops, /release\/1\.2 が 2 commit 先.*origin\/release\/1\.2 を取り込んで/));
+});
+test('--no-checks: a PR that changes only .md does not need to hold main', () => {
+  const r = broken((s) => {
+    s.checkRuns = [];
+    s.files = [{ filename: 'README.md', status: 'modified', patch: '' }];
+    s.pr.changed_files = 1;
+    s.behind = moved({ by: 4 });
+  }, { noChecks: true });
+  assert.deepEqual(r.stops, []);
+});
+test('--no-checks: a PR with no file at all is not ".md only" and still has to hold main', () => {
+  const r = behindBy(moved(), (s) => { s.files = []; s.pr.changed_files = 0; });
+  assert.ok(has(r.stops, /main が 2 commit 先/));
+});
+test('--no-checks: a repo whose only status is a deploy (no test check) still has to hold main', () => {
+  const r = broken((s) => {
+    s.checkRuns = [];
+    s.statuses = [{ context: 'Vercel', state: 'success' }];
+    s.behind = moved();
+  }, { noChecks: true });
+  assert.ok(has(r.stops, /main が 2 commit 先/));
+});
+test('with checks, a PR behind main is a note, not a stop (the repo\'s own protection decides)', () => {
+  const r = broken((s) => { s.behind = moved(); });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.notes, /main が 2 commit 先/));
+});
+test('with checks, an unread distance to main neither stops nor notes', () => {
+  const r = broken((s) => { s.behind = undefined; });
+  assert.deepEqual(r.stops, []);
+  assert.ok(!has(r.notes, /main/));
+});
+
+// --- --open: 始める前に、open の PR と重なる file を読む
+const openPrs = () => [
+  { number: 373, ref: 'small-fixes', created: '2026-12-27', draft: false, files: ['package.json', 'CHANGELOG.md', 'ios/A.swift'] },
+  { number: 372, ref: 'ask-before-discarding', created: '2026-12-27', draft: false, files: ['package.json', 'CHANGELOG.md', 'ios/B.swift'] },
+  { number: 339, ref: 'sound-switch', created: '2026-12-23', draft: true, files: ['package.json', 'ios/C.swift'] },
+];
+test('sharedFiles lists the files two or more open PRs touch, most shared first', () => {
+  assert.deepEqual(mc.sharedFiles(openPrs()), [
+    { file: 'package.json', prs: [373, 372, 339] },
+    { file: 'CHANGELOG.md', prs: [373, 372] },
+  ]);
+});
+test('sharedFiles lists nothing when every open PR touches its own files', () => {
+  assert.deepEqual(mc.sharedFiles([{ number: 1, files: ['a.ts'] }, { number: 2, files: ['b.ts'] }]), []);
+  assert.deepEqual(mc.sharedFiles([]), []);
+});
+test('reportOpen names each PR, each shared file, and counts them', () => {
+  const out = mc.reportOpen('E-Zaya/Futari', openPrs());
+  assert.match(out, /#339 sound-switch（2026-12-23、Draft、2 files）/);
+  assert.match(out, /\[SHARED\] package\.json: #373 #372 #339/);
+  assert.match(out, /RESULT open=3 shared=2$/);
+  assert.match(mc.reportOpen('E-Zaya/Futari', []), /RESULT open=0 shared=0$/);
+});
+test('collectOpen reads open PRs and their files with GET paths only', () => {
+  const calls = [];
+  const api = (p) => {
+    calls.push(p);
+    if (/\/pulls\?state=open&/.test(p)) return [
+      { number: 5, draft: false, created_at: '2026-12-27T01:02:03Z', head: { ref: 'a' } },
+      { number: 6, draft: true, created_at: '2026-12-26T01:02:03Z', head: { ref: 'b' } },
+    ];
+    if (/\/pulls\/5\/files\?/.test(p)) return [{ filename: 'x.ts' }, { filename: 'new.ts', previous_filename: 'old.ts' }];
+    if (/\/pulls\/6\/files\?/.test(p)) return [{ filename: 'old.ts' }];
+    return [];
+  };
+  const prs = mc.collectOpen('E-Zaya/Agents', { api });
+  assert.deepEqual(prs.map((p) => [p.number, p.ref, p.created, p.draft]), [[5, 'a', '2026-12-27', false], [6, 'b', '2026-12-26', true]]);
+  assert.deepEqual(mc.sharedFiles(prs), [{ file: 'old.ts', prs: [5, 6] }], 'a rename counts under its old name too');
+  assert.ok(calls.every((p) => p.startsWith('repos/E-Zaya/Agents/')));
+  assert.throws(() => mc.collectOpen('E-Zaya/Agents --method DELETE', { api }), /owner\/name/);
+});
+test('--open needs a repo, and takes no PR number and no other flag', () => {
+  const tool = path.join(root, 'tools', 'merge-check.mjs');
+  for (const args of [['--open'], ['E-Zaya/Agents', '7', '--open'], ['E-Zaya/Agents', '--open', '--body'], ['E-Zaya/Agents', '--open', '--no-checks']]) {
+    const r = spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 2, args.join(' '));
+    assert.match(r.stderr, /使い方[\s\S]*<owner>\/<repo> --open/, 'the usage names --open');
+  }
+});
+
 // --- collect: GET only, pages to the end
 test('collect reads every page and asks GitHub only with GET paths', () => {
   const calls = [];
@@ -308,12 +489,65 @@ test('collect reads every page and asks GitHub only with GET paths', () => {
     if (/\/check-runs\?/.test(p)) return { check_runs: [{ name: 'build', status: 'completed', conclusion: 'success' }] };
     if (/\/status$/.test(p)) return { state: 'pending', statuses: [] };
     if (/\/pulls\/7\/commits\?/.test(p)) return good().commits;
+    if (/\/compare\/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\.\.\.main$/.test(p)) {
+      return { ahead_by: 2, files: [{ filename: 'lib/price.ts', status: 'modified' }], commits: [{ sha: 't1' }, { sha: 'tipofmain' }] };
+    }
+    if (/\/git\/commits\/testmerge$/.test(p)) return { tree: { sha: 'treeofthehead' }, parents: [{ sha: 'tipofmain' }, { sha: HEAD }] };
     return [];
   };
   const snap = mc.collect('E-Zaya/Agents', 7, { api });
   assert.equal(snap.files.length, 101);
   assert.deepEqual(run(snap).stops, []);
+  assert.deepEqual(snap.behind, { by: 2, base: 'main', tip: 'tipofmain', files: [{ filename: 'lib/price.ts', status: 'modified' }], headTree: null, merge: null }, 'how far main moved on, its tip and what changed there');
   assert.ok(calls.every((p) => p.startsWith('repos/E-Zaya/Agents/')));
+});
+test('collect reads the test merge of an open PR that is behind, and evaluate lets the stacked PR through', () => {
+  const api = (p) => {
+    if (/\/pulls\/7$/.test(p)) return { ...good().pr, merge_commit_sha: 'testmerge' };
+    if (/\/pulls\/7\/files\?/.test(p)) return good().files;
+    if (/\/pulls\/7\/commits\?/.test(p)) return good().commits;
+    if (/\/check-runs\?/.test(p)) return { check_runs: [] };
+    if (/\/status$/.test(p)) return { statuses: [] };
+    if (/\/compare\//.test(p)) return { ahead_by: 1, files: CODE, commits: [{ sha: 'tipofmain' }] };
+    if (/\/git\/commits\/testmerge$/.test(p)) return { tree: { sha: 'treeofthehead' }, parents: [{ sha: 'tipofmain' }, { sha: HEAD }] };
+    return [];
+  };
+  const snap = mc.collect('E-Zaya/Agents', 7, { api });
+  assert.deepEqual(snap.behind.merge, { tree: 'treeofthehead', parents: ['tipofmain', HEAD] });
+  assert.equal(snap.behind.headTree, 'treeofthehead');
+  snap.pr.body += `\n\n${RECORD_LINE}`;
+  const r = run(snap, { noChecks: true });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /merge した結果の中身は head と同じ/));
+});
+test('collect: a compare answer without files (or a failed compare) ends in a stop under --no-checks, and does not throw', () => {
+  const make = (compare) => (p) => {
+    if (/\/pulls\/7$/.test(p)) return { ...good().pr, body: `${good().pr.body}\n\n${RECORD_LINE}` };
+    if (/\/pulls\/7\/files\?/.test(p)) return good().files;
+    if (/\/pulls\/7\/commits\?/.test(p)) return good().commits;
+    if (/\/check-runs\?/.test(p)) return { check_runs: [] };
+    if (/\/status$/.test(p)) return { statuses: [] };
+    if (/\/compare\//.test(p)) return compare();
+    return [];
+  };
+  const noFiles = mc.collect('E-Zaya/Agents', 7, { api: make(() => ({ ahead_by: 3 })) });
+  assert.ok(has(run(noFiles, { noChecks: true }).stops, /変わった file を読めなかった/));
+  const failed = mc.collect('E-Zaya/Agents', 7, { api: make(() => { throw new Error('gh api … → 404'); }) });
+  assert.equal(failed.behind, undefined);
+  assert.ok(has(run(failed, { noChecks: true }).stops, /main との差を読めなかった/));
+});
+test('collect escapes a base branch name with a slash', () => {
+  const calls = [];
+  const api = (p) => {
+    calls.push(p);
+    if (/\/pulls\/7$/.test(p)) return { ...good().pr, base: { ref: 'release/1.2' } };
+    if (/\/check-runs\?/.test(p)) return { check_runs: [] };
+    if (/\/status$/.test(p)) return { statuses: [] };
+    if (/\/compare\//.test(p)) return { ahead_by: 0, files: [], commits: [] };
+    return [];
+  };
+  assert.deepEqual(mc.collect('E-Zaya/Agents', 7, { api }).behind, { by: 0, base: 'release/1.2', tip: null, files: [], headTree: null, merge: null });
+  assert.ok(calls.some((p) => p.endsWith('...release%2F1.2')));
 });
 test('more commits on the PR than were read stops', () => {
   assert.ok(has(broken((s) => { s.pr.commits = 300; }).stops, /全部は読めていない/));

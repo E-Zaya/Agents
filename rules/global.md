@@ -40,6 +40,7 @@
 - App Store に出す・更新する・審査に応えるとき → `app-store-review.md`。提出前の不足は `node tools/release.mjs preflight <app>` で読める — build・提出・公開・申告はユーザーが押す
 - ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。まとめて任されたら `.claude/agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
 - push・squash merge・merge 後の片付け・クラウドで開いた PR の本文確認をするとき → `automation.md` — 一言の承認なしで進めてよい条件と、一言が要る例外を一か所で確認する
+- 同じ repo・同じ Mac でほかの session（スレッド・subagent）が動いているとき、ほかの session に仕事を渡すとき → `parallel.md` — 1つの session の質の決まりでは、session の間の取り合いと伝え漏れを防げない
 - 「TD」などの短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す
 - モンゴル語を書く・直すとき → `mongolian.md` — 本人の訂正語を優先する
 - 新しい PC・Mac で作業を始めるとき、または gh・Apple ID・git の名前が無くて止まったとき → `README.ja.md`「新しい端末の準備」— 足りない物は1つずつ見つかるので、最初に全部済ませる方が往復が少ない

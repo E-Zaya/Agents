@@ -170,6 +170,34 @@ test('a PR that only edits .md needs no full test record; one code file more doe
   assert.deepEqual(recorded('', md), []);
   assert.ok(has(recorded('', (s) => { md(s); s.files.push({ filename: 'tools/a.mjs', status: 'modified' }); s.pr.changed_files = 2; }), /記録が無い/));
 });
+// deploy の status（Vercel）は test ではない。--no-checks は「この repo には test の check が無い」という宣言なので、status があっても記録を求める。
+const deployOnly = (more = () => {}) => broken((s) => { s.checkRuns = []; s.statuses = [{ context: 'Vercel', state: 'success' }]; more(s); }, { noChecks: true });
+test('--no-checks: a green deploy status does not stand in for the full test record', () => {
+  const r = deployOnly();
+  assert.ok(has(r.stops, /全部の test の記録が無い/));
+  assert.ok(has(r.passes, /checks: head a1b2c3d の 1件がすべて green/), 'the status itself is still reported');
+});
+test('--no-checks: a deploy status plus a full test record for the head passes', () => {
+  const r = deployOnly((s) => { s.pr.body += '\n\n全部の test: a1b2c3d で 515 件 pass、0 件 fail（npx vitest run）'; });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /全部の test の記録: a1b2c3d で 515 件/));
+});
+test('--no-checks: a deploy status plus a record for another commit stops', () => {
+  assert.ok(has(deployOnly((s) => { s.pr.body += '\n\n全部の test: 9999999 で 515 件 pass、0 件 fail（npx vitest run）'; }).stops, /今の head a1b2c3d の物でない/));
+});
+test('--no-checks: with a deploy status, a PR that changes only .md still needs no record', () => {
+  const r = deployOnly((s) => { s.files = [{ filename: 'README.md', status: 'modified', patch: '' }]; s.pr.changed_files = 1; });
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /変えたのは \.md だけ/));
+});
+test('--no-checks: a failed deploy status and a missing record are both reported', () => {
+  const r = deployOnly((s) => { s.statuses = [{ context: 'Vercel', state: 'failure' }]; });
+  assert.ok(has(r.stops, /status「Vercel」が green でない/));
+  assert.ok(has(r.stops, /全部の test の記録が無い/));
+});
+test('without --no-checks, green checks need no full test record (a repo with real CI)', () => {
+  assert.deepEqual(run(good()).stops, []);
+});
 test('--no-checks does not hide a failed check', () => {
   assert.ok(has(broken((s) => { s.checkRuns = [{ name: 'build', status: 'completed', conclusion: 'failure' }]; }, { noChecks: true }).stops, /failure/));
 });

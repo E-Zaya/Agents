@@ -15,9 +15,10 @@
 // - 「適用済みの migration」かどうかは分からない。既にある migration ファイルの変更・削除は全部止める。
 // - 「必須の check」は branch protection を読めないので分からない。head の check が全部 green であることを求める。
 // - 全部の test の記録（--no-checks のとき）は書いてあることを読むだけで、test は流さない。記録が本当かは書いた人の責任。
-// - 「今の main を含むか」は commit の並びと file の名前で見る。main で変わったのが .md だけなら通し、main の中身（tree）が
-//   この PR の commit の1つと同じなら通す（前の PR を squash した直後の、積んだ PR）。それ以外で main が先にあれば止める。
-//   fork からの PR は比べられないことがある（そのときは 2）。
+// - 「今の main を含むか」は commit の並びで見る。main が先にあっても通すのは2つだけ: main で変わったのが .md だけのとき
+//   （file の名前で見る）と、GitHub の試しの merge（open の PR の merge_commit_sha）の中身が head と同じとき（前の PR を
+//   squash した直後の、積んだ PR）。試しの merge が今の main の物でなければ比べずに止める。数秒おいて流し直すと変わる。
+//   fork からの PR は比べられないことがある（そのときは「読めなかった」で止まる）。
 // - squash の message は merge のときに自分で渡すものなので、ここでは見られない。渡す前に同じ語で確かめる。
 // - 語の一覧は hooks/signature-words.sh。列挙は必ず漏れる（README「AI 署名を止める」）。
 
@@ -172,21 +173,34 @@ export function fullTestRecord(texts, headSha) {
 
 const mdOnly = (files) => files.every((f) => /\.md$/i.test(f.filename ?? '') && f.status !== 'renamed');
 
+// compare の答えは file を 300件までしか返さず、切れた印も無い。300件に届いた一覧は「全部」として扱わない。
+const COMPARE_FILE_CAP = 300;
+
 /**
- * 全部の test の記録が「今の main を含む tree」の物かを見る（automation.md 1節 1）。
- * behind: { by: main にあって head に無い commit の数, files: main で変わった file, tree: main の先頭の tree }
+ * test を流した head が「今の main を含む tree」かを見る（automation.md 1節 1）。
+ * behind: {
+ *   by: base の branch にあって head に無い commit の数, base: その branch の名前, tip: その先頭の sha,
+ *   files: そこで変わった file（読めなければ null）, headTree: head の tree,
+ *   merge: GitHub の試しの merge { tree, parents: [base の先頭, head] }（無ければ null）
+ * }
  * 返り値: { ok: 通してよい理由 } か { stop: 止める理由 }
  */
-export function holdsMain(behind, commits = []) {
-  if (!behind || !Number.isInteger(behind.by)) return { stop: 'main との差を読めなかった。head が今の main を含むことを自分で確かめる（git fetch origin main && git merge-base --is-ancestor origin/main HEAD）' };
-  if (behind.by === 0) return { ok: '今の main を含んでいる' };
-  const files = behind.files ?? [];
-  if (!files.length) return { ok: `main が ${behind.by} commit 先に進んでいるが、中身は変わっていない` };
-  if (mdOnly(files)) return { ok: `main が ${behind.by} commit 先に進んでいるが、main で変わったのは .md だけ` };
-  const same = behind.tree ? commits.find((c) => c.commit?.tree?.sha === behind.tree) : null;
-  if (same) return { ok: `main が ${behind.by} commit 先に進んでいるが、main の中身はこの PR の commit ${String(same.sha ?? '').slice(0, 7)} と同じ（前の PR を squash した後の、積んだ PR）` };
-  const names = files.slice(0, 3).map((f) => f.filename).join('、');
-  return { stop: `main が ${behind.by} commit 先に進み、この PR に無い変更がある（${names}${files.length > 3 ? ` ほか ${files.length - 3}件` : ''}）` };
+export function holdsMain(behind, headSha) {
+  const b = behind?.base || 'main';
+  if (!behind || !Number.isInteger(behind.by)) return { stop: `${b} との差を読めなかった。head が今の ${b} を含むことを自分で確かめる（git fetch origin ${b} && git merge-base --is-ancestor origin/${b} HEAD）` };
+  if (behind.by === 0) return { ok: `今の ${b} を含んでいる` };
+  const ahead = `${b} が ${behind.by} commit 先に進`;
+  if (!Array.isArray(behind.files)) return { stop: `${ahead}んでいるが、そこで変わった file を読めなかった` };
+  const files = behind.files;
+  if (files.length && files.length < COMPARE_FILE_CAP && mdOnly(files)) return { ok: `${ahead}んでいるが、${b} で変わったのは .md だけ` };
+  // merge した結果の中身が head と同じなら、head の test は merge した後の test でもある。
+  // 「main の中身が PR の commit の1つと同じ」では足りない（子が親の変更を戻していると、merge は main の側を残す）。
+  const m = behind.merge;
+  const fresh = Boolean(m && behind.tip && headSha && m.parents?.length === 2 && m.parents[0] === behind.tip && m.parents[1] === headSha);
+  if (fresh && m.tree && m.tree === behind.headTree) return { ok: `${ahead}んでいるが、merge した結果の中身は head と同じ（前の PR を squash した後の、積んだ PR）` };
+  const names = files.length ? `（${files.slice(0, 3).map((f) => f.filename).join('、')}${files.length > 3 ? ` ほか ${files.length >= COMPARE_FILE_CAP ? `${files.length - 3}件以上` : `${files.length - 3}件`}` : ''}）` : '';
+  const hint = fresh ? '' : '。GitHub の試しの merge が今の物でなく、中身が同じかは比べていない（積んだ PR なら、数秒おいてもう一度流す）';
+  return { stop: `${ahead}み、この PR に無い変更がある${names}${hint}` };
 }
 
 const GREEN = new Set(['success', 'skipped', 'neutral']);
@@ -263,10 +277,11 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
   // --- 今の main を含むか（1節 1）。test は head で流した物なので、main が先に進んでいれば、merge した後の tree では誰も流していない。
   // .md だけの PR は見ない。Actions のある repo では止めない（最新の main を求めるかは、その repo の branch protection が決める）。
   if (!(files.length && mdOnly(files))) {
-    const main = noChecks || behind ? holdsMain(behind, commits) : null;
+    const base = behind?.base || pr.base?.ref || 'main';
+    const main = noChecks || behind ? holdsMain(behind, pr.head?.sha) : null;
     if (noChecks && main.ok) passes.push(`main: ${main.ok}`);
-    else if (noChecks) stops.push(`${main.stop}。test は、今の main を含まない tree で流した物になる。origin/main を取り込んで（rebase と force-push はしない）、全部を流し直して書き直す`);
-    else if (main?.stop) notes.push(`${main.stop}。check は、今の main を含まない tree で走った物かもしれない`);
+    else if (noChecks) stops.push(`${main.stop}。test は、今の ${base} を含まない tree で流した物になる。origin/${base} を取り込んで（rebase と force-push はしない）、全部を流し直して書き直す`);
+    else if (main?.stop) notes.push(`${main.stop}。check は、今の ${base} を含まない tree で走った物かもしれない`);
   }
 
   // --- 触ったファイル（1節 4）
@@ -320,10 +335,28 @@ export function collect(repo, number, { api = ghGet, bodyOnly = false } = {}) {
   const sha = pr.head.sha;
   const checkRuns = getAll(api, `${base}/commits/${sha}/check-runs`, (j) => j.check_runs);
   const statuses = getAll(api, `${base}/commits/${sha}/status`, (j) => j.statuses);
-  // head から見た base の branch: ahead_by は「main にあって head に無い commit」、files は main で変わった file、最後の commit が main の先頭。
-  const cmp = api(`${base}/compare/${sha}...${encodeURIComponent(pr.base?.ref ?? 'main')}`);
-  const behind = { by: cmp.ahead_by, files: cmp.files ?? [], tree: cmp.commits?.at(-1)?.commit?.tree?.sha ?? null };
-  return { pr, commits, files, checkRuns, statuses, comments, behind };
+  return { pr, commits, files, checkRuns, statuses, comments, behind: readBehind(api, base, pr, commits) };
+}
+
+/**
+ * head から見た base の branch を読む: ahead_by は「base にあって head に無い commit」、files はそこで変わった file、最後の commit が base の先頭。
+ * 読めなければ undefined を返す（--no-checks では evaluate が止める。check のある repo では、この読みのために全体を落とさない）。
+ */
+function readBehind(api, base, pr, commits) {
+  const sha = pr.head.sha;
+  const ref = pr.base?.ref ?? 'main';
+  try {
+    const cmp = api(`${base}/compare/${sha}...${encodeURIComponent(ref)}`);
+    const behind = { by: cmp.ahead_by, base: ref, tip: cmp.commits?.at(-1)?.sha ?? null, files: Array.isArray(cmp.files) ? cmp.files : null, headTree: null, merge: null };
+    if (behind.by > 0 && pr.merge_commit_sha) {
+      behind.headTree = commits.find((c) => c.sha === sha)?.commit?.tree?.sha ?? api(`${base}/git/commits/${sha}`).tree?.sha ?? null;
+      const m = api(`${base}/git/commits/${pr.merge_commit_sha}`);
+      behind.merge = { tree: m.tree?.sha ?? null, parents: (m.parents ?? []).map((x) => x.sha) };
+    }
+    return behind;
+  } catch {
+    return undefined;
+  }
 }
 
 /** open の PR と、それぞれが触る file を読む（--open）。名前を変えた file は、前の名前でも数える。 */

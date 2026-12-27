@@ -43,6 +43,7 @@
 | `signups` `activated` `paired` `active_users` `paid_new` `paid_active` | 自前の DB で数える登録・最初の価値に届いた人・ふたりがそろった（Futari）・その週に使った人・新しい課金者・有効な課金者。定義は SQL の comment に書く（Futari は `docs/marketing/metrics.sql`） | supabase |
 | `revenue_<通貨>` `spend_<通貨>` | ストア外の売上（振込など）と、使ったお金。通貨ごとに別の指標（`revenue_mnt`） | user |
 | `first_open` `first_success` `returned_d7` | その週に初めて開いた人の数と、そのうち最初の成功に届いた数・7〜13日後にまた開いた数（`week` は初めて開いた週＝コホート）。最初の成功は TypeMon がキーボードを足した、サインバイノーがレッスン 1 本、Zaza が今日の 10 問、筋トレが 1 セット | app-events |
+| `paywall_open` | その週に初めて開いた人のうち、購入の案内を 1 度でも開いた数（Zaza だけ。`week` は初めて開いた週。案内は何週あとにも開くので、古い週の数も増える） | app-events |
 
 内訳は `名前[dim=値]`：`downloads_first[source=search]`（`search` `browse` `web` `app` `other`）、`downloads_first[territory=JP]`（国は全部出す。読むのは上の数件でよい）。
 
@@ -69,6 +70,8 @@
 ### アプリ内の匿名の回数（`app_events`）
 
 - 2026-12-13 ユーザー決定。TypeMon・サインバイノー・Zaza・筋トレが、初めて開いた・最初の成功・7〜13日後にまた開いた を 1 台につき各 1 回だけ、TypeMon の Supabase（project `qwlygeriauxrvatpdrmt`）の表 `app_events` に送る。ID も中身も無い（表と関数は E-Zaya/type-mon-app の `supabase/migrations/0003`）。release build だけが送るので、TestFlight と公開版の人だけが数に入る。Futari は自前の DB で数える（下の「自前の DB」）
+- Zaza は「購入の案内を初めて開いた」（`paywall_open`）も 1 回送る（2026-12-27 ユーザー決定、`supabase/migrations/0005`）。Zaza の iPhone は、これを送る版（1.0.1 の次）から、App Store で入れた端末だけが 4 つとも送る — TestFlight と審査の端末は数えない。ほかの 3 本と、それより前の Zaza は試しの端末が混ざるので、公開日より前に受け取った行を率に入れない
+- 出来事の名前を足すときは、その名前を送る build を出す前に migration を適用する — 表が知らない名前は 4xx で断られ、アプリは送り直さない
 - 読み方：Supabase の connector の `execute_sql` で次の `select` だけを実行し、結果の JSON を file に置いて `weekly --events <file>` に渡す。5 未満の切り方をしない決まりは、アプリ・出来事・週の 3 つで切るだけなので当たらない（人を見分ける列が無い）
 
 ```sql
@@ -79,6 +82,7 @@ group by 1, 2, 3 order by 1, 2, 3;
 ```
 
 - 率は `first_success ÷ first_open`、`returned_d7 ÷ first_open`（同じ週の人どうし）。7日後は、今週の人はまだ数え終わっていないので、2 週前の人で見る（`weekly` がそうする）。版を更新した前からの利用者は、更新後に初めて開いた週の人として 1 回数えられる
+- `paywall_open ÷ first_open`（同じ週の人どうし）は、開いた人のうち購入の案内まで来た割合。案内を見た人のうち買った割合は、ASC の `purchases` の累計 ÷ `paywall_open` の累計で見る — 購入は買った週、`paywall_open` は初めて開いた週に付くので、同じ週どうしでは割れない。`weekly` は `paywall_open` をまだ表と CSV に入れない（上の SQL の結果から読む）
 
 ### 5 アプリの週次（コマンド 1 つ）
 

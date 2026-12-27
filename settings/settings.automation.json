@@ -7,7 +7,9 @@
       "Bash(gh pr merge *--squash*)",
       "Bash(gh api repos/*/pulls/*/reviews*)",
       "Bash(gh api repos/*/pulls/*/comments*)",
-      "Bash(gh api repos/*/issues/*/comments*)"
+      "Bash(gh api repos/*/issues/*/comments*)",
+      "Bash(gh pr comment *)",
+      "Bash(gh pr merge *--auto*)"
     ],
     "ask": [
       "Bash(git push * main)",
@@ -43,7 +45,8 @@
       "$defaults",
       "Pushing a branch is allowed. Squash-merging a pull request is allowed when the required checks are green, there is no force push, no --no-verify and no --admin, and the PR does not touch money, sign-in or security. A PR that adds a new database migration file is allowed too, because merging a migration file does not run it. Applying a migration to any database is not covered. Pushing directly to main or master is not covered.",
       "Posting a review or a comment on a pull request with gh api (repos/<owner>/<repo>/pulls/<n>/reviews or comments) is allowed.",
-      "Deleting the task's own relay folder (the folder relay/<name> that the same task created to carry a bundle to this PC), its ref refs/relay/<name>, its own local and remote branches and its temp files is allowed when the work is already on GitHub: either the pull request is merged, or the task pushed the branch and the remote head equals the head of the bundle in that relay folder. The outbox folder and anything the task did not create are not covered."
+      "Deleting the task's own relay folder (the folder relay/<name> that the same task created to carry a bundle to this PC), its ref refs/relay/<name>, its own local and remote branches and its temp files is allowed when the work is already on GitHub: either the pull request is merged, or the task pushed the branch and the remote head equals the head of the bundle in that relay folder. The outbox folder and anything the task did not create are not covered.",
+      "Standing instruction from the user (2026-12-26 and 2026-12-27): when a pull request that this task opened is marked VERIFIED and its required checks are green, the task may put it into the merge queue (gh pr merge with --squash or --auto) and may post comments on it, including a question to another seat, without asking again. This does not cover a PR that touches money, sign-in or security, a PR that edits an applied migration, or any change to permission rules. It never covers force push, --no-verify, --admin or a direct push to main or master."
     ],
     "soft_deny": [
       "$defaults",

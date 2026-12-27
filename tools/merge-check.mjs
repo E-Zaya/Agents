@@ -5,6 +5,7 @@
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号>            一言なしで merge してよいか
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号> --body     PR を作った直後: 名前と署名だけ見る（3節）
 //   node tools/merge-check.mjs <owner>/<repo> <PR番号> --no-checks  Actions の無い repo。check の代わりに、全部の test の記録と、今の main を含むかを見る
+//                                                                  （deploy の status だけがある repo もここ。status は test の代わりにならない）
 //   node tools/merge-check.mjs <owner>/<repo> --open               始める前: open の PR と、2本以上が触っている file を読む（知らせるだけ。いつも 0）
 //
 // 終了コード: 0 = 見た範囲では止まる理由が無い / 1 = 止まって聞く（理由を出す）/ 2 = 読めなかった
@@ -260,18 +261,21 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
     for (const r of notGreen) stops.push(`check「${r.name}」が green でない: ${r.status === 'completed' ? r.conclusion : r.status}`);
     for (const s of badStatus) stops.push(`status「${s.context}」が green でない: ${s.state}`);
   } else if (checkRuns.length + statuses.length === 0) {
-    if (noChecks) {
-      const own = comments.filter((c) => !pr.user?.login || c.user?.login === pr.user.login).map((c) => c.body);
-      if (files.length && mdOnly(files)) {
-        passes.push('checks: この repo には check が無く、変えたのは .md だけ（--no-checks）');
-      } else {
-        const record = fullTestRecord([pr.body, ...own], pr.head?.sha);
-        if (record.ok) passes.push(`checks: この repo には check が無い（--no-checks）。全部の test の記録: ${record.ok.slice(0, 80)}`);
-        else stops.push(record.stop);
-      }
-    } else stops.push('head に check が1つも無い。まだ始まっていないか、Actions の無い repo（その場合は --no-checks）');
+    if (!noChecks) stops.push('head に check が1つも無い。まだ始まっていないか、Actions の無い repo（その場合は --no-checks）');
   } else {
     passes.push(`checks: head ${String(pr.head?.sha ?? '').slice(0, 7)} の ${checkRuns.length + statuses.length}件がすべて green`);
+  }
+  // --no-checks は「この repo には test を流す check が無い」という宣言。head に deploy の status（Vercel など）があっても、
+  // それは test ではないので、全部の test の記録を求める。
+  if (noChecks) {
+    const own = comments.filter((c) => !pr.user?.login || c.user?.login === pr.user.login).map((c) => c.body);
+    if (files.length && mdOnly(files)) {
+      passes.push('checks: test の check が無い repo で、変えたのは .md だけ（--no-checks）');
+    } else {
+      const record = fullTestRecord([pr.body, ...own], pr.head?.sha);
+      if (record.ok) passes.push(`checks: test の check が無い repo（--no-checks）。全部の test の記録: ${record.ok.slice(0, 80)}`);
+      else stops.push(record.stop);
+    }
   }
 
   // --- 今の main を含むか（1節 1）。test は head で流した物なので、main が先に進んでいれば、merge した後の tree では誰も流していない。

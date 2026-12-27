@@ -13,7 +13,7 @@ This is one person's working rule set, published so others can reuse it. Issues 
 
 - **Every rule line is "rule — reason".** A rule without a reason cannot be judged by the next reader, so it will not be merged.
 - **Rules come from real failures.** Describe what went wrong without the rule. A rule added "just in case" makes every small request slower.
-- **Look for a line to remove first.** `rules/global.md` stays under 100 lines. Ask of each line: would removing it cause a mistake? If not, remove it.
+- **Look for a line to remove, merge or fix first.** Search the existing rules for the same subject: merge what overlaps, and fix what conflicts before adding (`rules/global.md` §4). `rules/global.md` stays under 100 lines. Ask of each line: would removing it cause a mistake? If not, remove it.
 - **What must always happen belongs in a hook, not a rule.** Decide up front whether the hook fails open or closed when it breaks. The hooks here fail open.
 
 ## Pull requests

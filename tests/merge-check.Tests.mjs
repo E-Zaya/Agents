@@ -342,7 +342,10 @@ test('--no-checks: a stacked PR after its parent was squashed (the test merge ha
   assert.deepEqual(behindBy(moved({ by: 1, files: [], merge: merged() })).stops, []);
 });
 test('--no-checks: a child that undid part of its parent (the test merge differs from the head) stops', () => {
-  const r = behindBy(moved({ by: 1, merge: merged({ tree: 'treewithmainsside' }) }));
+  // main の先頭の tree が、この PR の親の commit の tree と同じ。前の版はこれだけで通していた（tree は、その版が読んでいた欄）。
+  const r = behindBy(moved({ by: 1, tree: 'treeoftheparent', merge: merged({ tree: 'treewithmainsside' }) }), (s) => {
+    s.commits.unshift({ sha: 'b'.repeat(40), commit: { ...s.commits[0].commit, tree: { sha: 'treeoftheparent' } } });
+  });
   assert.ok(has(r.stops, /main が 1 commit 先/));
   assert.ok(!has(r.stops, /試しの merge/), 'the test merge was current, so no hint to try again');
 });

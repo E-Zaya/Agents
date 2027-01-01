@@ -20,7 +20,7 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | Path | What it does |
 | --- | --- |
 | `rules/global.md` | The always-loaded rules. Points to the files below and says when to read each |
-| `rules/*.md` | Rules read only when the task needs them: review, done conditions, design (web, iOS, Flutter), the app flow from idea to App Store submission, launch and security checklists, App Store review, loops, automation, Mongolian writing |
+| `rules/*.md` | Rules read only when the task needs them: review, done conditions, design (web, iOS, Flutter), the app flow from idea to App Store submission, launch and security checklists, App Store review, marketing, analytics, short videos and posts, loops, automation, sessions working in parallel, Mongolian writing |
 | `hooks/pre-tool-guard.sh` | PreToolUse hook. Stops a tool call before it runs when a commit, merge, tag, push or PR carries an AI signature or AI author, when a push targets a branch named after a tool (`claude/...`, `codex/...`), or when the agent writes to `.github/workflows/` |
 | `hooks/session-start.sh` | SessionStart hook. Injects `STATE.md`, recent principles and open problems, only when they exist |
 | `git-hooks/commit-msg` | Removes AI trailers (`Co-Authored-By: <AI vendor>`, `Generated with ...`, session links) from commit messages, anchored to the start of a line so a human's DCO sign-off is never removed |
@@ -32,6 +32,7 @@ I use this every day, since September 2026, on my own shipped apps and on a comp
 | `tools/` | Node 18+ scripts with no dependencies: `merge-check.mjs` (read-only checks before a merge), `app-check.mjs` (reads an app repo for confirmations that hide Cancel, screens that cannot be closed and invisible characters left in spoken text), `content-check.mjs` (lengths, reading speed, Latin letters hidden in Cyrillic), `ui-text-check.mjs` (length and wording of buttons, tabs and headings) and three App Store Connect helpers: `asc.mjs` (the API client; its command line only reads), `release.mjs` (shows what is missing before a submission and checks store text) and `metrics.mjs` (collects weekly numbers and says whether a change is within the margin of error). `web-check.mjs` opens a page in a real browser at three widths, light and dark, and reports overflow, small text, contrast, invisible focus and broken links (it needs `playwright`). `video-check.mjs` reads a rendered mp4: size, frame rate, an empty first frame, black or frozen stretches, loudness (it needs `ffmpeg`). `sim-record.sh` records a booted iOS Simulator while a command drives the app and writes an mp4 (Mac only; it never boots or shuts down a device) |
 | `templates/` | A starter `AGENTS.md` for project repos, design tokens, a dashboard template, `STATE.md`, `flutter-test/`: widget-test helpers that fail on words broken across lines, screens that cannot be closed, fields that garble typing and long-term users with nothing left to do, and `video/`: a Remotion starter for a short vertical video made of text and motion (one edit file in, a rendered and checked mp4 out) |
 | `tests/` | Tests that try to break each rule and check that it is stopped, and that everyday work is not |
+| `evals/` | Tasks and scoring rubrics for A/B runs with and without the rules. Run only after a large rule change or a new model |
 
 ## Quick start (Windows)
 

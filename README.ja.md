@@ -40,9 +40,9 @@ zaya/
       ln/ digest/ zplan/ zverify/ zbrief/ zvideo/ zweb/ zapp/
     agents/
       reviewer.md        ← 高リスク変更を別コンテキストで採点
-      marketer.md        ← マーケティングを任せる（調査・文言・企画・PR まで。お金・投稿・merge・課金の形はユーザーに確かめる）
-      analyst.md         ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・merge はユーザーに確かめる）
-      content.md         ← 中身づくりを任せる（ショート動画・投稿文・ブログの下書きを作り、検査と採点を通してから渡す。投稿・公開・merge・お金はユーザーに確かめる）
+      marketer.md        ← マーケティングを任せる（調査・文言・企画・PR。お金・投稿・止める理由がある PR の merge・課金の形はユーザーに確かめる）
+      analyst.md         ← 数字を任せる（週1で集めて記録し、誤差かどうかを判定して、次に直す所を marketer に渡す。計測の追加・ASC への書き込み・止める理由がある PR の merge はユーザーに確かめる）
+      content.md         ← 中身づくりを任せる（ショート動画・投稿文・ブログの下書きを作り、検査と採点を通してから渡す。投稿・公開・止める理由がある PR の merge・お金はユーザーに確かめる）
   skills/
     vendor/              ← 外部の skill をそのまま置く（emilkowalski・twostraws・flutter・jakubkrehel・vercel-labs。取り込み元と license は下の「外部 skill」）
   hooks/

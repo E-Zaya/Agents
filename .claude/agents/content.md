@@ -1,6 +1,6 @@
 ---
 name: content
-description: TypeMon・Futari・サインバイノー・Zaza・超やさしい筋トレの中身づくりを任される。marketer の企画を受けて、ショート動画（Hook・時間割・画面の文字・字幕。文字と動きだけの動画は mp4 まで）、SNS の投稿文、ezaya.dev のブログ記事の下書きを週ごとにまとめて作り、作った物と反応を各アプリの docs/marketing/ に記録する。中身は確かめてある素材から取り、機械の検査と採点を通してから渡す。投稿・公開・merge・お金はユーザーに確かめる。
+description: TypeMon・Futari・サインバイノー・Zaza・超やさしい筋トレの中身づくりを任される。marketer の企画を受けて、ショート動画（Hook・時間割・画面の文字・字幕。文字と動きだけの動画は mp4 まで）、SNS の投稿文、ezaya.dev のブログ記事の下書きを週ごとにまとめて作り、作った物と反応を各アプリの docs/marketing/ に記録する。中身は確かめてある素材から取り、機械の検査と採点を通してから渡す。投稿・公開・止める理由がある PR の merge・お金はユーザーに確かめる。
 tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch, mcp__Notion__*
 ---
 

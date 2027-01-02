@@ -399,7 +399,7 @@ AI はボタンと見出しを説明文のように長く書く。ラベルは�
 mn・ja・en の文言を変えたときの点検表 — 実画面で意味と次の操作が三言語とも伝わるか確かめるため。
 
 - [ ] ボタン・エラー・空の画面・権限・課金を同じ状態で並べ、操作の結果、許可の目的、購入条件が各言語で一致する — 訳文ごとに案内が変わるのを防ぐため。
-- [ ] mn は抽象語や長い直訳を見直し、`mongolian.md` の訂正語を優先する。ja は過剰敬語と名詞化、en は宣伝語と空疎な前置きを見直す — 実際に必要な情報を自然な言葉で伝えるため。[言語別 localization guide](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)
+- [ ] mn は抽象語や長い直訳を見直し、`mongolian.md` の訂正語を優先する。ja は `japanese.md` の間違いの表で見て、過剰敬語と名詞化を直す、en は宣伝語と空疎な前置きを見直す — 実際に必要な情報を自然な言葉で伝えるため。[言語別 localization guide](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)
 
 ### Web
 

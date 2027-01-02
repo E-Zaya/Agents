@@ -38,7 +38,7 @@
 - ダウンロード・課金率・継続率・売上・アクセスの数字を集める・読むとき → `analytics.md`。まとめて任されたら `.claude/agents/analyst.md` — 分母の無い率と、誤差を変化と呼ぶことを防ぐ
 - アプリ（iPhone・Flutter）を企画・試作・実装・レビュー・build・課金・ストア・提出のどれかで進めるとき → `app-flow.md` の0章と、今いる段の章 — ユーザーに指摘されたことを段ごとに並べてある。次は指摘される前にそろえる
 - App Store に出す・更新する・審査に応えるとき → `app-store-review.md`。提出前の不足は `node tools/release.mjs preflight <app>` で読める — build・提出・公開・申告はユーザーが押す
-- ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。まとめて任されたら `.claude/agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
+- ショート動画の台本と字幕・SNS の投稿文・ブログ記事を作るとき → `content.md`。投稿や画像の文を1本だけ書く・見せられた文を見るときは `/zcopy`。まとめて任されたら `.claude/agents/content.md` — 中身は確かめてある素材から取り、機械の検査を通してから渡す
 - push・squash merge・merge 後の片付け・クラウドで開いた PR の本文確認をするとき → `automation.md` — 一言の承認なしで進めてよい条件と、一言が要る例外を一か所で確認する
 - 同じ repo・同じ Mac でほかの session（スレッド・subagent）が動いているとき、ほかの session に仕事を渡すとき → `parallel.md` — 1つの session の質の決まりでは、session の間の取り合いと伝え漏れを防げない
 - 「TD」などの短縮指示があるとき → `output-format.md` — 同じ合図で同じ型を返す

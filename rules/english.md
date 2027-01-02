@@ -57,7 +57,7 @@
 | 〜してみよう | Let's try to listen! | Listen（命令の形で足りる。Let's は一緒にする事だけ） |
 | 〜できます | You can save. You can share.（毎文） | Save and share your records |
 | 〜できませんでした | It could not be sent. | Couldn't send your message. |
-| この文字の読みは？ | How do you read this letter? | What sound does this letter make?／How do you say this word? |
+| この文字・この語の読みは？ | How do you read this? | 答えが音なら What sound does this letter make?、文字の名前（em、el）なら What's this letter called?、語なら How do you say this word? — 英語では3つとも別の問い。選択肢を見てから決める |
 | 少々お待ちください | Please wait a moment. | Loading…／One moment… |
 | ご了承ください、ご協力ありがとう | Thank you for your understanding / cooperation | 事実を書く（The sale ends Friday.） |
 | 〜など | … and so on、etc. | 名前を挙げるか、消す |

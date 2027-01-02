@@ -2,12 +2,13 @@
   "name": "short-video",
   "version": "1.0.0",
   "private": true,
-  "description": "Starter for a short vertical video made in code (rules/content.md chapter 3). Copy this folder, edit edits/example.json, run the scripts.",
+  "description": "Starter for a short vertical video made in code (rules/content.md chapter 3). Copy this folder, edit edits/example.json (or edits/beat.json for a film cut to music, 3.8), run the scripts.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "draft": "node scripts/build.mjs edits/example.json out/draft.mp4 --draft",
     "joins": "node scripts/frames.mjs joins out/draft.mp4 edits/example.json",
-    "final": "node scripts/build.mjs edits/example.json out/final.mp4"
+    "final": "node scripts/build.mjs edits/example.json out/final.mp4",
+    "beat": "node scripts/beat-build.mjs edits/beat.json out/beat.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.529",

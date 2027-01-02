@@ -1,0 +1,18 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "bpm": 112.5,
+  "font": "'Noto Sans JP', 'IPAGothic', sans-serif",
+  "fonts": [],
+  "scenes": [
+    {"bars": 1, "hits": [0, 2], "move": "pop", "sound": "open", "lines": ["ことばが", "動く。"], "ground": "#F6F3EC", "ink": "#23282D", "world": "hills", "cut": ["#EFE6D3", "#E7DABF", "#DDCDAB"]},
+    {"bars": 1, "hits": [0, 1, 2, 2.5, 3, 3.5], "move": "beat", "sound": "heart", "lines": ["どき", "どき"], "sub": "heart pounding", "ground": "#B9402F", "ink": "#F6F3EC", "world": "rings", "cut": ["#A83626"]},
+    {"bars": 1, "hits": [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], "move": "float", "sound": "air", "lines": ["ふわ", "ふわ"], "sub": "fluffy and light", "ground": "#D5E4DC", "ink": "#2F5546", "world": "sky", "cut": ["#F3E6CC", "#F6F3EC", "#A9C8BA", "#8DB4A3"]},
+    {"bars": 1, "hits": [0, 0.5, 1, 1.5, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5], "move": "grow", "sound": "rise", "lines": ["ぐん", "ぐん"], "sub": "by leaps and bounds", "ground": "#F3E6CC", "ink": "#7D5117", "world": "rays", "cut": ["#EEDDB8"]},
+    {"bars": 0.5, "hits": [0], "move": "scatter", "sound": "drop", "lines": ["ばら", "ばら"], "ground": "#E9DFC9", "ink": "#23282D", "world": "bits", "cut": ["#F6F3EC", "#E3B876", "#A9C8BA"]},
+    {"bars": 0.5, "hits": [0, 1], "move": "bounce", "sound": "drop", "lines": ["わく", "わく"], "ground": "#2F5546", "ink": "#F6F3EC", "world": "night", "cut": ["#F3E6CC", "#E3B876", "#274A3D", "#1F3D32"]},
+    {"bars": 1, "hits": [0, 0.75, 1.5, 2], "move": "edge", "sound": "stop", "lines": ["ぎりぎり"], "sub": "at the very limit", "ground": "#F6F3EC", "ink": "#B9402F", "world": "hills", "cut": ["#DDE8E0", "#C3D8CC", "#A9C8BA"]},
+    {"bars": 1, "hits": [0, 1], "move": "pop", "sound": "end", "lines": ["音で", "覚える"], "ground": "#F6F3EC", "ink": "#23282D", "world": "hills", "cut": ["#EFE6D3", "#E7DABF", "#DDCDAB"]}
+  ]
+}

@@ -28,3 +28,10 @@ export const safeArea = (width: number, height: number) => {
   const sx = width / 1080, sy = height / 1920;
   return {left: 120 * sx, top: 288 * sy, width: 780 * sx, height: 960 * sy};
 };
+
+/** For a film cut to music: 1 on a hit, then falls (Beat.tsx). `hits` are frames, in order. */
+export const pulse = (frame: number, hits: number[], fall = 5) => {
+  let last = -999;
+  for (const h of hits) if (frame >= h) last = h;
+  return Math.exp(-(frame - last) / fall);
+};

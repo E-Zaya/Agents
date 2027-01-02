@@ -16,6 +16,8 @@
 // - 「適用済みの migration」かどうかは分からない。既にある migration ファイルの変更・削除は全部止める。
 // - 「必須の check」は branch protection を読めないので分からない。head の check が全部 green であることを求める。
 // - 全部の test の記録（--no-checks のとき）は書いてあることを読むだけで、test は流さない。記録が本当かは書いた人の責任。
+// - 画面の確認の記録も、書いてあることを読むだけ。画面の file は path で拾うので、教材の JSON や package の中の文だけを変えた PR は拾えない。
+//   見た後に変わったかは、この PR が触る画面の file だけで見る（取り込んだ main の側で変わった共通の部品は見ない）。
 // - 「今の main を含むか」は commit の並びで見る。main が先にあっても通すのは2つだけ: main で変わったのが .md だけのとき
 //   （file の名前で見る）と、GitHub の試しの merge（open の PR の merge_commit_sha）の中身が head と同じとき（前の PR を
 //   squash した直後の、積んだ PR）。試しの merge が今の main の物でなければ比べずに止める。数秒おいて流し直すと変わる。
@@ -172,6 +174,55 @@ export function fullTestRecord(texts, headSha) {
   return { ok: forHead.at(-1) };
 }
 
+// iPhone・Android の画面を変えた PR に求める、いちばん小さい端末 × 最大の文字で見た記録（automation.md 1節 1）:
+//   画面の確認: 949e83a を iPhone SE × 最大の文字で見た。設定・購入の 2 画面、折れ・切れ・隠れ 0 件（screens_test の PNG）
+//   画面の確認: なし（見た目も文も変わらない。保存の順だけ）
+// 足す・外すときは tests/merge-check.Tests.mjs に「拾う例」と「拾わない例」を1つずつ足す。
+const SCREEN = [
+  /^lib\/(?!(logic|state|content|dev)\/).+\.dart$/, // Flutter
+  /^ios\/(?!.*(Tests?\/|\/Core\/)).+\.(swift|xcstrings|strings|storyboard)$/, // SwiftUI・UIKit
+  /^app\/src\/main\/(kotlin|java)\/.+\.kt$/, // Android
+  /^app\/src\/main\/res\/(values[^/]*\/strings|layout[^/]*\/[^/]+)\.xml$/,
+];
+export const isScreen = (file) => file.status !== 'removed' && SCREEN.some((re) => re.test(file.filename ?? ''));
+
+const SCREEN_RECORD = /^[ \t>*_-]*(?:画面の確認|screen check)[ \t*_]*[:：](.+)$/gim;
+const screenLines = (texts) => texts.flatMap((t) => [...String(t ?? '').matchAll(SCREEN_RECORD)].map((m) => m[1].trim()));
+const shasIn = (line) => line.toLowerCase().match(/\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g) ?? [];
+
+/**
+ * 画面の確認の記録を読む。screens: この PR が触る画面の file の名前。
+ * since: { <記録の sha>: その commit から head までに変わった file の名前（読めなければ null） }。head の記録には要らない。
+ * 返り値: { ok } か { stop }
+ */
+export function screenRecord(texts, headSha, screens, since = {}) {
+  const head = String(headSha ?? '').toLowerCase();
+  const lines = screenLines(texts);
+  const how = `本文に「画面の確認: ${head.slice(0, 7)} を iPhone SE × 最大の文字で見た。<見た画面>、折れ・切れ・隠れ 0 件（<見た道具>）」と書く。見た目も文も変わらないなら「画面の確認: なし（理由）」。ここで見られないなら Mac で見るか、ユーザーに聞く`;
+  if (!lines.length) return { stop: `画面を変えた（${screens.slice(0, 3).join('、')}${screens.length > 3 ? ` ほか ${screens.length - 3}件` : ''}）が、小さい端末 × 最大の文字で見た記録が無い。${how}` };
+  const line = lines.at(-1); // いちばん新しい記録だけを見る（本文、comment の順）
+  const quoted = `「${line.slice(0, 80)}」`;
+  if (/^(なし|none)/i.test(line)) {
+    const why = line.match(/^(?:なし|none)\s*[（(]\s*([^（）()\s][^]*)[）)]/i);
+    return why ? { ok: line, skipped: true } : { stop: `画面の確認が「なし」だが、理由が無い: ${quoted}` };
+  }
+  if (/未確認|未検証|見ていない|not checked/i.test(line)) return { stop: `画面をまだ見ていない: ${quoted}。${how}` };
+  const sha = shasIn(line)[0];
+  if (!sha) return { stop: `画面の確認に、どの commit を見たかが無い: ${quoted}` };
+  if (!head.startsWith(sha)) {
+    const changed = since[sha];
+    if (!Array.isArray(changed)) return { stop: `画面の確認の ${sha.slice(0, 7)} から今の head までに何が変わったかを読めなかった: ${quoted}。head で見て書き直す` };
+    const after = screens.filter((f) => changed.includes(f));
+    if (after.length) return { stop: `画面を見た ${sha.slice(0, 7)} のあとで、画面がまた変わった（${after.slice(0, 3).join('、')}）。見直して書き直す` };
+  }
+  if (!/\bSE\b|3[2-7]\d\s*(?:[×x]|dp|pt|幅)|幅\s*3[2-7]\d|いちばん小さい|最小の端末/i.test(line)) return { stop: `画面の確認に、小さい端末（iPhone SE など）で見たことが無い: ${quoted}` };
+  if (!/最大の?文字|文字(?:の大きさ)?(?:が|は|を)?\s*最大|largest text|AX5/i.test(line)) return { stop: `画面の確認に、最大の文字で見たことが無い: ${quoted}` };
+  const left = [...line.matchAll(/(?:折れ|切れ|隠れ|broken|cut|hidden)[^\d。]*?(\d+)\s*(?:件|か所)?/gi)].map((m) => Number(m[1]));
+  if (!left.length) return { stop: `画面の確認に、折れ・切れ・隠れの件数が無い: ${quoted}` };
+  if (left.some((n) => n > 0)) return { stop: `画面に折れ・切れ・隠れが残っている: ${quoted}` };
+  return { ok: line };
+}
+
 const mdOnly = (files) => files.every((f) => /\.md$/i.test(f.filename ?? '') && f.status !== 'renamed');
 
 // compare の答えは file を 300件までしか返さず、切れた印も無い。300件に届いた一覧は「全部」として扱わない。
@@ -278,6 +329,16 @@ export function evaluate(snapshot, { bodyOnly = false, noChecks = false, words =
     }
   }
 
+  // --- 画面を変えたら、小さい端末 × 最大の文字で見た記録（1節 1）
+  const screens = files.filter(isScreen).map((f) => f.filename);
+  if (screens.length) {
+    const own = comments.filter((c) => !mine || c.user?.login === mine).map((c) => c.body);
+    const seen = screenRecord([pr.body, ...own], pr.head?.sha, screens, snapshot.screenSince);
+    if (seen.stop) stops.push(seen.stop);
+    else passes.push(`画面の確認: ${seen.ok.slice(0, 100)}`);
+    if (seen.skipped) notes.push(`画面の file を ${screens.length}件変えたが、確認は「なし」。diff を読んで、見た目も文も変わらないことを確かめる`);
+  }
+
   // --- 今の main を含むか（1節 1）。test は head で流した物なので、main が先に進んでいれば、merge した後の tree では誰も流していない。
   // .md だけの PR は見ない。Actions のある repo では止めない（最新の main を求めるかは、その repo の branch protection が決める）。
   if (!(files.length && mdOnly(files))) {
@@ -339,7 +400,22 @@ export function collect(repo, number, { api = ghGet, bodyOnly = false } = {}) {
   const sha = pr.head.sha;
   const checkRuns = getAll(api, `${base}/commits/${sha}/check-runs`, (j) => j.check_runs);
   const statuses = getAll(api, `${base}/commits/${sha}/status`, (j) => j.statuses);
-  return { pr, commits, files, checkRuns, statuses, comments, behind: readBehind(api, base, pr, commits) };
+  return { pr, commits, files, checkRuns, statuses, comments, behind: readBehind(api, base, pr, commits), screenSince: readScreenSince(api, base, { pr, files, comments }) };
+}
+
+/** 画面の確認の記録が head の物でないとき、その commit から head までに変わった file を読む。読めない・300件で切れた・枝分かれしているなら null。 */
+function readScreenSince(api, base, { pr, files, comments }) {
+  if (!files.some(isScreen)) return {};
+  const own = comments.filter((c) => !pr.user?.login || c.user?.login === pr.user.login).map((c) => c.body);
+  const sha = shasIn(screenLines([pr.body, ...own]).at(-1) ?? '')[0];
+  if (!sha || pr.head.sha.startsWith(sha)) return {};
+  try {
+    const cmp = api(`${base}/compare/${sha}...${pr.head.sha}`);
+    const whole = cmp.status === 'ahead' && Array.isArray(cmp.files) && cmp.files.length < COMPARE_FILE_CAP;
+    return { [sha]: whole ? cmp.files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)) : null };
+  } catch {
+    return { [sha]: null };
+  }
 }
 
 /**

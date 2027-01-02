@@ -433,6 +433,76 @@ const openPrs = () => [
   { number: 372, ref: 'ask-before-discarding', created: '2026-12-27', draft: false, files: ['package.json', 'CHANGELOG.md', 'ios/B.swift'] },
   { number: 339, ref: 'sound-switch', created: '2026-12-23', draft: true, files: ['package.json', 'ios/C.swift'] },
 ];
+// --- 画面を変えた PR: 小さい端末 × 最大の文字で見た記録
+const SEEN = '画面の確認: a1b2c3d を iPhone SE × 最大の文字で見た。設定と購入の 2 画面、折れ・切れ・隠れ 0 件（screens_test の PNG）';
+const screenPr = (line, more = () => {}) => broken((s) => {
+  s.files = [{ filename: 'lib/screens/settings.dart', status: 'modified' }, { filename: 'test/settings_test.dart', status: 'modified' }];
+  if (line) s.pr.body += `\n\n${line}`;
+  more(s);
+});
+for (const name of ['lib/screens/a.dart', 'lib/ui/fit_words.dart', 'lib/main.dart', 'ios/App/TodayView.swift', 'ios/Futari/Views/HomeView.swift', 'ios/App/Localizable.xcstrings', 'ios/TypeMonKeyboard/KeyboardView.swift', 'app/src/main/kotlin/com/ezaya/typemon/app/Main.kt', 'app/src/main/res/values/strings.xml']) {
+  test(`a screen file: ${name}`, () => assert.ok(mc.isScreen({ filename: name, status: 'modified' })));
+}
+for (const name of ['lib/logic/shop.dart', 'lib/state/store.dart', 'test/screens_test.dart', 'ios/FutariUITests/DemoFlowTests.swift', 'ios/Futari/Core/LastSeen.swift', 'Packages/KintoreCore/Sources/KintoreCore/Log.swift', 'app/pages/tiles.tsx', 'lib/pages.ts', 'core/src/main/kotlin/a.kt', 'README.md']) {
+  test(`not a screen file: ${name}`, () => assert.ok(!mc.isScreen({ filename: name, status: 'modified' })));
+}
+test('a removed screen file needs no look', () => assert.ok(!mc.isScreen({ filename: 'lib/screens/a.dart', status: 'removed' })));
+test('a screen change without the record stops, with and without --no-checks', () => {
+  assert.ok(has(screenPr('').stops, /見た記録が無い/));
+  assert.ok(has(broken((s) => { s.files[0].filename = 'ios/App/TodayView.swift'; s.checkRuns = []; s.pr.body += `\n\n${RECORD_LINE}`; }, { noChecks: true }).stops, /見た記録が無い/));
+});
+test('a screen change with the record for the head passes', () => {
+  const r = screenPr(SEEN);
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.passes, /画面の確認/));
+});
+for (const [what, line, re] of [
+  ['no small phone', '画面の確認: a1b2c3d を iPhone 17 × 最大の文字で見た。折れ・切れ・隠れ 0 件', /小さい端末/],
+  ['no largest text', '画面の確認: a1b2c3d を iPhone SE で見た。折れ・切れ・隠れ 0 件', /最大の文字/],
+  ['no count', '画面の確認: a1b2c3d を iPhone SE × 最大の文字で見た。問題なし', /件数が無い/],
+  ['something left', '画面の確認: a1b2c3d を iPhone SE × 最大の文字で見た。折れ・切れ・隠れ 2 件', /残っている/],
+  ['one of three counts left', '画面の確認: a1b2c3d を iPhone SE × 最大の文字で見た。折れ 0 件、切れ 2 件、隠れ 0 件', /残っている/],
+  ['no commit', '画面の確認: iPhone SE × 最大の文字で見た。折れ・切れ・隠れ 0 件', /どの commit/],
+  ['not looked at yet', '画面の確認: 未確認（Mac が無い）', /まだ見ていない/],
+  ['none without a reason', '画面の確認: なし', /理由が無い/],
+]) test(`a screen record with ${what} stops`, () => assert.ok(has(screenPr(line).stops, re)));
+test('"none" with a reason passes, with a note to read the diff', () => {
+  const r = screenPr('画面の確認: なし（保存の順だけで、見た目も文も変わらない）');
+  assert.deepEqual(r.stops, []);
+  assert.ok(has(r.notes, /確認は「なし」/));
+});
+test('a record in someone else’s comment does not count, in my own it does', () => {
+  assert.ok(has(screenPr('', (s) => { s.comments = [{ id: 1, body: SEEN, user: { login: 'someone' } }]; }).stops, /見た記録が無い/));
+  assert.deepEqual(screenPr('', (s) => { s.comments = [{ id: 1, body: SEEN, user: { login: 'E-Zaya' } }]; }).stops, []);
+});
+test('a screen changed after it was looked at stops; a later test-only or main merge commit does not', () => {
+  const old = SEEN.replace('a1b2c3d', '0ld0000'.replace('ld', '1d'));
+  const since = (files) => (s) => { s.screenSince = { '01d0000': files }; };
+  assert.ok(has(screenPr(old, since(['lib/screens/settings.dart'])).stops, /また変わった/));
+  assert.deepEqual(screenPr(old, since(['test/settings_test.dart', 'lib/screens/other.dart'])).stops, []);
+  assert.ok(has(screenPr(old, since(null)).stops, /読めなかった/));
+  assert.ok(has(screenPr(old).stops, /読めなかった/));
+});
+test('collect reads what changed between the looked-at commit and the head', () => {
+  const s = good();
+  s.pr.body += `\n\n${SEEN.replace('a1b2c3d', '01d0000')}`;
+  s.pr.changed_files = 1;
+  const asked = [];
+  const api = (status) => (p) => {
+    asked.push(p);
+    if (p.includes('/compare/01d0000...')) return { status, files: [{ filename: 'lib/screens/a.dart' }] };
+    if (p.includes('/compare/')) return { ahead_by: 0, files: [], commits: [] };
+    if (p.includes('/files?')) return [{ filename: 'lib/screens/a.dart', status: 'modified' }];
+    if (p.includes('/commits?')) return s.commits;
+    if (p.includes('/check-runs')) return { check_runs: s.checkRuns };
+    if (p.includes('/status')) return { statuses: [] };
+    return p.endsWith('/pulls/7') ? s.pr : [];
+  };
+  assert.ok(has(run(mc.collect('E-Zaya/x', 7, { api: api('ahead') })).stops, /また変わった/));
+  assert.ok(has(run(mc.collect('E-Zaya/x', 7, { api: api('diverged') })).stops, /読めなかった/));
+  assert.ok(asked.some((p) => p.includes(`/compare/01d0000...${s.pr.head.sha}`)));
+});
+
 test('sharedFiles lists the files two or more open PRs touch, most shared first', () => {
   assert.deepEqual(mc.sharedFiles(openPrs()), [
     { file: 'package.json', prs: [373, 372, 339] },

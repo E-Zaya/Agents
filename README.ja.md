@@ -69,7 +69,7 @@ zaya/
     dashboard/           ← Dashboard を作るときの基本の型。まるごとコピーし、文言・データ・主色を差し替える（index.html を開くだけで動く。ボードのカードは Drag で動かせる）
     AGENTS.project.md    ← 案件リポジトリに置く AGENTS.md の雛形（推測できない事実だけ、15行以内）
     AGENTS.app.md        ← アプリの repo に置く AGENTS.md の雛形（test・画面の状態の出し方・build の決まり）
-    video/               ← 文字と動きの短い縦動画の始まりの型（Remotion）。`edits/*.json` を書いて `scripts/build.mjs` で書き出しと検査まで、`scripts/frames.mjs` でつなぎを連続したコマで見る（content.md 3.1・3.7）
+    video/               ← 文字と動きの短い縦動画の始まりの型（Remotion）。`edits/*.json` を書いて `scripts/build.mjs` で書き出しと検査まで、`scripts/frames.mjs` でつなぎを連続したコマで見る（content.md 3.1・3.7）。曲の拍に合わせて見せる動画（音ハメ）は `edits/beat.json` を `scripts/beat-build.mjs` で書き出す：絵と曲（自作、numpy と scipy が要る）が同じ拍を読み、ズレを mp4 で測る（3.8）
   settings/
     settings.example.json← SessionStart と PreToolUse フック ＋ 権限 ＋ AI 署名の無効化
     settings.automation.json ← push と squash merge を自動で進める PC だけに入れる allow・ask・deny と auto mode の文（`install.ps1 -Automation`）

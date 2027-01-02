@@ -87,6 +87,7 @@ bash tests/pre-tool-guard.Tests.sh
 bash tests/content-check.Tests.sh
 bash tests/web-check.Tests.sh
 bash tests/video-check.Tests.sh
+bash tests/beat-video.Tests.sh
 bash tests/sim-record.Tests.sh
 node tests/merge-check.Tests.mjs
 bash tests/flutter-test-samples.Tests.sh

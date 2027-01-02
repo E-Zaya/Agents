@@ -39,7 +39,7 @@ zaya/
     mongolian.md         ← モンゴル語を書く・直すときの決まりと、本人が直した語の一覧
   .claude/               ← cloud のスレッドが clone から自動で読む場所。PC へは install.ps1 がここからコピーする
     skills/
-      ln/ digest/ zplan/ zverify/ zbrief/ zvideo/ zweb/ zapp/ zcopy/
+      ln/ digest/ zplan/ zverify/ zbrief/ zvideo/ zweb/ zapp/ zcopy/ zreply/
     agents/
       reviewer.md        ← 高リスク変更を別コンテキストで採点
       marketer.md        ← マーケティングを任せる（調査・文言・企画・PR。お金・投稿・止める理由がある PR の merge・課金の形はユーザーに確かめる）
@@ -130,7 +130,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\doctor.ps1
 - `~/.claude/settings.json` に `ZAYA_DIR`、SessionStart フック、権限、署名設定をマージ
 - `~/.claude/CLAUDE.md` に `rules/global.md` を登録
 - `~/.codex/AGENTS.md`（`AGENTS.override.md` を使っていればそちら）に `rules/global.md` の中身をコピー（Codex は `@import` を読まないため。印の付いた範囲だけを置き換え、それ以外の自分の行は残す）。`global.md` を変えたら `install.ps1` を再実行する
-- `.claude/skills/` の9スキル（`ln` `digest` `zplan` `zverify` `zbrief` `zvideo` `zweb` `zapp` `zcopy`）と `.claude/agents/` の reviewer・marketer・analyst・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
+- `.claude/skills/` の10スキル（`ln` `digest` `zplan` `zverify` `zbrief` `zvideo` `zweb` `zapp` `zcopy` `zreply`）と `.claude/agents/` の reviewer・marketer・analyst・content をコピー（Windows の管理者権限が必要なシンボリックリンクは使わない）
 - `skills/vendor/*/skills/*` の外部 skill もコピー。同じ名前の自作 skill があれば上書きせず `[SKIP]` にする（zaya が入れた物には `.zaya-vendor` の印を置いて見分ける）
 - `git core.hooksPath` をこのリポジトリの `git-hooks/` に設定
 

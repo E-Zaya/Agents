@@ -36,6 +36,7 @@
 | Web のページを作る（同上） | 架空の陶芸教室の予約ページ（`web-landing/task.md`） | `web-landing/rubric.md` | 2026-12-20、客観は同点、違反はあり 2・なし 5、採点者は「直してからならなし」 |
 | アプリの画面を作る（同上） | 架空の水の記録アプリのきょうの画面（HTML の試作、`app-screen/task.md`） | `app-screen/rubric.md` | 2026-12-20、客観は同点、違反はあり 0・なし 4、採点者はなし（ルールの 1 行が裏目） |
 | 目に止まる文を書く・見る（skill `/zcopy` を足したとき） | X の投稿 3 題：本人の記録を投稿にする・見せられた文を見る・画像に載せる文（`copy/task.md`） | `copy/rubric.md` | 2027-01-02（Fable 5.2）、3 題とも skill あり（2 題は僅差）。違反はあり 0・なし 3。どちらも返信が長く、直した（`reviews/2027-01-02-zcopy-ab.md`） |
+| 人の投稿に返信を書く（skill `/zreply` を足したとき） | X の返信 3 題：問いのある自己紹介に返す（英語）・困っている人に返す・来た返事に続ける（`reply/task.md`） | `reply/rubric.md` | 2027-01-03（Fable 5.2）、1 回目はありが短い代わりに相手の返す事が弱く、直した 2 回目は 3 題とも skill あり。違反はあり 0・なし 7（`reviews/2027-01-03-zreply-ab.md`） |
 | 実際の仕事（Zaza と筋トレの不具合・モンゴル語の文言・画面の追加・週次） | その repo の過去の PR の直前から作り直す | `reviews/2026-12-25-real-work-ab.md` の表 | 2026-12-25（Opus 5.6、42 本）、4 つはルールあり、週次だけなし |
 
-結果の全文は `reviews/2026-11-30-agent-ab.md`。2026-12-20 の 3 つと、ルールが縛っていた所は `reviews/2026-12-20-fable-5-2-ab.md`。実際の仕事で比べた物は `reviews/2026-12-25-real-work-ab.md`。文を書く・見る skill は `reviews/2027-01-02-zcopy-ab.md`。
+結果の全文は `reviews/2026-11-30-agent-ab.md`。2026-12-20 の 3 つと、ルールが縛っていた所は `reviews/2026-12-20-fable-5-2-ab.md`。実際の仕事で比べた物は `reviews/2026-12-25-real-work-ab.md`。文を書く・見る skill は `reviews/2027-01-02-zcopy-ab.md`、返信を書く skill は `reviews/2027-01-03-zreply-ab.md`。

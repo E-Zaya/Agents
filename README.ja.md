@@ -35,6 +35,7 @@ zaya/
     parallel.md          ← 同時に動く session の間の決まり（ほかの session に仕事を渡すときの5つ、共有の場所に作る名前）。並べて動かすときだけ読む
     content.md           ← ショート動画・投稿文・ブログ記事の作り方、素材の場所、検査と採点、記録（content の知識）
     japanese.md          ← 日本語を書く・直すときの読み方と、間違いの表
+    english.md           ← 英語を書く・直すときの読み方と、間違い・日本語を写した言い方の表
     mongolian.md         ← モンゴル語を書く・直すときの決まりと、本人が直した語の一覧
   .claude/               ← cloud のスレッドが clone から自動で読む場所。PC へは install.ps1 がここからコピーする
     skills/
@@ -224,7 +225,7 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 
 ### その場で読む・入れる物（この repo には写していない）
 
-2026-12-20 に clone して中身と license を読んだ。必要になった作業のその場で使う。ルールからは `content.md` 3.1・`app-flow.md` 5章と6章・`marketing.md` 4章・`japanese.md` が指す。入れるのが Mac・PC への install になる物は、入れる前にユーザーに確かめる。
+2026-12-20 に clone して中身と license を読んだ。必要になった作業のその場で使う。ルールからは `content.md` 3.1・`app-flow.md` 5章と6章・`marketing.md` 4章・`japanese.md`・`english.md` が指す。入れるのが Mac・PC への install になる物は、入れる前にユーザーに確かめる。
 
 | 物 | license | いつ使うか・使い方 | 注意 |
 | --- | --- | --- | --- |
@@ -234,6 +235,7 @@ cloud で止まるのは commit の署名の行だけ。PR の本文・branch �
 | [QwenLM/Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)（`022e286`） | Apache-2.0 | ユーザーが読み上げの声を使うと決めたとき（`content.md` 3.3）の、日本語・英語の声 | 対応は10言語で、モンゴル語は無い。モンゴル語は本人の録音。本物に聞こえる声を AI で作ったら、SNS 側の AI 表示が要る（`content.md` 3.5）。model は数 GB で GPU か Apple Silicon が要る |
 | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots)（`ce4c9a6`） | MIT | ストア画像の文字と配置を、言語ごとに手で動かして直したいとき（Next.js の編集画面を作る skill） | 今のストア画像は各アプリの `tool/store/` などの code で作っている。置き換えではなく、手で触りたいときの道具。見出しの案の出し方だけ `marketing.md` 4章に取った |
 | [coji/natural-japanese](https://github.com/coji/natural-japanese)（`840bd40`、2027-01-03 に読んだ） | MIT | ブログ・記事・ストアの説明など長い日本語を、直訳っぽさと AI っぽさを取って直すとき（`japanese.md`）。`git clone --depth 1` して `skills/natural-japanese/SKILL.md` の冒頭の規則・2章・3章と、`references/manual-checklist.md` を読む | 仕事の文書向けなので、「見出しに結論を書く」は画面に使わない（`design.md` 8章が先）。付属の script（`uv` と sudachipy が要る）は動かして確かめていない |
+| [blader/humanizer](https://github.com/blader/humanizer)（`4440bf2`、2027-01-03 に読んだ） | MIT | ブログ・記事など長い英語から、AI っぽい型（not X but Y、3つ並べる、大げさな意義づけ、太字の見出し語）を取って直すとき（`english.md`）。`git clone --depth 1` して `SKILL.md` の「What to protect」と型の一覧を読む | 「知っている事実なら、下書きに無くても足してよい」と書いてあるが、ここでは足さない（`content.md` 5章の「作らない」が先）。画面の文・ストアの欄・短い返信には使わない。日本語を写した言い方は見ないので、`english.md` の表が先 |
 | [dpearson2699/swift-ios-skills](https://github.com/dpearson2699/swift-ios-skills)（`0f7263c`） | PolyForm Perimeter 1.0.0 | `skills/vendor/twostraws/` に無い iOS の分野（StoreKit・WidgetKit・ActivityKit・通知・String Catalog・審査など 86 分野）。`git clone --depth 1` して、その分野の `SKILL.md` を読む | 自分のアプリを作るために読むのは許されている。配り直して競合する物を作るのは禁止なので、この repo には写さない・要約もしない |
 | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)（`4cae3ff`） | GPL-3.0-or-later（2.4.0 から） | 3D のモデル（ボトゴなど）を、Mac の Blender を会話で動かして直すとき | Mac への install。既定で匿名の利用記録を送るので `DISABLE_TELEMETRY=true` を付けて起動する。外の 3D 素材を取る機能は、素材ごとの規約を見る。cloud では `pip install bpy` で Blender が動くので、MCP なしでも書き出しまではできる |
 | [joshuayoes/ios-simulator-mcp](https://github.com/joshuayoes/ios-simulator-mcp)（`3a7d154`） | MIT | Simulator の画面を会話からタップ・スワイプ・文字入力したいのに、MobileBuildMCP の `ui-automation` の組では足りなかったとき | まだ入れていない（2026-12-20 ユーザー：できないことが出たら使う）。Mac への install で、Facebook の idb（`idb_companion` と `fb-idb`）も要る。くり返す操作は UI test に書く方が残る |
